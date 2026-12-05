@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Print the line every citation in various/cosplay-A-answers.md points at.
+
+Citations are `path:line` (`path` relative to the repository root), `:line` and `:line-line` /
+`:a,b` for more lines of the path named just before it on the same line, and `guide:line` for the
+intern guide's line; a bare `:line` continues the path named just before it, also across a line
+break, because a long evidence list wraps. Anything that does not resolve, or resolves to a blank line, is reported at the
+end, so a reader can see that the answers' evidence is real rather than plausible.
+
+    python3 scripts/03-cosplay-A-check-citations
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+ROOT = HERE.parents[6]                                    # …/ttmp/2026/12/05/<ticket>/scripts/<this>
+TICKET = HERE.parents[1]
+ANSWERS = TICKET / "various/cosplay-A-answers.md"
+GUIDE = next((TICKET / "design-doc").glob("01-intern-guide-*.md"))
+
+EXT = r"(?:ts|tsx|js|mjs|py|sh|md|json|rs|mjs)"
+PATH = rf"(?:[\w.@/-]+\.{EXT}|golden/[\w./-]+)"
+CITE = re.compile(rf"(?P<path>{PATH}):(?P<lines>\d+(?:[-,]\d+)*)")
+BARE = re.compile(r"(?<![\w/.]):(?P<lines>\d+(?:[-,]\d+)*)")
+GUIDE_CITE = re.compile(r"guide:(?P<lines>\d+(?:[-,]\d+)*)")
+
+
+def read(rel: str) -> list[str] | None:
+    p = GUIDE if rel == "<guide>" else ROOT / rel
+    return p.read_text(errors="replace").split("\n") if p.is_file() else None
+
+
+def main() -> int:
+    bad: list[str] = []
+    n = 0
+    last = ""                                              # a bare `:line` continues the path before it
+    for lineno, line in enumerate(ANSWERS.read_text().split("\n"), 1):
+        marks: list[tuple[int, str, str]] = []
+        for m in CITE.finditer(line):
+            marks.append((m.start(), m.group("path"), m.group("lines")))
+        for m in GUIDE_CITE.finditer(line):
+            marks.append((m.start(), "<guide>", m.group("lines")))
+        for m in BARE.finditer(line):
+            marks.append((m.start(), "", m.group("lines")))
+        for _at, rel, spec in sorted(marks):
+            last = rel or last
+            src = read(last)
+            if src is None:
+                bad.append(f"answers:{lineno}: no such file {last}")
+                continue
+            for part in re.split(r"[-,]", spec):
+                i = int(part)
+                n += 1
+                shown = src[i - 1].strip() if 0 < i <= len(src) else "<past the end>"
+                print(f"{last}:{i}\t{shown[:160]}")
+                if not shown or shown == "<past the end>":
+                    bad.append(f"answers:{lineno}: {last}:{i} is {shown}")
+    print(f"\n{n} cited lines")
+    if bad:
+        print("\nPROBLEMS:\n" + "\n".join(bad))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
