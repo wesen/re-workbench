@@ -1,0 +1,8 @@
+D exit 0
+C exit 0
+H exit 0
+G exit 0
+E exit 0
+B exit 0
+F exit 0
+A exit 0

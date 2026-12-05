@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "types": ["vite/client", "node"],
+    "paths": { "@ninq/*": ["../imports/epson-driver-2026-12-05/tools/ninqlib/*"], "@binq/*": ["../imports/epson-driver-2026-12-05/tools/binqlib/*"], "@golden/*": ["../golden/*"] }
+  },
+  "include": ["src", "vite.config.ts"]
+}

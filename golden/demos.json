@@ -1,0 +1,23 @@
+{
+ "demos": {
+  "demo:libtlv@2.4.0": "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+  "demo:libtlv@2.4.1": "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1",
+  "demo:proto": "<state>/demos/fe9684b7c5a7/proto",
+  "demo:shapes": "<state>/demos/fe9684b7c5a7/shapes",
+  "demo:dwx": "<state>/demos/fe9684b7c5a7/dwxread",
+  "demo:proto-stripped": "<state>/demos/fe9684b7c5a7/proto-stripped",
+  "demo:libtlv": "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+ },
+ "swaps": {
+  "rastertoescpII@13.50": "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+  "EPConvertManager@13.50": "<state>/toy/aa735d6cbed0/13.50/libEPConvertManager.so",
+  "ESCPLib@13.50": "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+  "rastertoescpII@13.51": "<state>/toy/aa735d6cbed0/13.51/rastertoescpII",
+  "EPConvertManager@13.51": "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+  "ESCPLib@13.51": "<state>/toy/aa735d6cbed0/13.51/rastertoescpII",
+  "rastertoescpII": "<state>/toy/aa735d6cbed0/13.51/rastertoescpII",
+  "EPConvertManager": "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+  "ESCPLib": "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+ },
+ "state": "<state>"
+}

@@ -1,0 +1,167 @@
+[
+ {
+  "path": "demos/fe9684b7c5a7/dwxread",
+  "size": 16440,
+  "mode": 509
+ },
+ {
+  "path": "demos/fe9684b7c5a7/libtlv.so.2.4.0",
+  "size": 15912,
+  "mode": 509
+ },
+ {
+  "path": "demos/fe9684b7c5a7/libtlv.so.2.4.1",
+  "size": 15912,
+  "mode": 509
+ },
+ {
+  "path": "demos/fe9684b7c5a7/proto",
+  "size": 16792,
+  "mode": 509
+ },
+ {
+  "path": "demos/fe9684b7c5a7/proto-stripped",
+  "size": 14480,
+  "mode": 509
+ },
+ {
+  "path": "demos/fe9684b7c5a7/shapes",
+  "size": 16536,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.50/libCoreFoundation.so",
+  "size": 15576,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.50/libEPConvertManager.so",
+  "size": 17296,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.50/rastertoescpII",
+  "size": 18104,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.51/libCoreFoundation.so",
+  "size": 15576,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+  "size": 17296,
+  "mode": 509
+ },
+ {
+  "path": "toy/aa735d6cbed0/13.51/rastertoescpII",
+  "size": 18104,
+  "mode": 509
+ },
+ {
+  "path": "ui/fixtures/crash.ips",
+  "size": 3524,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/bracket.dwx",
+  "size": 128,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/broken.dwx",
+  "size": 64,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/gear-v2.dwx",
+  "size": 160,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/legacy-flags.dwx",
+  "size": 96,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/panel-v2.dwx",
+  "size": 128,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/dwx/pump-housing.dwx",
+  "size": 192,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/archive.zip",
+  "size": 2751,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/blob.bin",
+  "size": 29696,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/changelog.gz",
+  "size": 7212,
+  "mode": 420
+ },
+ {
+  "path": "ui/fixtures/formats/contrast-test.escpr",
+  "size": 315,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/dsp-session.pcap",
+  "size": 13965,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/logo.png",
+  "size": 1206,
+  "mode": 420
+ },
+ {
+  "path": "ui/fixtures/formats/loopback.pcap",
+  "size": 15183,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/neutral-header.escpr",
+  "size": 269,
+  "mode": 420
+ },
+ {
+  "path": "ui/fixtures/formats/proto.bin",
+  "size": 12160,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/proto.hex",
+  "size": 3264,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/proto.srec",
+  "size": 3262,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/formats/terminfo-xterm",
+  "size": 3991,
+  "mode": 420
+ },
+ {
+  "path": "ui/fixtures/proto-frames.bin",
+  "size": 27,
+  "mode": 436
+ },
+ {
+  "path": "ui/fixtures/settings.txt",
+  "size": 127,
+  "mode": 436
+ }
+]

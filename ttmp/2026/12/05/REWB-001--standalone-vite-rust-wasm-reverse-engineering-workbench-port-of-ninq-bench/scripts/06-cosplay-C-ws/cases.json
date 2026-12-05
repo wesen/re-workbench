@@ -1,0 +1,487 @@
+{
+ "workspaces": {
+  "wsprobe": "workspaces/wsprobe.js"
+ },
+ "cases": [
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.name()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.script().split('\\n')[0]"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.state()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.layout()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.tiles()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.tile('board')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.tile('nope')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.history(6)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.blame()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.docs().index.map(t => t.name)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dispatch({ type: 'tasks/setStatus', id: 1, status: 'done' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dispatch({ type: 'view/set', only: 'todo' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dispatch({ type: 'notes/set', motto: 'longer' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dispatch([{ type: 'notes/set', motto: 'a' }, { type: 'notes/set', motto: 'b' }], { why: 'two in a row' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dispatch({ type: 'tasks/nope' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.goto('board')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.select('board', { id: 2 })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.setParam('which', 'done')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.close('board')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.open('board')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.dock('board', 'left', 'listing')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.setLayout({ split: 'row', sizes: [50, 50], children: [{ tabs: ['listing'], active: 'listing' }, { tabs: ['board'], active: 'board' }] })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.undo()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.redo()"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.restore(1)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.refresh('board')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.run()"
+  },
+  {
+   "kind": "eval",
+   "name": "files",
+   "code": "log('before'); workspace.select('x', 1); const r = workspace.run(); log('after'); return r"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.addTile('extra', \"ui.note('hi')\")"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.addTile('near', \"ui.note('there')\", { dock: 'right', near: 'board' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.removeTile('near')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.removeTile('extra')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.removeTile('nothing')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.edit('nowhere at all', 'x')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.edit('wsprobe', 'wsprobe')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.edit(\"ui.bench('wsprobe'\", \"ui.bench('renamed'\")"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.edit(\"ui.bench('renamed'\", \"ui.bench('wsprobe'\")"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.list().map(w => w.name)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.presets().map(p => p.id)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.create('made-by-eval')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.create('made-by-eval')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.open('wsprobe')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.open('nope')"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.frobnicate()"
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "setParam",
+    "name": "which",
+    "value": "todo"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "select",
+    "id": "board",
+    "value": {
+     "id": 1
+    }
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "dock",
+    "id": "listing",
+    "where": "right",
+    "target": "board"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "close",
+    "id": "listing"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "openTile",
+    "id": "listing"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "setLayout",
+    "layout": {
+     "tabs": [
+      "listing",
+      "board"
+     ],
+     "active": "board"
+    }
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "src": "workspaces/wsprobe.js",
+   "body": {
+    "op": "write",
+    "source": "{{SRC}}"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "write",
+    "source": "bad("
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "edit",
+    "old": "ui.bench('wsprobe'",
+    "new": "ui.bench('renamed'"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "edit",
+    "old": "ui.bench('renamed'",
+    "new": "ui.bench('wsprobe'"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "addTile",
+    "id": "extra",
+    "expr": "ui.note('x')"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "addTile",
+    "id": "extra2",
+    "expr": "ui.note('y')",
+    "dock": "left",
+    "near": "board"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "removeTile",
+    "id": "extra"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "removeTile",
+    "id": "extra2"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "removeTile",
+    "id": "nope"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "title"
+   }
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "body": {
+    "op": "frobnicate"
+   }
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "src": "workspaces/broken.js",
+   "code": "return workspace.write({{SRC}})"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "src": "workspaces/broken.js",
+   "code": "return workspace.write({{SRC}}, { force: true })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.tiles().title"
+  },
+  {
+   "kind": "state",
+   "name": "wsprobe",
+   "src": "workspaces/wsprobe.js",
+   "body": {
+    "op": "write",
+    "source": "{{SRC}}"
+   }
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspace.tiles().title"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return [workspace.history(3).length, workspace.blame()['tasks']]"
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "open": false,
+   "code": "return workspace.tiles().tiles.fns"
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "open": false,
+   "code": "return workspace.tile('fns').value"
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "code": "return workspace.tiles().title"
+  },
+  {
+   "kind": "state",
+   "name": "first-bench",
+   "body": {
+    "op": "select",
+    "id": "fns",
+    "value": {
+     "name": "rx_byte"
+    }
+   }
+  },
+  {
+   "kind": "state",
+   "name": "first-bench",
+   "body": {
+    "op": "close",
+    "id": "about"
+   }
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "code": "return workspace.select('fns', { name: 'cmd_start' })"
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "code": "return workspace.undo()"
+  },
+  {
+   "kind": "eval",
+   "name": "first-bench",
+   "code": "return workspace.history(2)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.create('from-preset', { preset: 'i-firmware' })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.list().map(w => w.name).slice(-3)"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.create('quiet', { open: false })"
+  },
+  {
+   "kind": "eval",
+   "name": "wsprobe",
+   "code": "return workspaces.open('quiet')"
+  }
+ ]
+}

@@ -1,0 +1,3071 @@
+{
+ "p-dwx": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 32,
+      "kind": "data",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x358",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.136
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x37c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3a0",
+      "size": 36,
+      "kind": "data",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x3c8",
+      "size": 312,
+      "kind": "data",
+      "entropy": 0.637
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x500",
+      "size": 214,
+      "kind": "data",
+      "entropy": 4.773
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x5d6",
+      "size": 26,
+      "kind": "data",
+      "entropy": 1.871
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5f0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x640",
+      "size": 312,
+      "kind": "data",
+      "entropy": 1.512
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x778",
+      "size": 168,
+      "kind": "data",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 128,
+      "kind": "code",
+      "entropy": 3.401
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x10a0",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x10b0",
+      "size": 868,
+      "kind": "code",
+      "entropy": 5.938
+     },
+     {
+      "name": ".fini",
+      "address": "0x1414",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 76,
+      "kind": "rodata",
+      "entropy": 4.764
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x204c",
+      "size": 36,
+      "kind": "rodata",
+      "entropy": 2.945
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2070",
+      "size": 112,
+      "kind": "rodata",
+      "entropy": 3.455
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3d50",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3d58",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x3d60",
+      "size": 40,
+      "kind": "data",
+      "entropy": 1.352
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3d88",
+      "size": 496,
+      "kind": "data",
+      "entropy": 1.439
+     },
+     {
+      "name": ".got",
+      "address": "0x3f78",
+      "size": 120,
+      "kind": "data",
+      "entropy": 0.936
+     },
+     {
+      "name": ".data",
+      "address": "0x4000",
+      "size": 16,
+      "kind": "data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "address": "0x4020",
+      "size": 65568,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "65b86c4e540aade0",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.136
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 0.637
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.773
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.871
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.512
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.401
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.938
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 4.764
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 2.945
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 3.455
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.352
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.439
+     },
+     {
+      "name": ".got",
+      "entropy": 0.936
+     },
+     {
+      "name": ".data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "219752dc05902e33",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": {
+     "address": "0x2000",
+     "size": 64,
+     "hex": "0100020044575831003f00252d3673202530387820252e31367320666c6167733d253034780a0072620025733a2025640a00706f696e74006c696e6500617263",
+     "entropy": 4.749
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "142bc40b3af4675b",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-errors": {
+  "problem": null,
+  "tiles": {
+   "nofirst": {
+    "kind": "json",
+    "title": "nofirst",
+    "opts": {},
+    "value": null,
+    "error": "Expected at least 1 row, found 0",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "ec0de6b41d85913b",
+    "paths": [],
+    "tags": []
+   },
+   "nocol": {
+    "kind": "json",
+    "title": "nocol",
+    "opts": {},
+    "value": null,
+    "error": "There is no 'nam' here",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "4c4afbd04b98730d",
+    "paths": [],
+    "tags": []
+   },
+   "outside": {
+    "kind": "hex",
+    "title": "outside",
+    "opts": {},
+    "value": {
+     "address": "0x1",
+     "size": 16,
+     "hex": "454c4602010100000000000000000003",
+     "entropy": 2.092
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "6cd7ac26998b94b7",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "big": {
+    "kind": "json",
+    "title": "big",
+    "opts": {},
+    "value": null,
+    "error": "Address 0x1000 is outside dwxread",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "832e5a11134276e2",
+    "paths": [],
+    "tags": []
+   },
+   "numaddr": {
+    "kind": "hex",
+    "title": "numaddr",
+    "opts": {},
+    "value": {
+     "address": "0x1000",
+     "size": 16,
+     "hex": "f30f1efa4883ec08488b05c92f000048",
+     "entropy": 3.578
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "6dbe9bc63067bdec",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "nohex": {
+    "kind": "hex",
+    "title": "nohex",
+    "opts": {},
+    "value": {
+     "address": "0x1000",
+     "size": 16,
+     "hex": "f30f1efa4883ec08488b05c92f000048",
+     "entropy": 3.578
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "6dbe9bc63067bdec",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "whole": {
+    "kind": "json",
+    "title": "whole",
+    "opts": {},
+    "value": null,
+    "error": "A ElfFile has no printed form",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "ec601a6b31c82f2d",
+    "paths": [],
+    "tags": []
+   },
+   "missing": {
+    "kind": "json",
+    "title": "missing",
+    "opts": {},
+    "value": null,
+    "error": "No demo file is called 'nope'",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "453bbfe26f73b078",
+    "paths": [],
+    "tags": []
+   },
+   "gtstr": {
+    "kind": "ranges",
+    "title": "gtstr",
+    "opts": {},
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 32,
+      "kind": "data",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x358",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.136
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x37c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3a0",
+      "size": 36,
+      "kind": "data",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x3c8",
+      "size": 312,
+      "kind": "data",
+      "entropy": 0.637
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x500",
+      "size": 214,
+      "kind": "data",
+      "entropy": 4.773
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x5d6",
+      "size": 26,
+      "kind": "data",
+      "entropy": 1.871
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5f0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x640",
+      "size": 312,
+      "kind": "data",
+      "entropy": 1.512
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x778",
+      "size": 168,
+      "kind": "data",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 128,
+      "kind": "code",
+      "entropy": 3.401
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x10a0",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x10b0",
+      "size": 868,
+      "kind": "code",
+      "entropy": 5.938
+     },
+     {
+      "name": ".fini",
+      "address": "0x1414",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 76,
+      "kind": "rodata",
+      "entropy": 4.764
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x204c",
+      "size": 36,
+      "kind": "rodata",
+      "entropy": 2.945
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2070",
+      "size": 112,
+      "kind": "rodata",
+      "entropy": 3.455
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3d50",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3d58",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x3d60",
+      "size": 40,
+      "kind": "data",
+      "entropy": 1.352
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3d88",
+      "size": 496,
+      "kind": "data",
+      "entropy": 1.439
+     },
+     {
+      "name": ".got",
+      "address": "0x3f78",
+      "size": 120,
+      "kind": "data",
+      "entropy": 0.936
+     },
+     {
+      "name": ".data",
+      "address": "0x4000",
+      "size": 16,
+      "kind": "data",
+      "entropy": 0.669
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "d2df6d70e1b879ca",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "bss": {
+    "kind": "hex",
+    "title": "bss",
+    "opts": {},
+    "value": {
+     "address": "0x4020",
+     "size": 16,
+     "hex": "00000000000000000000000000000000",
+     "entropy": -0.0
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "261a53193409d37d",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ]
+   },
+   "badhex": {
+    "kind": "json",
+    "title": "badhex",
+    "opts": {},
+    "value": null,
+    "error": "ValueError: invalid literal for int() with base 16: 'zz'",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "cba12135b26e99fd",
+    "paths": [],
+    "tags": []
+   },
+   "straddle": {
+    "kind": "json",
+    "title": "straddle",
+    "opts": {},
+    "value": null,
+    "error": "Address 0x2000 is outside dwxread",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "3a1f071fa35372b2",
+    "paths": [],
+    "tags": []
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-runerr": {
+  "problem": "There is no 'nam' here Did you mean name?\n  at p-runerr.js:3",
+  "tiles": {},
+  "ops": [
+   "bin.open",
+   "bin.sections",
+   "rows.map",
+   "value.prop"
+  ]
+ },
+ "p-runbin": {
+  "problem": "A ElfFile has no printed form Ask it for something, for example .info()\n  at p-runbin.js:2",
+  "tiles": {},
+  "ops": [
+   "bin.open"
+  ]
+ },
+ "p-proto": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 32,
+      "kind": "data",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x358",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x37c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3a0",
+      "size": 36,
+      "kind": "data",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x3c8",
+      "size": 264,
+      "kind": "data",
+      "entropy": 0.638
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x4d0",
+      "size": 201,
+      "kind": "data",
+      "entropy": 4.791
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x59a",
+      "size": 22,
+      "kind": "data",
+      "entropy": 1.924
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5b0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x600",
+      "size": 432,
+      "kind": "data",
+      "entropy": 1.596
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x7b0",
+      "size": 120,
+      "kind": "data",
+      "entropy": 1.177
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 96,
+      "kind": "code",
+      "entropy": 3.334
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x1080",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x1090",
+      "size": 1035,
+      "kind": "code",
+      "entropy": 5.741
+     },
+     {
+      "name": ".fini",
+      "address": "0x149c",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 96,
+      "kind": "rodata",
+      "entropy": 4.29
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x2060",
+      "size": 36,
+      "kind": "rodata",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2088",
+      "size": 112,
+      "kind": "rodata",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3d10",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3d18",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x3d20",
+      "size": 120,
+      "kind": "data",
+      "entropy": 1.553
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3d98",
+      "size": 496,
+      "kind": "data",
+      "entropy": 1.448
+     },
+     {
+      "name": ".got",
+      "address": "0x3f88",
+      "size": 104,
+      "kind": "data",
+      "entropy": 0.818
+     },
+     {
+      "name": ".data",
+      "address": "0x4000",
+      "size": 16,
+      "kind": "data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "address": "0x4020",
+      "size": 136,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "87558efb49ad953c",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 0.638
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.791
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.924
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.596
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.177
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.334
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.741
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 4.29
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.553
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.448
+     },
+     {
+      "name": ".got",
+      "entropy": 0.818
+     },
+     {
+      "name": ".data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "c12a5463b0284a6f",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": {
+     "address": "0x2000",
+     "size": 64,
+     "hex": "010002007374617475732025642025642025752025750a0073706565642025640a0073746f7000737461727400706f6e6700756e6b6e6f776e20636f6d6d616e",
+     "entropy": 4.108
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "496c2a275045fc41",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ]
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-proto-stripped": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 32,
+      "kind": "data",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x358",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x37c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3a0",
+      "size": 36,
+      "kind": "data",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x3c8",
+      "size": 264,
+      "kind": "data",
+      "entropy": 0.638
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x4d0",
+      "size": 201,
+      "kind": "data",
+      "entropy": 4.791
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x59a",
+      "size": 22,
+      "kind": "data",
+      "entropy": 1.924
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5b0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x600",
+      "size": 432,
+      "kind": "data",
+      "entropy": 1.596
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x7b0",
+      "size": 120,
+      "kind": "data",
+      "entropy": 1.177
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 96,
+      "kind": "code",
+      "entropy": 3.334
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x1080",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x1090",
+      "size": 1035,
+      "kind": "code",
+      "entropy": 5.741
+     },
+     {
+      "name": ".fini",
+      "address": "0x149c",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 96,
+      "kind": "rodata",
+      "entropy": 4.29
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x2060",
+      "size": 36,
+      "kind": "rodata",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2088",
+      "size": 112,
+      "kind": "rodata",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3d10",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3d18",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x3d20",
+      "size": 120,
+      "kind": "data",
+      "entropy": 1.553
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3d98",
+      "size": 496,
+      "kind": "data",
+      "entropy": 1.448
+     },
+     {
+      "name": ".got",
+      "address": "0x3f88",
+      "size": 104,
+      "kind": "data",
+      "entropy": 0.818
+     },
+     {
+      "name": ".data",
+      "address": "0x4000",
+      "size": 16,
+      "kind": "data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "address": "0x4020",
+      "size": 136,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "8019c4bd7042aa81",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 0.638
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.791
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.924
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.623
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.596
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.177
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.334
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.741
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 4.29
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.553
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.448
+     },
+     {
+      "name": ".got",
+      "entropy": 0.818
+     },
+     {
+      "name": ".data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "a05fcf421a80d9ff",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": {
+     "address": "0x2000",
+     "size": 64,
+     "hex": "010002007374617475732025642025642025752025750a0073706565642025640a0073746f7000737461727400706f6e6700756e6b6e6f776e20636f6d6d616e",
+     "entropy": 4.108
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "068bed6b2ed120dc",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ]
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-shapes": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 32,
+      "kind": "data",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x358",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x37c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3a0",
+      "size": 36,
+      "kind": "data",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x3c8",
+      "size": 240,
+      "kind": "data",
+      "entropy": 0.629
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x4b8",
+      "size": 185,
+      "kind": "data",
+      "entropy": 4.704
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x572",
+      "size": 20,
+      "kind": "data",
+      "entropy": 1.781
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x588",
+      "size": 64,
+      "kind": "data",
+      "entropy": 2.443
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x5c8",
+      "size": 336,
+      "kind": "data",
+      "entropy": 1.539
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x718",
+      "size": 96,
+      "kind": "data",
+      "entropy": 1.15
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 80,
+      "kind": "code",
+      "entropy": 3.292
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x1070",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x1080",
+      "size": 920,
+      "kind": "code",
+      "entropy": 5.981
+     },
+     {
+      "name": ".fini",
+      "address": "0x1418",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 70,
+      "kind": "rodata",
+      "entropy": 4.463
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x2048",
+      "size": 36,
+      "kind": "rodata",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2070",
+      "size": 112,
+      "kind": "rodata",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3d60",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3d68",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x3d70",
+      "size": 56,
+      "kind": "data",
+      "entropy": 1.361
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3da8",
+      "size": 496,
+      "kind": "data",
+      "entropy": 1.465
+     },
+     {
+      "name": ".got",
+      "address": "0x3f98",
+      "size": 96,
+      "kind": "data",
+      "entropy": 0.745
+     },
+     {
+      "name": ".data",
+      "address": "0x4000",
+      "size": 16,
+      "kind": "data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "address": "0x4010",
+      "size": 8,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "e081397c935e7d88",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 2.055
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.247
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 1.72
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 0.629
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.704
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.781
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.443
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.539
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.15
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.292
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.981
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 4.463
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 3.0
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 3.448
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.361
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.465
+     },
+     {
+      "name": ".got",
+      "entropy": 0.745
+     },
+     {
+      "name": ".data",
+      "entropy": 0.669
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "b429a2ec1cba0f9f",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": {
+     "address": "0x2000",
+     "size": 64,
+     "hex": "0100020000000000252d387320252d3130732068703d2533642f253364206174202825642c202564290a006164610067756e00626f620074757272657400736f",
+     "entropy": 4.39
+    },
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "cbbff5288ea61797",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ]
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-libtlv": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x200",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.192
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x228",
+      "size": 76,
+      "kind": "data",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x278",
+      "size": 480,
+      "kind": "data",
+      "entropy": 1.387
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x458",
+      "size": 291,
+      "kind": "data",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x57c",
+      "size": 40,
+      "kind": "data",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5a8",
+      "size": 64,
+      "kind": "data",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x5e8",
+      "size": 168,
+      "kind": "data",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x690",
+      "size": 264,
+      "kind": "data",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 192,
+      "kind": "code",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x10e0",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x10f0",
+      "size": 860,
+      "kind": "code",
+      "entropy": 5.849
+     },
+     {
+      "name": ".fini",
+      "address": "0x144c",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 16,
+      "kind": "rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2010",
+      "size": 4,
+      "kind": "rodata",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3df8",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3e00",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3e08",
+      "size": 448,
+      "kind": "data",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "address": "0x3fc8",
+      "size": 32,
+      "kind": "data",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "address": "0x3fe8",
+      "size": 112,
+      "kind": "data",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "address": "0x4058",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "address": "0x4060",
+      "size": 4224,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "0b1a225e71b6453a",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.192
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 1.387
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.849
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "aa0cea0d2363f20b",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": null,
+    "error": "Address 0x2000 is outside libtlv.so.2.4.1",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "844c3ff070b0135c",
+    "paths": [],
+    "tags": []
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-libtlv-2.4.0": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x200",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.081
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x228",
+      "size": 76,
+      "kind": "data",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x278",
+      "size": 480,
+      "kind": "data",
+      "entropy": 1.39
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x458",
+      "size": 291,
+      "kind": "data",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x57c",
+      "size": 40,
+      "kind": "data",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5a8",
+      "size": 64,
+      "kind": "data",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x5e8",
+      "size": 168,
+      "kind": "data",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x690",
+      "size": 264,
+      "kind": "data",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 192,
+      "kind": "code",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x10e0",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x10f0",
+      "size": 843,
+      "kind": "code",
+      "entropy": 5.837
+     },
+     {
+      "name": ".fini",
+      "address": "0x143c",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 16,
+      "kind": "rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2010",
+      "size": 4,
+      "kind": "rodata",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3df8",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3e00",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3e08",
+      "size": 448,
+      "kind": "data",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "address": "0x3fc8",
+      "size": 32,
+      "kind": "data",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "address": "0x3fe8",
+      "size": 112,
+      "kind": "data",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "address": "0x4058",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "address": "0x4060",
+      "size": 4224,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "a02c509af94a31d8",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.081
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 1.39
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.837
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "3ca284f797d76baf",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": null,
+    "error": "Address 0x2000 is outside libtlv.so.2.4.0",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "528be784f17f1a18",
+    "paths": [],
+    "tags": []
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ },
+ "p-libtlv-2.4.1": {
+  "problem": null,
+  "tiles": {
+   "ribbon": {
+    "kind": "ribbon",
+    "title": "S",
+    "opts": {
+     "title": "S",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x200",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.192
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x228",
+      "size": 76,
+      "kind": "data",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x278",
+      "size": 480,
+      "kind": "data",
+      "entropy": 1.387
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x458",
+      "size": 291,
+      "kind": "data",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x57c",
+      "size": 40,
+      "kind": "data",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x5a8",
+      "size": 64,
+      "kind": "data",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x5e8",
+      "size": 168,
+      "kind": "data",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x690",
+      "size": 264,
+      "kind": "data",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "address": "0x1000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "address": "0x1020",
+      "size": 192,
+      "kind": "code",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x10e0",
+      "size": 8,
+      "kind": "code",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "address": "0x10f0",
+      "size": 860,
+      "kind": "code",
+      "entropy": 5.849
+     },
+     {
+      "name": ".fini",
+      "address": "0x144c",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x2000",
+      "size": 16,
+      "kind": "rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x2010",
+      "size": 4,
+      "kind": "rodata",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "address": "0x3df8",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x3e00",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x3e08",
+      "size": 448,
+      "kind": "data",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "address": "0x3fc8",
+      "size": 32,
+      "kind": "data",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "address": "0x3fe8",
+      "size": 112,
+      "kind": "data",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "address": "0x4058",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "address": "0x4060",
+      "size": 4224,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "0b1a225e71b6453a",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ]
+   },
+   "ent": {
+    "kind": "bars",
+    "title": "E",
+    "opts": {
+     "title": "E",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.192
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 4.747
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 1.387
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.924
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.613
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 2.621
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 1.375
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.191
+     },
+     {
+      "name": ".init",
+      "entropy": 4.236
+     },
+     {
+      "name": ".plt",
+      "entropy": 3.486
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 2.75
+     },
+     {
+      "name": ".text",
+      "entropy": 5.849
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 3.5
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": -0.0
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.445
+     },
+     {
+      "name": ".got",
+      "entropy": -0.0
+     },
+     {
+      "name": ".got.plt",
+      "entropy": 1.392
+     },
+     {
+      "name": ".data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "error": null,
+    "context": null,
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "status": "done",
+    "hash": "aa0cea0d2363f20b",
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ]
+   },
+   "hex": {
+    "kind": "hex",
+    "title": ".rodata @ 0x2000",
+    "opts": {
+     "title": ".rodata @ 0x2000"
+    },
+    "value": null,
+    "error": "Address 0x2000 is outside libtlv.so.2.4.1",
+    "context": null,
+    "evidence": null,
+    "status": "done",
+    "hash": "844c3ff070b0135c",
+    "paths": [],
+    "tags": []
+   }
+  },
+  "ops": [
+   "bin.bytes",
+   "bin.open",
+   "bin.sections",
+   "rows.first",
+   "rows.map",
+   "rows.where",
+   "value.eq",
+   "value.gt",
+   "value.prop"
+  ]
+ }
+}

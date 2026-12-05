@@ -1,0 +1,1693 @@
+{
+ "name": "stripped",
+ "ms": 111,
+ "full": {
+  "name": "stripped",
+  "title": "Getting names back: demo:proto-stripped",
+  "script": "// Getting names back\n// demo:proto and the same program stripped of symbols. compare() pairs functions by name, then by an exact hash of\n// their code, then by similarity; strings and calls say what the unnamed ones do. Group g puts the names back.\nimport { ui } from 'ninq/ui'\n\nconst named = bin('demo:proto')\nconst stripped = bin('demo:proto-stripped')\nconst pairs = named.compare(stripped)\nconst rows = pairs.where(r => r.status === 'same' || r.status === 'changed')\n  .select(r => ({ a: r.a, b: r.b, matched: r.matched, similarity: r.similarity }))\nconst pick = ui.selected('pairs', rows.where(r => r.a === 'rx_byte').first().run())\n\nexport default ui.bench('Getting names back: demo:proto-stripped', {\n  pairs: rows.as(ui.table({ title: 'Pairs: a has symbols, b is stripped', tone: { column: 'matched', values: { hash: 'ok', similarity: 'warn' } } })),\n  counts: pairs.counts().as(ui.json({ title: 'How they paired' })),\n  strings: stripped.stringRefs().where(s => s.uses > 0).select(s => ({ text: s.text, in: s.fns })).as(ui.table({ title: 'Strings → functions (stripped)' })),\n  named: named.fn(pick.a).il('hlil').as(ui.listing({ title: `${pick.a} (with symbols)` })),\n  bare: stripped.fn(pick.b).il('hlil').as(ui.listing({ title: `${pick.b} (stripped)` })),\n}).state({\n  layout: {\n    split: 'col', sizes: [45, 55],\n    children: [\n      { split: 'row', sizes: [55, 45], children: [{ tabs: ['pairs', 'counts'], active: 'pairs' }, { tabs: ['strings'], active: 'strings' }] },\n      { split: 'row', sizes: [50, 50], children: [{ tabs: ['named'], active: 'named' }, { tabs: ['bare'], active: 'bare' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     45,
+     55
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "pairs",
+         "counts"
+        ],
+        "active": "pairs"
+       },
+       {
+        "tabs": [
+         "strings"
+        ],
+        "active": "strings"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "named"
+        ],
+        "active": "named"
+       },
+       {
+        "tabs": [
+         "bare"
+        ],
+        "active": "bare"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "pairs": {
+    "id": "pairs",
+    "kind": "table",
+    "title": "Pairs: a has symbols, b is stripped",
+    "opts": {
+     "title": "Pairs: a has symbols, b is stripped",
+     "tone": {
+      "column": "matched",
+      "values": {
+       "hash": "ok",
+       "similarity": "warn"
+      }
+     }
+    },
+    "value": [
+     {
+      "a": "_start",
+      "b": "_start",
+      "matched": "name",
+      "similarity": 1.0
+     },
+     {
+      "a": "main",
+      "b": "main",
+      "matched": "name",
+      "similarity": 0.8
+     },
+     {
+      "a": "__do_global_dtors_aux",
+      "b": "sub_1130",
+      "matched": "hash",
+      "similarity": 0.8
+     },
+     {
+      "a": "frame_dummy",
+      "b": "sub_1170",
+      "matched": "hash",
+      "similarity": 0.7
+     },
+     {
+      "a": "cmd_status",
+      "b": "sub_1179",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_set_speed",
+      "b": "sub_11ae",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_stop",
+      "b": "sub_11e7",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_start",
+      "b": "sub_1208",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_ping",
+      "b": "sub_1229",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "crc16",
+      "b": "sub_1240",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "dispatch",
+      "b": "sub_128c",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "frame_done",
+      "b": "sub_12fa",
+      "matched": "hash",
+      "similarity": 0.8
+     },
+     {
+      "a": "rx_byte",
+      "b": "sub_1398",
+      "matched": "hash",
+      "similarity": 0.7
+     },
+     {
+      "a": "deregister_tm_clones",
+      "b": "sub_10c0",
+      "matched": "similarity",
+      "similarity": 0.78
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto",
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto",
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto",
+     "file:proto-stripped"
+    ],
+    "hash": "1229f426f5f708e3",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "json",
+    "title": "How they paired",
+    "opts": {
+     "title": "How they paired"
+    },
+    "value": {
+     "same": 8,
+     "changed": 6,
+     "added": 0,
+     "removed": 1
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto",
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto",
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto",
+     "file:proto-stripped"
+    ],
+    "hash": "4ba4072dbe5bc4cf",
+    "builder": false
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings → functions (stripped)",
+    "opts": {
+     "title": "Strings → functions (stripped)"
+    },
+    "value": [
+     {
+      "text": "status %d %d %u %u\n",
+      "in": [
+       "sub_1179"
+      ]
+     },
+     {
+      "text": "speed %d\n",
+      "in": [
+       "sub_11ae"
+      ]
+     },
+     {
+      "text": "stop",
+      "in": [
+       "sub_11e7"
+      ]
+     },
+     {
+      "text": "start",
+      "in": [
+       "sub_1208"
+      ]
+     },
+     {
+      "text": "pong",
+      "in": [
+       "sub_1229"
+      ]
+     },
+     {
+      "text": "unknown command 0x%02x\n",
+      "in": [
+       "sub_128c"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ],
+    "hash": "83890edbdb7f12b6",
+    "builder": false
+   },
+   "named": {
+    "id": "named",
+    "kind": "listing",
+    "title": "rx_byte (with symbols)",
+    "opts": {
+     "title": "rx_byte (with symbols)"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 18,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "a9b46e06289935a1",
+    "builder": false
+   },
+   "bare": {
+    "id": "bare",
+    "kind": "listing",
+    "title": "sub_1398 (stripped)",
+    "opts": {
+     "title": "sub_1398 (stripped)"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "sub_1398"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    sub_12fa();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(sub_12fa());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_1398",
+     "address": "0x1398",
+     "calls": [
+      "sub_12fa"
+     ]
+    },
+    "ms": 26,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ],
+    "hash": "a9ca5f4638acdcd3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 62,
+  "hasBench": true,
+  "reads": [
+   "selection.pairs"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "pairs",
+   "counts",
+   "strings",
+   "named",
+   "bare"
+  ],
+  "body": "// Getting names back\n// demo:proto and the same program stripped of symbols. compare() pairs functions by name, then by an exact hash of\n// their code, then by similarity; strings and calls say what the unnamed ones do. Group g puts the names back.\nimport { ui } from 'ninq/ui'\n\nconst named = bin('demo:proto')\nconst stripped = bin('demo:proto-stripped')\nconst pairs = named.compare(stripped)\nconst rows = pairs.where(r => r.status === 'same' || r.status === 'changed')\n  .select(r => ({ a: r.a, b: r.b, matched: r.matched, similarity: r.similarity }))\nconst pick = ui.selected('pairs', rows.where(r => r.a === 'rx_byte').first().run())\n\nexport default ui.bench('Getting names back: demo:proto-stripped', {\n  pairs: rows.as(ui.table({ title: 'Pairs: a has symbols, b is stripped', tone: { column: 'matched', values: { hash: 'ok', similarity: 'warn' } } })),\n  counts: pairs.counts().as(ui.json({ title: 'How they paired' })),\n  strings: stripped.stringRefs().where(s => s.uses > 0).select(s => ({ text: s.text, in: s.fns })).as(ui.table({ title: 'Strings → functions (stripped)' })),\n  named: named.fn(pick.a).il('hlil').as(ui.listing({ title: `${pick.a} (with symbols)` })),\n  bare: stripped.fn(pick.b).il('hlil').as(ui.listing({ title: `${pick.b} (stripped)` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.pairs"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "pairs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "file:proto-stripped"
+     ]
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "file:proto-stripped"
+     ]
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-stripped"
+     ]
+    },
+    "named": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "bare": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-stripped"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "stripped",
+  "title": "Getting names back: demo:proto-stripped",
+  "script": "// Getting names back\n// demo:proto and the same program stripped of symbols. compare() pairs functions by name, then by an exact hash of\n// their code, then by similarity; strings and calls say what the unnamed ones do. Group g puts the names back.\nimport { ui } from 'ninq/ui'\n\nconst named = bin('demo:proto')\nconst stripped = bin('demo:proto-stripped')\nconst pairs = named.compare(stripped)\nconst rows = pairs.where(r => r.status === 'same' || r.status === 'changed')\n  .select(r => ({ a: r.a, b: r.b, matched: r.matched, similarity: r.similarity }))\nconst pick = ui.selected('pairs', rows.where(r => r.a === 'rx_byte').first().run())\n\nexport default ui.bench('Getting names back: demo:proto-stripped', {\n  pairs: rows.as(ui.table({ title: 'Pairs: a has symbols, b is stripped', tone: { column: 'matched', values: { hash: 'ok', similarity: 'warn' } } })),\n  counts: pairs.counts().as(ui.json({ title: 'How they paired' })),\n  strings: stripped.stringRefs().where(s => s.uses > 0).select(s => ({ text: s.text, in: s.fns })).as(ui.table({ title: 'Strings → functions (stripped)' })),\n  named: named.fn(pick.a).il('hlil').as(ui.listing({ title: `${pick.a} (with symbols)` })),\n  bare: stripped.fn(pick.b).il('hlil').as(ui.listing({ title: `${pick.b} (stripped)` })),\n}).state({\n  layout: {\n    split: 'col', sizes: [45, 55],\n    children: [\n      { split: 'row', sizes: [55, 45], children: [{ tabs: ['pairs', 'counts'], active: 'pairs' }, { tabs: ['strings'], active: 'strings' }] },\n      { split: 'row', sizes: [50, 50], children: [{ tabs: ['named'], active: 'named' }, { tabs: ['bare'], active: 'bare' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     45,
+     55
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "pairs",
+         "counts"
+        ],
+        "active": "pairs"
+       },
+       {
+        "tabs": [
+         "strings"
+        ],
+        "active": "strings"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "named"
+        ],
+        "active": "named"
+       },
+       {
+        "tabs": [
+         "bare"
+        ],
+        "active": "bare"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "pairs": {
+    "id": "pairs",
+    "kind": "table",
+    "title": "Pairs: a has symbols, b is stripped",
+    "opts": {
+     "title": "Pairs: a has symbols, b is stripped",
+     "tone": {
+      "column": "matched",
+      "values": {
+       "hash": "ok",
+       "similarity": "warn"
+      }
+     }
+    },
+    "value": [
+     {
+      "a": "_start",
+      "b": "_start",
+      "matched": "name",
+      "similarity": 1.0
+     },
+     {
+      "a": "main",
+      "b": "main",
+      "matched": "name",
+      "similarity": 0.8
+     },
+     {
+      "a": "__do_global_dtors_aux",
+      "b": "sub_1130",
+      "matched": "hash",
+      "similarity": 0.8
+     },
+     {
+      "a": "frame_dummy",
+      "b": "sub_1170",
+      "matched": "hash",
+      "similarity": 0.7
+     },
+     {
+      "a": "cmd_status",
+      "b": "sub_1179",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_set_speed",
+      "b": "sub_11ae",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_stop",
+      "b": "sub_11e7",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_start",
+      "b": "sub_1208",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "cmd_ping",
+      "b": "sub_1229",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "crc16",
+      "b": "sub_1240",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "dispatch",
+      "b": "sub_128c",
+      "matched": "hash",
+      "similarity": 1.0
+     },
+     {
+      "a": "frame_done",
+      "b": "sub_12fa",
+      "matched": "hash",
+      "similarity": 0.8
+     },
+     {
+      "a": "rx_byte",
+      "b": "sub_1398",
+      "matched": "hash",
+      "similarity": 0.7
+     },
+     {
+      "a": "deregister_tm_clones",
+      "b": "sub_10c0",
+      "matched": "similarity",
+      "similarity": 0.78
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto",
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto",
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto",
+     "file:proto-stripped"
+    ],
+    "hash": "1229f426f5f708e3",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "json",
+    "title": "How they paired",
+    "opts": {
+     "title": "How they paired"
+    },
+    "value": {
+     "same": 8,
+     "changed": 6,
+     "added": 0,
+     "removed": 1
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto",
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto",
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto",
+     "file:proto-stripped"
+    ],
+    "hash": "4ba4072dbe5bc4cf",
+    "builder": false
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings → functions (stripped)",
+    "opts": {
+     "title": "Strings → functions (stripped)"
+    },
+    "value": [
+     {
+      "text": "status %d %d %u %u\n",
+      "in": [
+       "sub_1179"
+      ]
+     },
+     {
+      "text": "speed %d\n",
+      "in": [
+       "sub_11ae"
+      ]
+     },
+     {
+      "text": "stop",
+      "in": [
+       "sub_11e7"
+      ]
+     },
+     {
+      "text": "start",
+      "in": [
+       "sub_1208"
+      ]
+     },
+     {
+      "text": "pong",
+      "in": [
+       "sub_1229"
+      ]
+     },
+     {
+      "text": "unknown command 0x%02x\n",
+      "in": [
+       "sub_128c"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ],
+    "hash": "83890edbdb7f12b6",
+    "builder": false
+   },
+   "named": {
+    "id": "named",
+    "kind": "listing",
+    "title": "rx_byte (with symbols)",
+    "opts": {
+     "title": "rx_byte (with symbols)"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 18,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "a9b46e06289935a1",
+    "builder": false
+   },
+   "bare": {
+    "id": "bare",
+    "kind": "listing",
+    "title": "sub_1398 (stripped)",
+    "opts": {
+     "title": "sub_1398 (stripped)"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "sub_1398"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    sub_12fa();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(sub_12fa());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto-stripped"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_1398",
+     "address": "0x1398",
+     "calls": [
+      "sub_12fa"
+     ]
+    },
+    "ms": 26,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto-stripped"
+    ],
+    "tags": [
+     "file:proto-stripped"
+    ],
+    "hash": "a9ca5f4638acdcd3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 62,
+  "hasBench": true,
+  "reads": [
+   "selection.pairs"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "pairs",
+   "counts",
+   "strings",
+   "named",
+   "bare"
+  ],
+  "body": "// Getting names back\n// demo:proto and the same program stripped of symbols. compare() pairs functions by name, then by an exact hash of\n// their code, then by similarity; strings and calls say what the unnamed ones do. Group g puts the names back.\nimport { ui } from 'ninq/ui'\n\nconst named = bin('demo:proto')\nconst stripped = bin('demo:proto-stripped')\nconst pairs = named.compare(stripped)\nconst rows = pairs.where(r => r.status === 'same' || r.status === 'changed')\n  .select(r => ({ a: r.a, b: r.b, matched: r.matched, similarity: r.similarity }))\nconst pick = ui.selected('pairs', rows.where(r => r.a === 'rx_byte').first().run())\n\nexport default ui.bench('Getting names back: demo:proto-stripped', {\n  pairs: rows.as(ui.table({ title: 'Pairs: a has symbols, b is stripped', tone: { column: 'matched', values: { hash: 'ok', similarity: 'warn' } } })),\n  counts: pairs.counts().as(ui.json({ title: 'How they paired' })),\n  strings: stripped.stringRefs().where(s => s.uses > 0).select(s => ({ text: s.text, in: s.fns })).as(ui.table({ title: 'Strings → functions (stripped)' })),\n  named: named.fn(pick.a).il('hlil').as(ui.listing({ title: `${pick.a} (with symbols)` })),\n  bare: stripped.fn(pick.b).il('hlil').as(ui.listing({ title: `${pick.b} (stripped)` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.pairs"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "pairs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "file:proto-stripped"
+     ]
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "file:proto-stripped"
+     ]
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-stripped"
+     ]
+    },
+    "named": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "bare": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-stripped"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Getting names back: demo:proto-stripped",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Getting names back: demo:proto-stripped.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "pairs",
+      "anchor": "Tiles.pairs",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "counts",
+      "anchor": "Tiles.counts",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "strings",
+      "anchor": "Tiles.strings",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "named",
+      "anchor": "Tiles.named",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "bare",
+      "anchor": "Tiles.bare",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

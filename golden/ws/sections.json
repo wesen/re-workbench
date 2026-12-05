@@ -1,0 +1,1487 @@
+{
+ "name": "sections",
+ "ms": 60,
+ "full": {
+  "name": "sections",
+  "title": "Sections and bytes",
+  "script": "// Sections, entropy and bytes\n// The file's sections as a ribbon colored by entropy (bits per byte: code ~6, text ~4, compressed or encrypted ~8).\n// Pick a section for its bytes; shift-click in the hex view selects a range. Choose the file in Controls.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/ls', '/usr/bin/gzip', '/usr/bin/tar', 'demo:dwx', 'demo:libtlv'], { value: '/usr/bin/ls' })\nconst size = param.slider('bytes', { value: 512, min: 64, max: 4096, step: 64, label: 'Bytes to show' })\nconst b = bin(file.value)\nconst sections = b.sections().where(s => s.size > 0)\nconst pick = ui.selected('ribbon', sections.where(s => s.name === '.rodata').first().run())\nconst range = ui.selected('hex', null)\n\nexport default ui.bench('Sections and bytes', {\n  controls: ui.controls({ title: 'Controls' }),\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  hex: b.bytes(pick.address, size.value).as(ui.hex({ title: `${pick.name} @ ${pick.address}` })),\n  picked: ui.json({ title: 'Selected bytes' }).of(range || { hint: 'Click a byte; shift-click another to select a range.' }),\n}).state({\n  layout: {\n    split: 'col', sizes: [40, 60],\n    children: [\n      { split: 'row', sizes: [20, 50, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['ribbon'], active: 'ribbon' }, { tabs: ['entropy'], active: 'entropy' }] },\n      { split: 'row', sizes: [72, 28], children: [{ tabs: ['hex'], active: 'hex' }, { tabs: ['picked'], active: 'picked' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       20,
+       50,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "ribbon"
+        ],
+        "active": "ribbon"
+       },
+       {
+        "tabs": [
+         "entropy"
+        ],
+        "active": "entropy"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       72,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "picked"
+        ],
+        "active": "picked"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "/usr/bin/ls",
+       "/usr/bin/gzip",
+       "/usr/bin/tar",
+       "demo:dwx",
+       "demo:libtlv"
+      ],
+      "value": "/usr/bin/ls"
+     },
+     {
+      "name": "bytes",
+      "kind": "slider",
+      "value": 512,
+      "min": 64,
+      "max": 4096,
+      "step": 64,
+      "label": "Bytes to show"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3728487f2c5ae7ad",
+    "builder": false
+   },
+   "ribbon": {
+    "id": "ribbon",
+    "kind": "ribbon",
+    "title": "Sections (width: size, color: entropy)",
+    "opts": {
+     "title": "Sections (width: size, color: entropy)",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 48,
+      "kind": "data",
+      "entropy": 1.935
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x368",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.192
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x38c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3b0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 4.885
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x400",
+      "size": 3072,
+      "kind": "data",
+      "entropy": 1.179
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x1000",
+      "size": 1556,
+      "kind": "data",
+      "entropy": 4.742
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x1614",
+      "size": 256,
+      "kind": "data",
+      "entropy": 1.865
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x1718",
+      "size": 240,
+      "kind": "data",
+      "entropy": 3.258
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x1808",
+      "size": 5424,
+      "kind": "data",
+      "entropy": 2.285
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x2d38",
+      "size": 2496,
+      "kind": "data",
+      "entropy": 1.747
+     },
+     {
+      "name": ".init",
+      "address": "0x4000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.31
+     },
+     {
+      "name": ".plt",
+      "address": "0x4020",
+      "size": 1680,
+      "kind": "code",
+      "entropy": 4.324
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x46b0",
+      "size": 64,
+      "kind": "code",
+      "entropy": 3.754
+     },
+     {
+      "name": ".plt.sec",
+      "address": "0x46f0",
+      "size": 1664,
+      "kind": "code",
+      "entropy": 3.982
+     },
+     {
+      "name": ".text",
+      "address": "0x4d70",
+      "size": 82370,
+      "kind": "code",
+      "entropy": 6.288
+     },
+     {
+      "name": ".fini",
+      "address": "0x18f34",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x19000",
+      "size": 20847,
+      "kind": "rodata",
+      "entropy": 5.344
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x1e170",
+      "size": 1516,
+      "kind": "rodata",
+      "entropy": 5.056
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x1e760",
+      "size": 6736,
+      "kind": "rodata",
+      "entropy": 5.113
+     },
+     {
+      "name": ".init_array",
+      "address": "0x21f30",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x21f38",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x21f40",
+      "size": 2808,
+      "kind": "data",
+      "entropy": 1.81
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x22a38",
+      "size": 512,
+      "kind": "data",
+      "entropy": 1.55
+     },
+     {
+      "name": ".got",
+      "address": "0x22c38",
+      "size": 968,
+      "kind": "data",
+      "entropy": 1.658
+     },
+     {
+      "name": ".data",
+      "address": "0x23000",
+      "size": 632,
+      "kind": "data",
+      "entropy": 1.201
+     },
+     {
+      "name": ".bss",
+      "address": "0x23280",
+      "size": 4760,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "139930c8a56d45e6",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "bars",
+    "title": "Entropy per section",
+    "opts": {
+     "title": "Entropy per section",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 1.935
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.192
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 4.885
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 1.179
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.742
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.865
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 3.258
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 2.285
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.747
+     },
+     {
+      "name": ".init",
+      "entropy": 4.31
+     },
+     {
+      "name": ".plt",
+      "entropy": 4.324
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 3.754
+     },
+     {
+      "name": ".plt.sec",
+      "entropy": 3.982
+     },
+     {
+      "name": ".text",
+      "entropy": 6.288
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 5.344
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 5.056
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 5.113
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.81
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.55
+     },
+     {
+      "name": ".got",
+      "entropy": 1.658
+     },
+     {
+      "name": ".data",
+      "entropy": 1.201
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "747af4aa4c2bf885",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": ".rodata @ 0x19000",
+    "opts": {
+     "title": ".rodata @ 0x19000"
+    },
+    "value": {
+     "address": "0x19000",
+     "size": 512,
+     "hex": "01000200cdcccc3d6666663fcdcc8c3f0000803f0000805f0000005f00002041cdcc4c3f00000000000000000000000000000000000000000000000000000000f0dffefff0dffefff0dffefff0dffefff0dffefff0dffefff0dffefff0dffeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defefffedffeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff5ee0feffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff12e0feffc0defeffb9e0feffafe0feffc0defeffc0defeff30e0feff3ae0feffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff44e0feffc0defeffc0defeffc0defeff08e0feffc0defeff1ce0feffc0defeff26e0feffc0defeff5ee0feff3c28ffff3c28ffff3c28ffff5428ffff3c28ffff5c28ffff3c28ffffd075ffff8876fffff876ffffa874ffffb075ffff04c5feff78d7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff",
+     "entropy": 3.641
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "459bbcecbcdd48d7",
+    "builder": false
+   },
+   "picked": {
+    "id": "picked",
+    "kind": "json",
+    "title": "Selected bytes",
+    "opts": {
+     "title": "Selected bytes"
+    },
+    "value": {
+     "hint": "Click a byte; shift-click another to select a range."
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1c3fa97b57be0a4b",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "/usr/bin/ls",
+     "/usr/bin/gzip",
+     "/usr/bin/tar",
+     "demo:dwx",
+     "demo:libtlv"
+    ],
+    "value": "/usr/bin/ls"
+   },
+   {
+    "name": "bytes",
+    "kind": "slider",
+    "value": 512,
+    "min": 64,
+    "max": 4096,
+    "step": 64,
+    "label": "Bytes to show"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 54,
+  "hasBench": true,
+  "reads": [
+   "params.bytes",
+   "params.file",
+   "selection.hex",
+   "selection.ribbon"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "ribbon",
+   "entropy",
+   "hex",
+   "picked"
+  ],
+  "body": "// Sections, entropy and bytes\n// The file's sections as a ribbon colored by entropy (bits per byte: code ~6, text ~4, compressed or encrypted ~8).\n// Pick a section for its bytes; shift-click in the hex view selects a range. Choose the file in Controls.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/ls', '/usr/bin/gzip', '/usr/bin/tar', 'demo:dwx', 'demo:libtlv'], { value: '/usr/bin/ls' })\nconst size = param.slider('bytes', { value: 512, min: 64, max: 4096, step: 64, label: 'Bytes to show' })\nconst b = bin(file.value)\nconst sections = b.sections().where(s => s.size > 0)\nconst pick = ui.selected('ribbon', sections.where(s => s.name === '.rodata').first().run())\nconst range = ui.selected('hex', null)\n\nexport default ui.bench('Sections and bytes', {\n  controls: ui.controls({ title: 'Controls' }),\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  hex: b.bytes(pick.address, size.value).as(ui.hex({ title: `${pick.name} @ ${pick.address}` })),\n  picked: ui.json({ title: 'Selected bytes' }).of(range || { hint: 'Click a byte; shift-click another to select a range.' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.bytes",
+     "params.file",
+     "selection.hex",
+     "selection.ribbon"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "ribbon": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "picked": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "sections",
+  "title": "Sections and bytes",
+  "script": "// Sections, entropy and bytes\n// The file's sections as a ribbon colored by entropy (bits per byte: code ~6, text ~4, compressed or encrypted ~8).\n// Pick a section for its bytes; shift-click in the hex view selects a range. Choose the file in Controls.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/ls', '/usr/bin/gzip', '/usr/bin/tar', 'demo:dwx', 'demo:libtlv'], { value: '/usr/bin/ls' })\nconst size = param.slider('bytes', { value: 512, min: 64, max: 4096, step: 64, label: 'Bytes to show' })\nconst b = bin(file.value)\nconst sections = b.sections().where(s => s.size > 0)\nconst pick = ui.selected('ribbon', sections.where(s => s.name === '.rodata').first().run())\nconst range = ui.selected('hex', null)\n\nexport default ui.bench('Sections and bytes', {\n  controls: ui.controls({ title: 'Controls' }),\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  hex: b.bytes(pick.address, size.value).as(ui.hex({ title: `${pick.name} @ ${pick.address}` })),\n  picked: ui.json({ title: 'Selected bytes' }).of(range || { hint: 'Click a byte; shift-click another to select a range.' }),\n}).state({\n  layout: {\n    split: 'col', sizes: [40, 60],\n    children: [\n      { split: 'row', sizes: [20, 50, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['ribbon'], active: 'ribbon' }, { tabs: ['entropy'], active: 'entropy' }] },\n      { split: 'row', sizes: [72, 28], children: [{ tabs: ['hex'], active: 'hex' }, { tabs: ['picked'], active: 'picked' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       20,
+       50,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "ribbon"
+        ],
+        "active": "ribbon"
+       },
+       {
+        "tabs": [
+         "entropy"
+        ],
+        "active": "entropy"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       72,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "picked"
+        ],
+        "active": "picked"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "/usr/bin/ls",
+       "/usr/bin/gzip",
+       "/usr/bin/tar",
+       "demo:dwx",
+       "demo:libtlv"
+      ],
+      "value": "/usr/bin/ls"
+     },
+     {
+      "name": "bytes",
+      "kind": "slider",
+      "value": 512,
+      "min": 64,
+      "max": 4096,
+      "step": 64,
+      "label": "Bytes to show"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3728487f2c5ae7ad",
+    "builder": false
+   },
+   "ribbon": {
+    "id": "ribbon",
+    "kind": "ribbon",
+    "title": "Sections (width: size, color: entropy)",
+    "opts": {
+     "title": "Sections (width: size, color: entropy)",
+     "value": "entropy",
+     "max": 8,
+     "columns": [
+      "name",
+      "address",
+      "size",
+      "kind",
+      "entropy"
+     ]
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "address": "0x318",
+      "size": 28,
+      "kind": "data",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "address": "0x338",
+      "size": 48,
+      "kind": "data",
+      "entropy": 1.935
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "address": "0x368",
+      "size": 36,
+      "kind": "data",
+      "entropy": 4.192
+     },
+     {
+      "name": ".note.ABI-tag",
+      "address": "0x38c",
+      "size": 32,
+      "kind": "data",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "address": "0x3b0",
+      "size": 80,
+      "kind": "data",
+      "entropy": 4.885
+     },
+     {
+      "name": ".dynsym",
+      "address": "0x400",
+      "size": 3072,
+      "kind": "data",
+      "entropy": 1.179
+     },
+     {
+      "name": ".dynstr",
+      "address": "0x1000",
+      "size": 1556,
+      "kind": "data",
+      "entropy": 4.742
+     },
+     {
+      "name": ".gnu.version",
+      "address": "0x1614",
+      "size": 256,
+      "kind": "data",
+      "entropy": 1.865
+     },
+     {
+      "name": ".gnu.version_r",
+      "address": "0x1718",
+      "size": 240,
+      "kind": "data",
+      "entropy": 3.258
+     },
+     {
+      "name": ".rela.dyn",
+      "address": "0x1808",
+      "size": 5424,
+      "kind": "data",
+      "entropy": 2.285
+     },
+     {
+      "name": ".rela.plt",
+      "address": "0x2d38",
+      "size": 2496,
+      "kind": "data",
+      "entropy": 1.747
+     },
+     {
+      "name": ".init",
+      "address": "0x4000",
+      "size": 27,
+      "kind": "code",
+      "entropy": 4.31
+     },
+     {
+      "name": ".plt",
+      "address": "0x4020",
+      "size": 1680,
+      "kind": "code",
+      "entropy": 4.324
+     },
+     {
+      "name": ".plt.got",
+      "address": "0x46b0",
+      "size": 64,
+      "kind": "code",
+      "entropy": 3.754
+     },
+     {
+      "name": ".plt.sec",
+      "address": "0x46f0",
+      "size": 1664,
+      "kind": "code",
+      "entropy": 3.982
+     },
+     {
+      "name": ".text",
+      "address": "0x4d70",
+      "size": 82370,
+      "kind": "code",
+      "entropy": 6.288
+     },
+     {
+      "name": ".fini",
+      "address": "0x18f34",
+      "size": 13,
+      "kind": "code",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "address": "0x19000",
+      "size": 20847,
+      "kind": "rodata",
+      "entropy": 5.344
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "address": "0x1e170",
+      "size": 1516,
+      "kind": "rodata",
+      "entropy": 5.056
+     },
+     {
+      "name": ".eh_frame",
+      "address": "0x1e760",
+      "size": 6736,
+      "kind": "rodata",
+      "entropy": 5.113
+     },
+     {
+      "name": ".init_array",
+      "address": "0x21f30",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "address": "0x21f38",
+      "size": 8,
+      "kind": "data",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "address": "0x21f40",
+      "size": 2808,
+      "kind": "data",
+      "entropy": 1.81
+     },
+     {
+      "name": ".dynamic",
+      "address": "0x22a38",
+      "size": 512,
+      "kind": "data",
+      "entropy": 1.55
+     },
+     {
+      "name": ".got",
+      "address": "0x22c38",
+      "size": 968,
+      "kind": "data",
+      "entropy": 1.658
+     },
+     {
+      "name": ".data",
+      "address": "0x23000",
+      "size": 632,
+      "kind": "data",
+      "entropy": 1.201
+     },
+     {
+      "name": ".bss",
+      "address": "0x23280",
+      "size": 4760,
+      "kind": "bss",
+      "entropy": 0.0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "139930c8a56d45e6",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "bars",
+    "title": "Entropy per section",
+    "opts": {
+     "title": "Entropy per section",
+     "label": "name",
+     "value": "entropy"
+    },
+    "value": [
+     {
+      "name": ".interp",
+      "entropy": 3.941
+     },
+     {
+      "name": ".note.gnu.property",
+      "entropy": 1.935
+     },
+     {
+      "name": ".note.gnu.build-id",
+      "entropy": 4.192
+     },
+     {
+      "name": ".note.ABI-tag",
+      "entropy": 1.561
+     },
+     {
+      "name": ".gnu.hash",
+      "entropy": 4.885
+     },
+     {
+      "name": ".dynsym",
+      "entropy": 1.179
+     },
+     {
+      "name": ".dynstr",
+      "entropy": 4.742
+     },
+     {
+      "name": ".gnu.version",
+      "entropy": 1.865
+     },
+     {
+      "name": ".gnu.version_r",
+      "entropy": 3.258
+     },
+     {
+      "name": ".rela.dyn",
+      "entropy": 2.285
+     },
+     {
+      "name": ".rela.plt",
+      "entropy": 1.747
+     },
+     {
+      "name": ".init",
+      "entropy": 4.31
+     },
+     {
+      "name": ".plt",
+      "entropy": 4.324
+     },
+     {
+      "name": ".plt.got",
+      "entropy": 3.754
+     },
+     {
+      "name": ".plt.sec",
+      "entropy": 3.982
+     },
+     {
+      "name": ".text",
+      "entropy": 6.288
+     },
+     {
+      "name": ".fini",
+      "entropy": 3.239
+     },
+     {
+      "name": ".rodata",
+      "entropy": 5.344
+     },
+     {
+      "name": ".eh_frame_hdr",
+      "entropy": 5.056
+     },
+     {
+      "name": ".eh_frame",
+      "entropy": 5.113
+     },
+     {
+      "name": ".init_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".fini_array",
+      "entropy": 1.061
+     },
+     {
+      "name": ".data.rel.ro",
+      "entropy": 1.81
+     },
+     {
+      "name": ".dynamic",
+      "entropy": 1.55
+     },
+     {
+      "name": ".got",
+      "entropy": 1.658
+     },
+     {
+      "name": ".data",
+      "entropy": 1.201
+     },
+     {
+      "name": ".bss",
+      "entropy": 0.0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "747af4aa4c2bf885",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": ".rodata @ 0x19000",
+    "opts": {
+     "title": ".rodata @ 0x19000"
+    },
+    "value": {
+     "address": "0x19000",
+     "size": 512,
+     "hex": "01000200cdcccc3d6666663fcdcc8c3f0000803f0000805f0000005f00002041cdcc4c3f00000000000000000000000000000000000000000000000000000000f0dffefff0dffefff0dffefff0dffefff0dffefff0dffefff0dffefff0dffeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defefffedffeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff5ee0feffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff12e0feffc0defeffb9e0feffafe0feffc0defeffc0defeff30e0feff3ae0feffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeffc0defeff44e0feffc0defeffc0defeffc0defeff08e0feffc0defeff1ce0feffc0defeff26e0feffc0defeff5ee0feff3c28ffff3c28ffff3c28ffff5428ffff3c28ffff5c28ffff3c28ffffd075ffff8876fffff876ffffa874ffffb075ffff04c5feff78d7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff6ed7feff",
+     "entropy": 3.641
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "ls"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/ls"
+    ],
+    "tags": [
+     "file:ls"
+    ],
+    "hash": "459bbcecbcdd48d7",
+    "builder": false
+   },
+   "picked": {
+    "id": "picked",
+    "kind": "json",
+    "title": "Selected bytes",
+    "opts": {
+     "title": "Selected bytes"
+    },
+    "value": {
+     "hint": "Click a byte; shift-click another to select a range."
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1c3fa97b57be0a4b",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "/usr/bin/ls",
+     "/usr/bin/gzip",
+     "/usr/bin/tar",
+     "demo:dwx",
+     "demo:libtlv"
+    ],
+    "value": "/usr/bin/ls"
+   },
+   {
+    "name": "bytes",
+    "kind": "slider",
+    "value": 512,
+    "min": 64,
+    "max": 4096,
+    "step": 64,
+    "label": "Bytes to show"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 54,
+  "hasBench": true,
+  "reads": [
+   "params.bytes",
+   "params.file",
+   "selection.hex",
+   "selection.ribbon"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "ribbon",
+   "entropy",
+   "hex",
+   "picked"
+  ],
+  "body": "// Sections, entropy and bytes\n// The file's sections as a ribbon colored by entropy (bits per byte: code ~6, text ~4, compressed or encrypted ~8).\n// Pick a section for its bytes; shift-click in the hex view selects a range. Choose the file in Controls.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/ls', '/usr/bin/gzip', '/usr/bin/tar', 'demo:dwx', 'demo:libtlv'], { value: '/usr/bin/ls' })\nconst size = param.slider('bytes', { value: 512, min: 64, max: 4096, step: 64, label: 'Bytes to show' })\nconst b = bin(file.value)\nconst sections = b.sections().where(s => s.size > 0)\nconst pick = ui.selected('ribbon', sections.where(s => s.name === '.rodata').first().run())\nconst range = ui.selected('hex', null)\n\nexport default ui.bench('Sections and bytes', {\n  controls: ui.controls({ title: 'Controls' }),\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  hex: b.bytes(pick.address, size.value).as(ui.hex({ title: `${pick.name} @ ${pick.address}` })),\n  picked: ui.json({ title: 'Selected bytes' }).of(range || { hint: 'Click a byte; shift-click another to select a range.' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.bytes",
+     "params.file",
+     "selection.hex",
+     "selection.ribbon"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "ribbon": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:ls"
+     ]
+    },
+    "picked": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Sections and bytes",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Sections and bytes.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "ribbon",
+      "anchor": "Tiles.ribbon",
+      "type": "ui.ribbon",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "entropy",
+      "anchor": "Tiles.entropy",
+      "type": "ui.bars",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "picked",
+      "anchor": "Tiles.picked",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "file",
+      "anchor": "Parameters.file",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "/usr/bin/ls",
+        "value": "/usr/bin/ls"
+       },
+       {
+        "name": "/usr/bin/gzip",
+        "value": "/usr/bin/gzip"
+       },
+       {
+        "name": "/usr/bin/tar",
+        "value": "/usr/bin/tar"
+       },
+       {
+        "name": "demo:dwx",
+        "value": "demo:dwx"
+       },
+       {
+        "name": "demo:libtlv",
+        "value": "demo:libtlv"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     },
+     {
+      "name": "bytes",
+      "anchor": "Parameters.bytes",
+      "type": "slider",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

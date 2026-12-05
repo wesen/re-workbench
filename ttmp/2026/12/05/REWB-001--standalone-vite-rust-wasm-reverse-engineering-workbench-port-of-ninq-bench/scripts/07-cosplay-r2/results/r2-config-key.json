@@ -1,0 +1,74 @@
+{
+ "A": {
+  "task": "S",
+  "effort": "high",
+  "run": 2,
+  "diary": "04",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "B": {
+  "task": "S",
+  "effort": "low",
+  "run": 1,
+  "diary": "05",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "C": {
+  "task": "W",
+  "effort": "high",
+  "run": 2,
+  "diary": "06",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "D": {
+  "task": "W",
+  "effort": "low",
+  "run": 1,
+  "diary": "07",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "E": {
+  "task": "W",
+  "effort": "low",
+  "run": 2,
+  "diary": "08",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "F": {
+  "task": "S",
+  "effort": "high",
+  "run": 1,
+  "diary": "09",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "G": {
+  "task": "W",
+  "effort": "high",
+  "run": 1,
+  "diary": "10",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ },
+ "H": {
+  "task": "S",
+  "effort": "low",
+  "run": 2,
+  "diary": "11",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "round": "cosplay-r2"
+ }
+}

@@ -1,0 +1,903 @@
+{
+ "name": "patch-verify",
+ "ms": 64,
+ "full": {
+  "name": "patch-verify",
+  "title": "A patch that checks itself: libtlv",
+  "script": "// A patch that checks itself\n// A fix for the libtlv overflow: make ParseExtRecord return early (ret 0) so it never reaches its memcpy. The patch\n// is applied to a copy under .ninq/tmp, then verify() asks questions of the patched copy before anything is written;\n// a gate holds it back unless the evidence agrees. Nothing is written without --allow-write and Apply.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst ext = lib.fn('ParseExtRecord')\nconst extCopiesInput = ext.calls(code.call('memcpy', $.d, $.s, $.len)).first().len.text().includes('arg0 + 2')\n\nconst fix = patch(lib)\n  .at(ext).ret(0)\n  .verify(p => p.fn('ParseExtRecord').never(code.call('memcpy'), { through: true }))\n  .verify(p => p.fn('DispatchRecord').calls(code.call('ParseExtRecord')).count() === 1)\n  .requires(extCopiesInput)\n  .write('out/libtlv.ext-off.so.2.4.1')\n\nexport default ui.bench('A patch that checks itself: libtlv', {\n  before: ext.il('hlil').as(ui.listing({ title: 'ParseExtRecord() before' })),\n  copies: ui.badge({ title: 'ParseExtRecord copies a length from the message?' }).of({ answer: extCopiesInput ? 'yes' : 'no', basis: 'static' }),\n  patch: ui.tray({ title: 'The patch (Apply writes the file)' }).of(fix),\n  verify: ui.json({ title: \"What verify() will check on the patched copy\" }).of({\n    'never reaches memcpy after the patch': 'fn.never(memcpy, through)',\n    'still called once by DispatchRecord': 'count === 1',\n    'gate: only if it copies input today': extCopiesInput,\n  }),\n  note: ui.note('Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.', { title: 'How to run it' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['copies'], active: 'copies' }, { tabs: ['before'], active: 'before' }] },\n      { split: 'col', sizes: [35, 40, 25], children: [{ tabs: ['patch'], active: 'patch' }, { tabs: ['verify'], active: 'verify' }, { tabs: ['note'], active: 'note' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "copies"
+        ],
+        "active": "copies"
+       },
+       {
+        "tabs": [
+         "before"
+        ],
+        "active": "before"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       40,
+       25
+      ],
+      "children": [
+       {
+        "tabs": [
+         "patch"
+        ],
+        "active": "patch"
+       },
+       {
+        "tabs": [
+         "verify"
+        ],
+        "active": "verify"
+       },
+       {
+        "tabs": [
+         "note"
+        ],
+        "active": "note"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "before": {
+    "id": "before",
+    "kind": "listing",
+    "title": "ParseExtRecord() before",
+    "opts": {
+     "title": "ParseExtRecord() before"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "863960962063625d",
+    "builder": false
+   },
+   "copies": {
+    "id": "copies",
+    "kind": "badge",
+    "title": "ParseExtRecord copies a length from the message?",
+    "opts": {
+     "title": "ParseExtRecord copies a length from the message?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "dc32318ab55b472e",
+    "builder": false
+   },
+   "patch": {
+    "id": "patch",
+    "kind": "tray",
+    "title": "The patch (Apply writes the file)",
+    "opts": {
+     "title": "The patch (Apply writes the file)"
+    },
+    "value": [
+     {
+      "value": {
+       "action": "patch",
+       "path": "out/libtlv.ext-off.so.2.4.1",
+       "changes": [
+        {
+         "at": "0x1220",
+         "arch": "x86_64",
+         "before": "554889",
+         "after": "31c0c3",
+         "means": "xor eax, eax ; ret",
+         "function": "ParseExtRecord"
+        }
+       ],
+       "verified": [
+        {
+         "check": 1,
+         "answer": "yes",
+         "basis": "static"
+        },
+        {
+         "check": 2,
+         "answer": "yes"
+        }
+       ],
+       "signing": "not signed (dry run)",
+       "sha256": "f21fdf9829de7e2bd771e478007e5eb44a83eecc04ea692bdc0ff878ac333eeb",
+       "status": "would write"
+      }
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "f288b842408fa727",
+    "builder": false
+   },
+   "verify": {
+    "id": "verify",
+    "kind": "json",
+    "title": "What verify() will check on the patched copy",
+    "opts": {
+     "title": "What verify() will check on the patched copy"
+    },
+    "value": {
+     "never reaches memcpy after the patch": "fn.never(memcpy, through)",
+     "still called once by DispatchRecord": "count === 1",
+     "gate: only if it copies input today": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "73dadb9f8a07162c",
+    "builder": false
+   },
+   "note": {
+    "id": "note",
+    "kind": "markdown",
+    "title": "How to run it",
+    "opts": {
+     "title": "How to run it"
+    },
+    "value": "Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "74296e56174e1652",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 43,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "before",
+   "copies",
+   "patch",
+   "verify",
+   "note"
+  ],
+  "body": "// A patch that checks itself\n// A fix for the libtlv overflow: make ParseExtRecord return early (ret 0) so it never reaches its memcpy. The patch\n// is applied to a copy under .ninq/tmp, then verify() asks questions of the patched copy before anything is written;\n// a gate holds it back unless the evidence agrees. Nothing is written without --allow-write and Apply.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst ext = lib.fn('ParseExtRecord')\nconst extCopiesInput = ext.calls(code.call('memcpy', $.d, $.s, $.len)).first().len.text().includes('arg0 + 2')\n\nconst fix = patch(lib)\n  .at(ext).ret(0)\n  .verify(p => p.fn('ParseExtRecord').never(code.call('memcpy'), { through: true }))\n  .verify(p => p.fn('DispatchRecord').calls(code.call('ParseExtRecord')).count() === 1)\n  .requires(extCopiesInput)\n  .write('out/libtlv.ext-off.so.2.4.1')\n\nexport default ui.bench('A patch that checks itself: libtlv', {\n  before: ext.il('hlil').as(ui.listing({ title: 'ParseExtRecord() before' })),\n  copies: ui.badge({ title: 'ParseExtRecord copies a length from the message?' }).of({ answer: extCopiesInput ? 'yes' : 'no', basis: 'static' }),\n  patch: ui.tray({ title: 'The patch (Apply writes the file)' }).of(fix),\n  verify: ui.json({ title: \"What verify() will check on the patched copy\" }).of({\n    'never reaches memcpy after the patch': 'fn.never(memcpy, through)',\n    'still called once by DispatchRecord': 'count === 1',\n    'gate: only if it copies input today': extCopiesInput,\n  }),\n  note: ui.note('Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.', { title: 'How to run it' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "before": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "copies": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "patch": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "verify": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "note": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "patch-verify",
+  "title": "A patch that checks itself: libtlv",
+  "script": "// A patch that checks itself\n// A fix for the libtlv overflow: make ParseExtRecord return early (ret 0) so it never reaches its memcpy. The patch\n// is applied to a copy under .ninq/tmp, then verify() asks questions of the patched copy before anything is written;\n// a gate holds it back unless the evidence agrees. Nothing is written without --allow-write and Apply.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst ext = lib.fn('ParseExtRecord')\nconst extCopiesInput = ext.calls(code.call('memcpy', $.d, $.s, $.len)).first().len.text().includes('arg0 + 2')\n\nconst fix = patch(lib)\n  .at(ext).ret(0)\n  .verify(p => p.fn('ParseExtRecord').never(code.call('memcpy'), { through: true }))\n  .verify(p => p.fn('DispatchRecord').calls(code.call('ParseExtRecord')).count() === 1)\n  .requires(extCopiesInput)\n  .write('out/libtlv.ext-off.so.2.4.1')\n\nexport default ui.bench('A patch that checks itself: libtlv', {\n  before: ext.il('hlil').as(ui.listing({ title: 'ParseExtRecord() before' })),\n  copies: ui.badge({ title: 'ParseExtRecord copies a length from the message?' }).of({ answer: extCopiesInput ? 'yes' : 'no', basis: 'static' }),\n  patch: ui.tray({ title: 'The patch (Apply writes the file)' }).of(fix),\n  verify: ui.json({ title: \"What verify() will check on the patched copy\" }).of({\n    'never reaches memcpy after the patch': 'fn.never(memcpy, through)',\n    'still called once by DispatchRecord': 'count === 1',\n    'gate: only if it copies input today': extCopiesInput,\n  }),\n  note: ui.note('Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.', { title: 'How to run it' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['copies'], active: 'copies' }, { tabs: ['before'], active: 'before' }] },\n      { split: 'col', sizes: [35, 40, 25], children: [{ tabs: ['patch'], active: 'patch' }, { tabs: ['verify'], active: 'verify' }, { tabs: ['note'], active: 'note' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "copies"
+        ],
+        "active": "copies"
+       },
+       {
+        "tabs": [
+         "before"
+        ],
+        "active": "before"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       40,
+       25
+      ],
+      "children": [
+       {
+        "tabs": [
+         "patch"
+        ],
+        "active": "patch"
+       },
+       {
+        "tabs": [
+         "verify"
+        ],
+        "active": "verify"
+       },
+       {
+        "tabs": [
+         "note"
+        ],
+        "active": "note"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "before": {
+    "id": "before",
+    "kind": "listing",
+    "title": "ParseExtRecord() before",
+    "opts": {
+     "title": "ParseExtRecord() before"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "863960962063625d",
+    "builder": false
+   },
+   "copies": {
+    "id": "copies",
+    "kind": "badge",
+    "title": "ParseExtRecord copies a length from the message?",
+    "opts": {
+     "title": "ParseExtRecord copies a length from the message?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "dc32318ab55b472e",
+    "builder": false
+   },
+   "patch": {
+    "id": "patch",
+    "kind": "tray",
+    "title": "The patch (Apply writes the file)",
+    "opts": {
+     "title": "The patch (Apply writes the file)"
+    },
+    "value": [
+     {
+      "value": {
+       "action": "patch",
+       "path": "out/libtlv.ext-off.so.2.4.1",
+       "changes": [
+        {
+         "at": "0x1220",
+         "arch": "x86_64",
+         "before": "554889",
+         "after": "31c0c3",
+         "means": "xor eax, eax ; ret",
+         "function": "ParseExtRecord"
+        }
+       ],
+       "verified": [
+        {
+         "check": 1,
+         "answer": "yes",
+         "basis": "static"
+        },
+        {
+         "check": 2,
+         "answer": "yes"
+        }
+       ],
+       "signing": "not signed (dry run)",
+       "sha256": "f21fdf9829de7e2bd771e478007e5eb44a83eecc04ea692bdc0ff878ac333eeb",
+       "status": "would write"
+      }
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "f288b842408fa727",
+    "builder": false
+   },
+   "verify": {
+    "id": "verify",
+    "kind": "json",
+    "title": "What verify() will check on the patched copy",
+    "opts": {
+     "title": "What verify() will check on the patched copy"
+    },
+    "value": {
+     "never reaches memcpy after the patch": "fn.never(memcpy, through)",
+     "still called once by DispatchRecord": "count === 1",
+     "gate: only if it copies input today": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "73dadb9f8a07162c",
+    "builder": false
+   },
+   "note": {
+    "id": "note",
+    "kind": "markdown",
+    "title": "How to run it",
+    "opts": {
+     "title": "How to run it"
+    },
+    "value": "Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "74296e56174e1652",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 43,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "before",
+   "copies",
+   "patch",
+   "verify",
+   "note"
+  ],
+  "body": "// A patch that checks itself\n// A fix for the libtlv overflow: make ParseExtRecord return early (ret 0) so it never reaches its memcpy. The patch\n// is applied to a copy under .ninq/tmp, then verify() asks questions of the patched copy before anything is written;\n// a gate holds it back unless the evidence agrees. Nothing is written without --allow-write and Apply.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst ext = lib.fn('ParseExtRecord')\nconst extCopiesInput = ext.calls(code.call('memcpy', $.d, $.s, $.len)).first().len.text().includes('arg0 + 2')\n\nconst fix = patch(lib)\n  .at(ext).ret(0)\n  .verify(p => p.fn('ParseExtRecord').never(code.call('memcpy'), { through: true }))\n  .verify(p => p.fn('DispatchRecord').calls(code.call('ParseExtRecord')).count() === 1)\n  .requires(extCopiesInput)\n  .write('out/libtlv.ext-off.so.2.4.1')\n\nexport default ui.bench('A patch that checks itself: libtlv', {\n  before: ext.il('hlil').as(ui.listing({ title: 'ParseExtRecord() before' })),\n  copies: ui.badge({ title: 'ParseExtRecord copies a length from the message?' }).of({ answer: extCopiesInput ? 'yes' : 'no', basis: 'static' }),\n  patch: ui.tray({ title: 'The patch (Apply writes the file)' }).of(fix),\n  verify: ui.json({ title: \"What verify() will check on the patched copy\" }).of({\n    'never reaches memcpy after the patch': 'fn.never(memcpy, through)',\n    'still called once by DispatchRecord': 'count === 1',\n    'gate: only if it copies input today': extCopiesInput,\n  }),\n  note: ui.note('Press Apply on the patch tile (server started with --allow-write out) to build the patched copy and run the checks. `ninq rollback` puts back anything install() replaces.', { title: 'How to run it' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "before": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "copies": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "patch": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "verify": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "note": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A patch that checks itself: libtlv",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A patch that checks itself: libtlv.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "before",
+      "anchor": "Tiles.before",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "copies",
+      "anchor": "Tiles.copies",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "patch",
+      "anchor": "Tiles.patch",
+      "type": "ui.tray",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "verify",
+      "anchor": "Tiles.verify",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "note",
+      "anchor": "Tiles.note",
+      "type": "ui.markdown",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

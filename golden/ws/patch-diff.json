@@ -1,0 +1,1031 @@
+{
+ "name": "patch-diff",
+ "ms": 75,
+ "full": {
+  "name": "patch-diff",
+  "title": "Patch diff: libtlv 2.4.0 → 2.4.1",
+  "script": "// What a patch fixed, and what it missed\n// libtlv 2.4.0 → 2.4.1. compare() pairs the functions and diffs the changed ones; the variant table looks for the\n// same pattern (a memcpy of header.size bytes) everywhere in 2.4.1, and colors the copies no check guards.\nimport { ui } from 'ninq/ui'\n\nconst before = bin('demo:libtlv@2.4.0')\nconst after = bin('demo:libtlv@2.4.1')\nconst diff = before.compare(after)\nconst changed = diff.where(r => r.status !== 'same')\nconst name = ui.selected('changed', { fn: 'ParseTlvRecord' }).fn\n\nconst variants = after.calls(code.call('memcpy', $.dst, $.src, $.len))\n  .where(m => m.len.text().includes('arg0 + 2'))\n  .select(m => ({ fn: m.caller.name, at: m.address, len: m.len.text(), checks: m.guard().count(), unchecked: m.guard().count() === 0 }))\n\nexport default ui.bench('Patch diff: libtlv 2.4.0 → 2.4.1', {\n  changed: changed.select(r => ({ fn: r.fn, status: r.status, similarity: r.similarity, calls: r.delta.calls, strings: r.delta.strings })).as(ui.table({ title: 'What changed' })),\n  counts: diff.counts().as(ui.json({ title: 'Counts' })),\n  diff: diff.fn(name).as(ui.diff({ title: `${name}: 2.4.0 ↔ 2.4.1` })),\n  variants: variants.as(ui.table({ title: 'Same pattern in 2.4.1', tone: { column: 'unchecked', values: { true: 'bad', false: 'ok' } } })),\n  similarity: diff.select(r => ({ fn: r.fn, similarity: r.similarity })).as(ui.bars({ title: 'Similarity', label: 'fn', value: 'similarity' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [42, 58],\n    children: [\n      { split: 'col', sizes: [40, 60], children: [{ tabs: ['changed', 'counts'], active: 'changed' }, { tabs: ['variants', 'similarity'], active: 'variants' }] },\n      { tabs: ['diff'], active: 'diff' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     42,
+     58
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       60
+      ],
+      "children": [
+       {
+        "tabs": [
+         "changed",
+         "counts"
+        ],
+        "active": "changed"
+       },
+       {
+        "tabs": [
+         "variants",
+         "similarity"
+        ],
+        "active": "variants"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "diff"
+      ],
+      "active": "diff"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "changed": {
+    "id": "changed",
+    "kind": "table",
+    "title": "What changed",
+    "opts": {
+     "title": "What changed"
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "status": "changed",
+      "similarity": 0.79,
+      "calls": {
+       "added": [],
+       "removed": []
+      },
+      "strings": {
+       "added": [],
+       "removed": []
+      }
+     },
+     {
+      "fn": "LibraryVersion",
+      "status": "changed",
+      "similarity": 0.8,
+      "calls": {
+       "added": [],
+       "removed": []
+      },
+      "strings": {
+       "added": [
+        "libtlv 2.4.1"
+       ],
+       "removed": [
+        "libtlv 2.4.0"
+       ]
+      }
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 17,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "d7dd0df6cc8f3e2e",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "json",
+    "title": "Counts",
+    "opts": {
+     "title": "Counts"
+    },
+    "value": {
+     "same": 12,
+     "changed": 2,
+     "added": 0,
+     "removed": 0
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "a704f00816c2ed1e",
+    "builder": false
+   },
+   "diff": {
+    "id": "diff",
+    "kind": "diff",
+    "title": "ParseTlvRecord: 2.4.0 ↔ 2.4.1",
+    "opts": {
+     "title": "ParseTlvRecord: 2.4.0 ↔ 2.4.1"
+    },
+    "value": {
+     "fn": "ParseTlvRecord",
+     "status": "changed",
+     "diff": [
+      "@@ -2,5 +2,9 @@",
+      " {",
+      "+    if (512 < load16((arg0 + 2))) goto L_1219;",
+      "     memcpy(arg1, arg0 + 8, load16((arg0 + 2)));",
+      "     Dispatch(load16(arg0), arg1, load16((arg0 + 2)));",
+      "-    return result(Dispatch());",
+      "+L_120e:",
+      "+    return one of(0xffffffea, result(Dispatch()));",
+      "+L_1219:",
+      "+    goto L_120e;",
+      " }"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "46e34e3b4a0558d1",
+    "builder": false
+   },
+   "variants": {
+    "id": "variants",
+    "kind": "table",
+    "title": "Same pattern in 2.4.1",
+    "opts": {
+     "title": "Same pattern in 2.4.1",
+     "tone": {
+      "column": "unchecked",
+      "values": {
+       "true": "bad",
+       "false": "ok"
+      }
+     }
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "at": "0x11fb",
+      "len": "load16((arg0 + 2))",
+      "checks": 1,
+      "unchecked": false
+     },
+     {
+      "fn": "ParseExtRecord",
+      "at": "0x1243",
+      "len": "load16((arg0 + 2))",
+      "checks": 0,
+      "unchecked": true
+     },
+     {
+      "fn": "CopyAttr",
+      "at": "0x1284",
+      "len": "signed(ite(low32(arg2) < load16((arg0 + 2)), low32(arg2), load16((arg0 + 2))))",
+      "checks": 0,
+      "unchecked": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "e9c76d13ba8c9081",
+    "builder": false
+   },
+   "similarity": {
+    "id": "similarity",
+    "kind": "bars",
+    "title": "Similarity",
+    "opts": {
+     "title": "Similarity",
+     "label": "fn",
+     "value": "similarity"
+    },
+    "value": [
+     {
+      "fn": "deregister_tm_clones",
+      "similarity": 1.0
+     },
+     {
+      "fn": "register_tm_clones",
+      "similarity": 1.0
+     },
+     {
+      "fn": "__do_global_dtors_aux",
+      "similarity": 1.0
+     },
+     {
+      "fn": "frame_dummy",
+      "similarity": 1.0
+     },
+     {
+      "fn": "Dispatch",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ParseTlvRecord",
+      "similarity": 0.79
+     },
+     {
+      "fn": "ParseExtRecord",
+      "similarity": 1.0
+     },
+     {
+      "fn": "CopyAttr",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ReadBlob",
+      "similarity": 1.0
+     },
+     {
+      "fn": "DispatchRecord",
+      "similarity": 1.0
+     },
+     {
+      "fn": "OnMessage",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ReadRecords",
+      "similarity": 1.0
+     },
+     {
+      "fn": "OnFileLoad",
+      "similarity": 1.0
+     },
+     {
+      "fn": "LibraryVersion",
+      "similarity": 0.8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "aa30207024a4b1b5",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [
+   "selection.changed"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "changed",
+   "counts",
+   "diff",
+   "variants",
+   "similarity"
+  ],
+  "body": "// What a patch fixed, and what it missed\n// libtlv 2.4.0 → 2.4.1. compare() pairs the functions and diffs the changed ones; the variant table looks for the\n// same pattern (a memcpy of header.size bytes) everywhere in 2.4.1, and colors the copies no check guards.\nimport { ui } from 'ninq/ui'\n\nconst before = bin('demo:libtlv@2.4.0')\nconst after = bin('demo:libtlv@2.4.1')\nconst diff = before.compare(after)\nconst changed = diff.where(r => r.status !== 'same')\nconst name = ui.selected('changed', { fn: 'ParseTlvRecord' }).fn\n\nconst variants = after.calls(code.call('memcpy', $.dst, $.src, $.len))\n  .where(m => m.len.text().includes('arg0 + 2'))\n  .select(m => ({ fn: m.caller.name, at: m.address, len: m.len.text(), checks: m.guard().count(), unchecked: m.guard().count() === 0 }))\n\nexport default ui.bench('Patch diff: libtlv 2.4.0 → 2.4.1', {\n  changed: changed.select(r => ({ fn: r.fn, status: r.status, similarity: r.similarity, calls: r.delta.calls, strings: r.delta.strings })).as(ui.table({ title: 'What changed' })),\n  counts: diff.counts().as(ui.json({ title: 'Counts' })),\n  diff: diff.fn(name).as(ui.diff({ title: `${name}: 2.4.0 ↔ 2.4.1` })),\n  variants: variants.as(ui.table({ title: 'Same pattern in 2.4.1', tone: { column: 'unchecked', values: { true: 'bad', false: 'ok' } } })),\n  similarity: diff.select(r => ({ fn: r.fn, similarity: r.similarity })).as(ui.bars({ title: 'Similarity', label: 'fn', value: 'similarity' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.changed"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "changed": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "diff": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "variants": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "similarity": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "patch-diff",
+  "title": "Patch diff: libtlv 2.4.0 → 2.4.1",
+  "script": "// What a patch fixed, and what it missed\n// libtlv 2.4.0 → 2.4.1. compare() pairs the functions and diffs the changed ones; the variant table looks for the\n// same pattern (a memcpy of header.size bytes) everywhere in 2.4.1, and colors the copies no check guards.\nimport { ui } from 'ninq/ui'\n\nconst before = bin('demo:libtlv@2.4.0')\nconst after = bin('demo:libtlv@2.4.1')\nconst diff = before.compare(after)\nconst changed = diff.where(r => r.status !== 'same')\nconst name = ui.selected('changed', { fn: 'ParseTlvRecord' }).fn\n\nconst variants = after.calls(code.call('memcpy', $.dst, $.src, $.len))\n  .where(m => m.len.text().includes('arg0 + 2'))\n  .select(m => ({ fn: m.caller.name, at: m.address, len: m.len.text(), checks: m.guard().count(), unchecked: m.guard().count() === 0 }))\n\nexport default ui.bench('Patch diff: libtlv 2.4.0 → 2.4.1', {\n  changed: changed.select(r => ({ fn: r.fn, status: r.status, similarity: r.similarity, calls: r.delta.calls, strings: r.delta.strings })).as(ui.table({ title: 'What changed' })),\n  counts: diff.counts().as(ui.json({ title: 'Counts' })),\n  diff: diff.fn(name).as(ui.diff({ title: `${name}: 2.4.0 ↔ 2.4.1` })),\n  variants: variants.as(ui.table({ title: 'Same pattern in 2.4.1', tone: { column: 'unchecked', values: { true: 'bad', false: 'ok' } } })),\n  similarity: diff.select(r => ({ fn: r.fn, similarity: r.similarity })).as(ui.bars({ title: 'Similarity', label: 'fn', value: 'similarity' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [42, 58],\n    children: [\n      { split: 'col', sizes: [40, 60], children: [{ tabs: ['changed', 'counts'], active: 'changed' }, { tabs: ['variants', 'similarity'], active: 'variants' }] },\n      { tabs: ['diff'], active: 'diff' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     42,
+     58
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       60
+      ],
+      "children": [
+       {
+        "tabs": [
+         "changed",
+         "counts"
+        ],
+        "active": "changed"
+       },
+       {
+        "tabs": [
+         "variants",
+         "similarity"
+        ],
+        "active": "variants"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "diff"
+      ],
+      "active": "diff"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "changed": {
+    "id": "changed",
+    "kind": "table",
+    "title": "What changed",
+    "opts": {
+     "title": "What changed"
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "status": "changed",
+      "similarity": 0.79,
+      "calls": {
+       "added": [],
+       "removed": []
+      },
+      "strings": {
+       "added": [],
+       "removed": []
+      }
+     },
+     {
+      "fn": "LibraryVersion",
+      "status": "changed",
+      "similarity": 0.8,
+      "calls": {
+       "added": [],
+       "removed": []
+      },
+      "strings": {
+       "added": [
+        "libtlv 2.4.1"
+       ],
+       "removed": [
+        "libtlv 2.4.0"
+       ]
+      }
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 17,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "d7dd0df6cc8f3e2e",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "json",
+    "title": "Counts",
+    "opts": {
+     "title": "Counts"
+    },
+    "value": {
+     "same": 12,
+     "changed": 2,
+     "added": 0,
+     "removed": 0
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "a704f00816c2ed1e",
+    "builder": false
+   },
+   "diff": {
+    "id": "diff",
+    "kind": "diff",
+    "title": "ParseTlvRecord: 2.4.0 ↔ 2.4.1",
+    "opts": {
+     "title": "ParseTlvRecord: 2.4.0 ↔ 2.4.1"
+    },
+    "value": {
+     "fn": "ParseTlvRecord",
+     "status": "changed",
+     "diff": [
+      "@@ -2,5 +2,9 @@",
+      " {",
+      "+    if (512 < load16((arg0 + 2))) goto L_1219;",
+      "     memcpy(arg1, arg0 + 8, load16((arg0 + 2)));",
+      "     Dispatch(load16(arg0), arg1, load16((arg0 + 2)));",
+      "-    return result(Dispatch());",
+      "+L_120e:",
+      "+    return one of(0xffffffea, result(Dispatch()));",
+      "+L_1219:",
+      "+    goto L_120e;",
+      " }"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "46e34e3b4a0558d1",
+    "builder": false
+   },
+   "variants": {
+    "id": "variants",
+    "kind": "table",
+    "title": "Same pattern in 2.4.1",
+    "opts": {
+     "title": "Same pattern in 2.4.1",
+     "tone": {
+      "column": "unchecked",
+      "values": {
+       "true": "bad",
+       "false": "ok"
+      }
+     }
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "at": "0x11fb",
+      "len": "load16((arg0 + 2))",
+      "checks": 1,
+      "unchecked": false
+     },
+     {
+      "fn": "ParseExtRecord",
+      "at": "0x1243",
+      "len": "load16((arg0 + 2))",
+      "checks": 0,
+      "unchecked": true
+     },
+     {
+      "fn": "CopyAttr",
+      "at": "0x1284",
+      "len": "signed(ite(low32(arg2) < load16((arg0 + 2)), low32(arg2), load16((arg0 + 2))))",
+      "checks": 0,
+      "unchecked": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "e9c76d13ba8c9081",
+    "builder": false
+   },
+   "similarity": {
+    "id": "similarity",
+    "kind": "bars",
+    "title": "Similarity",
+    "opts": {
+     "title": "Similarity",
+     "label": "fn",
+     "value": "similarity"
+    },
+    "value": [
+     {
+      "fn": "deregister_tm_clones",
+      "similarity": 1.0
+     },
+     {
+      "fn": "register_tm_clones",
+      "similarity": 1.0
+     },
+     {
+      "fn": "__do_global_dtors_aux",
+      "similarity": 1.0
+     },
+     {
+      "fn": "frame_dummy",
+      "similarity": 1.0
+     },
+     {
+      "fn": "Dispatch",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ParseTlvRecord",
+      "similarity": 0.79
+     },
+     {
+      "fn": "ParseExtRecord",
+      "similarity": 1.0
+     },
+     {
+      "fn": "CopyAttr",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ReadBlob",
+      "similarity": 1.0
+     },
+     {
+      "fn": "DispatchRecord",
+      "similarity": 1.0
+     },
+     {
+      "fn": "OnMessage",
+      "similarity": 1.0
+     },
+     {
+      "fn": "ReadRecords",
+      "similarity": 1.0
+     },
+     {
+      "fn": "OnFileLoad",
+      "similarity": 1.0
+     },
+     {
+      "fn": "LibraryVersion",
+      "similarity": 0.8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "libtlv.so.2.4.0",
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0",
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0",
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "aa30207024a4b1b5",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [
+   "selection.changed"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "changed",
+   "counts",
+   "diff",
+   "variants",
+   "similarity"
+  ],
+  "body": "// What a patch fixed, and what it missed\n// libtlv 2.4.0 → 2.4.1. compare() pairs the functions and diffs the changed ones; the variant table looks for the\n// same pattern (a memcpy of header.size bytes) everywhere in 2.4.1, and colors the copies no check guards.\nimport { ui } from 'ninq/ui'\n\nconst before = bin('demo:libtlv@2.4.0')\nconst after = bin('demo:libtlv@2.4.1')\nconst diff = before.compare(after)\nconst changed = diff.where(r => r.status !== 'same')\nconst name = ui.selected('changed', { fn: 'ParseTlvRecord' }).fn\n\nconst variants = after.calls(code.call('memcpy', $.dst, $.src, $.len))\n  .where(m => m.len.text().includes('arg0 + 2'))\n  .select(m => ({ fn: m.caller.name, at: m.address, len: m.len.text(), checks: m.guard().count(), unchecked: m.guard().count() === 0 }))\n\nexport default ui.bench('Patch diff: libtlv 2.4.0 → 2.4.1', {\n  changed: changed.select(r => ({ fn: r.fn, status: r.status, similarity: r.similarity, calls: r.delta.calls, strings: r.delta.strings })).as(ui.table({ title: 'What changed' })),\n  counts: diff.counts().as(ui.json({ title: 'Counts' })),\n  diff: diff.fn(name).as(ui.diff({ title: `${name}: 2.4.0 ↔ 2.4.1` })),\n  variants: variants.as(ui.table({ title: 'Same pattern in 2.4.1', tone: { column: 'unchecked', values: { true: 'bad', false: 'ok' } } })),\n  similarity: diff.select(r => ({ fn: r.fn, similarity: r.similarity })).as(ui.bars({ title: 'Similarity', label: 'fn', value: 'similarity' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.changed"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "changed": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "diff": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "variants": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "similarity": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0",
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Patch diff: libtlv 2.4.0 → 2.4.1",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Patch diff: libtlv 2.4.0 → 2.4.1.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "changed",
+      "anchor": "Tiles.changed",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "counts",
+      "anchor": "Tiles.counts",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "diff",
+      "anchor": "Tiles.diff",
+      "type": "ui.diff",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "variants",
+      "anchor": "Tiles.variants",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "similarity",
+      "anchor": "Tiles.similarity",
+      "type": "ui.bars",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

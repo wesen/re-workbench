@@ -1,0 +1,2867 @@
+{
+ "name": "params",
+ "ms": 108,
+ "full": {
+  "name": "params",
+  "title": "Parameters",
+  "script": "// Parameters drive the bench\n// Sliders, choices and toggles are declared in the script (param.*). Moving one writes its value into .state() and\n// re-runs the script; only the queries that depend on it are worked out again.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/tar', '/usr/bin/ls', '/usr/bin/gzip', 'demo:shapes'], { value: '/usr/bin/tar' })\nconst min = param.slider('minSize', { value: 400, min: 0, max: 4000, step: 50, label: 'Smallest function (bytes)' })\nconst glob = param.text('glob', { value: '*', label: 'Name (glob)' })\nconst named = param.toggle('named', { value: false, label: 'Only functions with names' })\n\nconst b = bin(file.value)\nlet fns = b.fns(glob.value).where(f => f.size >= min.value)\nif (named.value) fns = fns.where(f => !f.name.startsWith('sub_'))\nconst rows = fns.select(f => ({ name: f.name, address: f.address, size: f.size })).sort(f => -f.size)\n\nexport default ui.bench('Parameters', {\n  controls: ui.controls({ title: 'Controls' }),\n  count: rows.count().as(ui.badge({ title: 'How many' })),\n  sizes: rows.limit(40).as(ui.bars({ title: 'Largest functions', label: 'name', value: 'size' })),\n  table: rows.as(ui.table({ title: 'Functions' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [26, 74],\n    children: [\n      { split: 'col', sizes: [70, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['count'], active: 'count' }] },\n      { tabs: ['sizes', 'table'], active: 'sizes' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     26,
+     74
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       70,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "count"
+        ],
+        "active": "count"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "sizes",
+       "table"
+      ],
+      "active": "sizes"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "/usr/bin/tar",
+       "/usr/bin/ls",
+       "/usr/bin/gzip",
+       "demo:shapes"
+      ],
+      "value": "/usr/bin/tar"
+     },
+     {
+      "name": "minSize",
+      "kind": "slider",
+      "value": 400,
+      "min": 0,
+      "max": 4000,
+      "step": 50,
+      "label": "Smallest function (bytes)"
+     },
+     {
+      "name": "glob",
+      "kind": "text",
+      "value": "*",
+      "label": "Name (glob)"
+     },
+     {
+      "name": "named",
+      "kind": "toggle",
+      "value": false,
+      "label": "Only functions with names"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "cf915988b83a6482",
+    "builder": false
+   },
+   "count": {
+    "id": "count",
+    "kind": "badge",
+    "title": "How many",
+    "opts": {
+     "title": "How many"
+    },
+    "value": 164,
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 62,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "163f51d4cf2d82cc",
+    "builder": false
+   },
+   "sizes": {
+    "id": "sizes",
+    "kind": "bars",
+    "title": "Largest functions",
+    "opts": {
+     "title": "Largest functions",
+     "label": "name",
+     "value": "size"
+    },
+    "value": [
+     {
+      "name": "sub_2f7c0",
+      "address": "0x2f7c0",
+      "size": 12320
+     },
+     {
+      "name": "sub_35650",
+      "address": "0x35650",
+      "size": 10736
+     },
+     {
+      "name": "main",
+      "address": "0xbbe0",
+      "size": 9184
+     },
+     {
+      "name": "sub_1aa40",
+      "address": "0x1aa40",
+      "size": 8464
+     },
+     {
+      "name": "sub_514f0",
+      "address": "0x514f0",
+      "size": 8384
+     },
+     {
+      "name": "sub_490a0",
+      "address": "0x490a0",
+      "size": 5792
+     },
+     {
+      "name": "sub_44670",
+      "address": "0x44670",
+      "size": 5472
+     },
+     {
+      "name": "sub_21f30",
+      "address": "0x21f30",
+      "size": 4928
+     },
+     {
+      "name": "sub_3e850",
+      "address": "0x3e850",
+      "size": 4176
+     },
+     {
+      "name": "argp_parse",
+      "address": "0x460a0",
+      "size": 4176
+     },
+     {
+      "name": "sub_1d650",
+      "address": "0x1d650",
+      "size": 4048
+     },
+     {
+      "name": "sub_340f0",
+      "address": "0x340f0",
+      "size": 4048
+     },
+     {
+      "name": "sub_13020",
+      "address": "0x13020",
+      "size": 3744
+     },
+     {
+      "name": "sub_1e620",
+      "address": "0x1e620",
+      "size": 3616
+     },
+     {
+      "name": "sub_2c850",
+      "address": "0x2c850",
+      "size": 3552
+     },
+     {
+      "name": "sub_26d10",
+      "address": "0x26d10",
+      "size": 3296
+     },
+     {
+      "name": "sub_501f0",
+      "address": "0x501f0",
+      "size": 3264
+     },
+     {
+      "name": "sub_15bb0",
+      "address": "0x15bb0",
+      "size": 3008
+     },
+     {
+      "name": "sub_12100",
+      "address": "0x12100",
+      "size": 2912
+     },
+     {
+      "name": "sub_24e00",
+      "address": "0x24e00",
+      "size": 2912
+     },
+     {
+      "name": "sub_2b270",
+      "address": "0x2b270",
+      "size": 2736
+     },
+     {
+      "name": "sub_14540",
+      "address": "0x14540",
+      "size": 2624
+     },
+     {
+      "name": "sub_2bd20",
+      "address": "0x2bd20",
+      "size": 2400
+     },
+     {
+      "name": "sub_23ff0",
+      "address": "0x23ff0",
+      "size": 2160
+     },
+     {
+      "name": "sub_17e90",
+      "address": "0x17e90",
+      "size": 2048
+     },
+     {
+      "name": "sub_16770",
+      "address": "0x16770",
+      "size": 2000
+     },
+     {
+      "name": "sub_16f40",
+      "address": "0x16f40",
+      "size": 1984
+     },
+     {
+      "name": "sub_28250",
+      "address": "0x28250",
+      "size": 1968
+     },
+     {
+      "name": "sub_28a00",
+      "address": "0x28a00",
+      "size": 1952
+     },
+     {
+      "name": "sub_4f3e0",
+      "address": "0x4f3e0",
+      "size": 1952
+     },
+     {
+      "name": "sub_3fde0",
+      "address": "0x3fde0",
+      "size": 1888
+     },
+     {
+      "name": "sub_40e50",
+      "address": "0x40e50",
+      "size": 1872
+     },
+     {
+      "name": "sub_2ea50",
+      "address": "0x2ea50",
+      "size": 1760
+     },
+     {
+      "name": "sub_f2d0",
+      "address": "0xf2d0",
+      "size": 1744
+     },
+     {
+      "name": "sub_14f80",
+      "address": "0x14f80",
+      "size": 1712
+     },
+     {
+      "name": "sub_54340",
+      "address": "0x54340",
+      "size": 1648
+     },
+     {
+      "name": "sub_18a60",
+      "address": "0x18a60",
+      "size": 1584
+     },
+     {
+      "name": "sub_4e240",
+      "address": "0x4e240",
+      "size": 1568
+     },
+     {
+      "name": "sub_29940",
+      "address": "0x29940",
+      "size": 1536
+     },
+     {
+      "name": "sub_3c590",
+      "address": "0x3c590",
+      "size": 1520
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "d45c5a75d3dab27f",
+    "builder": false
+   },
+   "table": {
+    "id": "table",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "sub_2f7c0",
+      "address": "0x2f7c0",
+      "size": 12320
+     },
+     {
+      "name": "sub_35650",
+      "address": "0x35650",
+      "size": 10736
+     },
+     {
+      "name": "main",
+      "address": "0xbbe0",
+      "size": 9184
+     },
+     {
+      "name": "sub_1aa40",
+      "address": "0x1aa40",
+      "size": 8464
+     },
+     {
+      "name": "sub_514f0",
+      "address": "0x514f0",
+      "size": 8384
+     },
+     {
+      "name": "sub_490a0",
+      "address": "0x490a0",
+      "size": 5792
+     },
+     {
+      "name": "sub_44670",
+      "address": "0x44670",
+      "size": 5472
+     },
+     {
+      "name": "sub_21f30",
+      "address": "0x21f30",
+      "size": 4928
+     },
+     {
+      "name": "sub_3e850",
+      "address": "0x3e850",
+      "size": 4176
+     },
+     {
+      "name": "argp_parse",
+      "address": "0x460a0",
+      "size": 4176
+     },
+     {
+      "name": "sub_1d650",
+      "address": "0x1d650",
+      "size": 4048
+     },
+     {
+      "name": "sub_340f0",
+      "address": "0x340f0",
+      "size": 4048
+     },
+     {
+      "name": "sub_13020",
+      "address": "0x13020",
+      "size": 3744
+     },
+     {
+      "name": "sub_1e620",
+      "address": "0x1e620",
+      "size": 3616
+     },
+     {
+      "name": "sub_2c850",
+      "address": "0x2c850",
+      "size": 3552
+     },
+     {
+      "name": "sub_26d10",
+      "address": "0x26d10",
+      "size": 3296
+     },
+     {
+      "name": "sub_501f0",
+      "address": "0x501f0",
+      "size": 3264
+     },
+     {
+      "name": "sub_15bb0",
+      "address": "0x15bb0",
+      "size": 3008
+     },
+     {
+      "name": "sub_12100",
+      "address": "0x12100",
+      "size": 2912
+     },
+     {
+      "name": "sub_24e00",
+      "address": "0x24e00",
+      "size": 2912
+     },
+     {
+      "name": "sub_2b270",
+      "address": "0x2b270",
+      "size": 2736
+     },
+     {
+      "name": "sub_14540",
+      "address": "0x14540",
+      "size": 2624
+     },
+     {
+      "name": "sub_2bd20",
+      "address": "0x2bd20",
+      "size": 2400
+     },
+     {
+      "name": "sub_23ff0",
+      "address": "0x23ff0",
+      "size": 2160
+     },
+     {
+      "name": "sub_17e90",
+      "address": "0x17e90",
+      "size": 2048
+     },
+     {
+      "name": "sub_16770",
+      "address": "0x16770",
+      "size": 2000
+     },
+     {
+      "name": "sub_16f40",
+      "address": "0x16f40",
+      "size": 1984
+     },
+     {
+      "name": "sub_28250",
+      "address": "0x28250",
+      "size": 1968
+     },
+     {
+      "name": "sub_28a00",
+      "address": "0x28a00",
+      "size": 1952
+     },
+     {
+      "name": "sub_4f3e0",
+      "address": "0x4f3e0",
+      "size": 1952
+     },
+     {
+      "name": "sub_3fde0",
+      "address": "0x3fde0",
+      "size": 1888
+     },
+     {
+      "name": "sub_40e50",
+      "address": "0x40e50",
+      "size": 1872
+     },
+     {
+      "name": "sub_2ea50",
+      "address": "0x2ea50",
+      "size": 1760
+     },
+     {
+      "name": "sub_f2d0",
+      "address": "0xf2d0",
+      "size": 1744
+     },
+     {
+      "name": "sub_14f80",
+      "address": "0x14f80",
+      "size": 1712
+     },
+     {
+      "name": "sub_54340",
+      "address": "0x54340",
+      "size": 1648
+     },
+     {
+      "name": "sub_18a60",
+      "address": "0x18a60",
+      "size": 1584
+     },
+     {
+      "name": "sub_4e240",
+      "address": "0x4e240",
+      "size": 1568
+     },
+     {
+      "name": "sub_29940",
+      "address": "0x29940",
+      "size": 1536
+     },
+     {
+      "name": "sub_3c590",
+      "address": "0x3c590",
+      "size": 1520
+     },
+     {
+      "name": "sub_43710",
+      "address": "0x43710",
+      "size": 1520
+     },
+     {
+      "name": "sub_11410",
+      "address": "0x11410",
+      "size": 1488
+     },
+     {
+      "name": "sub_4da10",
+      "address": "0x4da10",
+      "size": 1472
+     },
+     {
+      "name": "sub_350c0",
+      "address": "0x350c0",
+      "size": 1424
+     },
+     {
+      "name": "sub_42860",
+      "address": "0x42860",
+      "size": 1424
+     },
+     {
+      "name": "sub_1fc10",
+      "address": "0x1fc10",
+      "size": 1376
+     },
+     {
+      "name": "sub_2db20",
+      "address": "0x2db20",
+      "size": 1376
+     },
+     {
+      "name": "sub_3e310",
+      "address": "0x3e310",
+      "size": 1344
+     },
+     {
+      "name": "sub_10e00",
+      "address": "0x10e00",
+      "size": 1296
+     },
+     {
+      "name": "sub_4fd10",
+      "address": "0x4fd10",
+      "size": 1248
+     },
+     {
+      "name": "sub_4d540",
+      "address": "0x4d540",
+      "size": 1232
+     },
+     {
+      "name": "sub_3d540",
+      "address": "0x3d540",
+      "size": 1216
+     },
+     {
+      "name": "sub_4cf30",
+      "address": "0x4cf30",
+      "size": 1216
+     },
+     {
+      "name": "sub_41950",
+      "address": "0x41950",
+      "size": 1184
+     },
+     {
+      "name": "sub_477d0",
+      "address": "0x477d0",
+      "size": 1168
+     },
+     {
+      "name": "sub_3d0c0",
+      "address": "0x3d0c0",
+      "size": 1152
+     },
+     {
+      "name": "sub_15630",
+      "address": "0x15630",
+      "size": 1104
+     },
+     {
+      "name": "sub_1cd00",
+      "address": "0x1cd00",
+      "size": 1088
+     },
+     {
+      "name": "sub_24a10",
+      "address": "0x24a10",
+      "size": 1008
+     },
+     {
+      "name": "sub_f9a0",
+      "address": "0xf9a0",
+      "size": 992
+     },
+     {
+      "name": "sub_4b380",
+      "address": "0x4b380",
+      "size": 992
+     },
+     {
+      "name": "sub_268f0",
+      "address": "0x268f0",
+      "size": 976
+     },
+     {
+      "name": "sub_40a40",
+      "address": "0x40a40",
+      "size": 976
+     },
+     {
+      "name": "sub_3a730",
+      "address": "0x3a730",
+      "size": 960
+     },
+     {
+      "name": "sub_2adf0",
+      "address": "0x2adf0",
+      "size": 928
+     },
+     {
+      "name": "sub_3b450",
+      "address": "0x3b450",
+      "size": 912
+     },
+     {
+      "name": "sub_3f8a0",
+      "address": "0x3f8a0",
+      "size": 912
+     },
+     {
+      "name": "sub_4bf80",
+      "address": "0x4bf80",
+      "size": 896
+     },
+     {
+      "name": "sub_32b00",
+      "address": "0x32b00",
+      "size": 880
+     },
+     {
+      "name": "sub_ef70",
+      "address": "0xef70",
+      "size": 864
+     },
+     {
+      "name": "sub_39310",
+      "address": "0x39310",
+      "size": 864
+     },
+     {
+      "name": "sub_1d140",
+      "address": "0x1d140",
+      "size": 848
+     },
+     {
+      "name": "sub_2a820",
+      "address": "0x2a820",
+      "size": 848
+     },
+     {
+      "name": "sub_2e1d0",
+      "address": "0x2e1d0",
+      "size": 848
+     },
+     {
+      "name": "sub_140d0",
+      "address": "0x140d0",
+      "size": 832
+     },
+     {
+      "name": "sub_1f810",
+      "address": "0x1f810",
+      "size": 832
+     },
+     {
+      "name": "sub_38d20",
+      "address": "0x38d20",
+      "size": 832
+     },
+     {
+      "name": "sub_3af10",
+      "address": "0x3af10",
+      "size": 832
+     },
+     {
+      "name": "sub_4bc40",
+      "address": "0x4bc40",
+      "size": 832
+     },
+     {
+      "name": "sub_415f0",
+      "address": "0x415f0",
+      "size": 816
+     },
+     {
+      "name": "sub_511c0",
+      "address": "0x511c0",
+      "size": 816
+     },
+     {
+      "name": "sub_18740",
+      "address": "0x18740",
+      "size": 800
+     },
+     {
+      "name": "sub_4b760",
+      "address": "0x4b760",
+      "size": 800
+     },
+     {
+      "name": "sub_337c0",
+      "address": "0x337c0",
+      "size": 784
+     },
+     {
+      "name": "sub_12c60",
+      "address": "0x12c60",
+      "size": 752
+     },
+     {
+      "name": "sub_27d00",
+      "address": "0x27d00",
+      "size": 752
+     },
+     {
+      "name": "sub_4e970",
+      "address": "0x4e970",
+      "size": 752
+     },
+     {
+      "name": "sub_4ec60",
+      "address": "0x4ec60",
+      "size": 752
+     },
+     {
+      "name": "sub_39940",
+      "address": "0x39940",
+      "size": 736
+     },
+     {
+      "name": "sub_38a50",
+      "address": "0x38a50",
+      "size": 720
+     },
+     {
+      "name": "sub_39670",
+      "address": "0x39670",
+      "size": 720
+     },
+     {
+      "name": "argp_failure",
+      "address": "0x443a0",
+      "size": 720
+     },
+     {
+      "name": "sub_43f90",
+      "address": "0x43f90",
+      "size": 704
+     },
+     {
+      "name": "sub_4c300",
+      "address": "0x4c300",
+      "size": 704
+     },
+     {
+      "name": "sub_20e00",
+      "address": "0x20e00",
+      "size": 688
+     },
+     {
+      "name": "sub_2f130",
+      "address": "0x2f130",
+      "size": 688
+     },
+     {
+      "name": "sub_39060",
+      "address": "0x39060",
+      "size": 688
+     },
+     {
+      "name": "sub_3ce10",
+      "address": "0x3ce10",
+      "size": 688
+     },
+     {
+      "name": "sub_4cc40",
+      "address": "0x4cc40",
+      "size": 688
+     },
+     {
+      "name": "sub_101d0",
+      "address": "0x101d0",
+      "size": 672
+     },
+     {
+      "name": "sub_21c90",
+      "address": "0x21c90",
+      "size": 672
+     },
+     {
+      "name": "sub_19090",
+      "address": "0x19090",
+      "size": 656
+     },
+     {
+      "name": "sub_3cb80",
+      "address": "0x3cb80",
+      "size": 656
+     },
+     {
+      "name": "sub_42420",
+      "address": "0x42420",
+      "size": 656
+     },
+     {
+      "name": "sub_4c5c0",
+      "address": "0x4c5c0",
+      "size": 656
+     },
+     {
+      "name": "sub_4c850",
+      "address": "0x4c850",
+      "size": 656
+     },
+     {
+      "name": "sub_540b0",
+      "address": "0x540b0",
+      "size": 656
+     },
+     {
+      "name": "sub_2a040",
+      "address": "0x2a040",
+      "size": 640
+     },
+     {
+      "name": "sub_42000",
+      "address": "0x42000",
+      "size": 640
+     },
+     {
+      "name": "sub_10580",
+      "address": "0x10580",
+      "size": 624
+     },
+     {
+      "name": "sub_33200",
+      "address": "0x33200",
+      "size": 624
+     },
+     {
+      "name": "sub_387c0",
+      "address": "0x387c0",
+      "size": 624
+     },
+     {
+      "name": "sub_3bb00",
+      "address": "0x3bb00",
+      "size": 624
+     },
+     {
+      "name": "sub_43050",
+      "address": "0x43050",
+      "size": 624
+     },
+     {
+      "name": "sub_20ac0",
+      "address": "0x20ac0",
+      "size": 592
+     },
+     {
+      "name": "sub_3dd70",
+      "address": "0x3dd70",
+      "size": 592
+     },
+     {
+      "name": "sub_3e0c0",
+      "address": "0x3e0c0",
+      "size": 592
+     },
+     {
+      "name": "sub_4ef50",
+      "address": "0x4ef50",
+      "size": 592
+     },
+     {
+      "name": "sub_53e20",
+      "address": "0x53e20",
+      "size": 592
+     },
+     {
+      "name": "sub_1a800",
+      "address": "0x1a800",
+      "size": 576
+     },
+     {
+      "name": "sub_3ab40",
+      "address": "0x3ab40",
+      "size": 576
+     },
+     {
+      "name": "sub_4afe0",
+      "address": "0x4afe0",
+      "size": 576
+     },
+     {
+      "name": "sub_25960",
+      "address": "0x25960",
+      "size": 560
+     },
+     {
+      "name": "sub_432c0",
+      "address": "0x432c0",
+      "size": 560
+     },
+     {
+      "name": "sub_48490",
+      "address": "0x48490",
+      "size": 560
+     },
+     {
+      "name": "sub_434f0",
+      "address": "0x434f0",
+      "size": 544
+     },
+     {
+      "name": "argp_error",
+      "address": "0x45c90",
+      "size": 544
+     },
+     {
+      "name": "sub_e300",
+      "address": "0xe300",
+      "size": 528
+     },
+     {
+      "name": "sub_11a50",
+      "address": "0x11a50",
+      "size": 528
+     },
+     {
+      "name": "sub_17c90",
+      "address": "0x17c90",
+      "size": 512
+     },
+     {
+      "name": "sub_26160",
+      "address": "0x26160",
+      "size": 512
+     },
+     {
+      "name": "sub_50eb0",
+      "address": "0x50eb0",
+      "size": 512
+     },
+     {
+      "name": "sub_10b70",
+      "address": "0x10b70",
+      "size": 496
+     },
+     {
+      "name": "sub_27ff0",
+      "address": "0x27ff0",
+      "size": 496
+     },
+     {
+      "name": "sub_32e70",
+      "address": "0x32e70",
+      "size": 496
+     },
+     {
+      "name": "sub_3a3b0",
+      "address": "0x3a3b0",
+      "size": 496
+     },
+     {
+      "name": "sub_482a0",
+      "address": "0x482a0",
+      "size": 496
+     },
+     {
+      "name": "sub_fd80",
+      "address": "0xfd80",
+      "size": 480
+     },
+     {
+      "name": "sub_205e0",
+      "address": "0x205e0",
+      "size": 480
+     },
+     {
+      "name": "sub_2d630",
+      "address": "0x2d630",
+      "size": 480
+     },
+     {
+      "name": "sub_2e870",
+      "address": "0x2e870",
+      "size": 480
+     },
+     {
+      "name": "sub_33be0",
+      "address": "0x33be0",
+      "size": 480
+     },
+     {
+      "name": "sub_2c680",
+      "address": "0x2c680",
+      "size": 464
+     },
+     {
+      "name": "sub_4f1a0",
+      "address": "0x4f1a0",
+      "size": 464
+     },
+     {
+      "name": "sub_536b0",
+      "address": "0x536b0",
+      "size": 464
+     },
+     {
+      "name": "sub_1a410",
+      "address": "0x1a410",
+      "size": 448
+     },
+     {
+      "name": "sub_1d490",
+      "address": "0x1d490",
+      "size": 448
+     },
+     {
+      "name": "sub_4ba80",
+      "address": "0x4ba80",
+      "size": 448
+     },
+     {
+      "name": "sub_53c60",
+      "address": "0x53c60",
+      "size": 448
+     },
+     {
+      "name": "sub_23270",
+      "address": "0x23270",
+      "size": 432
+     },
+     {
+      "name": "sub_24860",
+      "address": "0x24860",
+      "size": 432
+     },
+     {
+      "name": "sub_292b0",
+      "address": "0x292b0",
+      "size": 432
+     },
+     {
+      "name": "sub_334e0",
+      "address": "0x334e0",
+      "size": 432
+     },
+     {
+      "name": "sub_3a070",
+      "address": "0x3a070",
+      "size": 432
+     },
+     {
+      "name": "sub_3da00",
+      "address": "0x3da00",
+      "size": 432
+     },
+     {
+      "name": "sub_53ab0",
+      "address": "0x53ab0",
+      "size": 432
+     },
+     {
+      "name": "sub_e0c0",
+      "address": "0xe0c0",
+      "size": 416
+     },
+     {
+      "name": "sub_2e6d0",
+      "address": "0x2e6d0",
+      "size": 416
+     },
+     {
+      "name": "sub_42280",
+      "address": "0x42280",
+      "size": 416
+     },
+     {
+      "name": "sub_549b0",
+      "address": "0x549b0",
+      "size": 411
+     },
+     {
+      "name": "sub_11e40",
+      "address": "0x11e40",
+      "size": 400
+     },
+     {
+      "name": "sub_23bc0",
+      "address": "0x23bc0",
+      "size": 400
+     },
+     {
+      "name": "sub_25fd0",
+      "address": "0x25fd0",
+      "size": 400
+     },
+     {
+      "name": "sub_26760",
+      "address": "0x26760",
+      "size": 400
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "cfbd1012ac97ef85",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "/usr/bin/tar",
+     "/usr/bin/ls",
+     "/usr/bin/gzip",
+     "demo:shapes"
+    ],
+    "value": "/usr/bin/tar"
+   },
+   {
+    "name": "minSize",
+    "kind": "slider",
+    "value": 400,
+    "min": 0,
+    "max": 4000,
+    "step": 50,
+    "label": "Smallest function (bytes)"
+   },
+   {
+    "name": "glob",
+    "kind": "text",
+    "value": "*",
+    "label": "Name (glob)"
+   },
+   {
+    "name": "named",
+    "kind": "toggle",
+    "value": false,
+    "label": "Only functions with names"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 41,
+  "hasBench": true,
+  "reads": [
+   "params.file",
+   "params.glob",
+   "params.minSize",
+   "params.named"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "count",
+   "sizes",
+   "table"
+  ],
+  "body": "// Parameters drive the bench\n// Sliders, choices and toggles are declared in the script (param.*). Moving one writes its value into .state() and\n// re-runs the script; only the queries that depend on it are worked out again.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/tar', '/usr/bin/ls', '/usr/bin/gzip', 'demo:shapes'], { value: '/usr/bin/tar' })\nconst min = param.slider('minSize', { value: 400, min: 0, max: 4000, step: 50, label: 'Smallest function (bytes)' })\nconst glob = param.text('glob', { value: '*', label: 'Name (glob)' })\nconst named = param.toggle('named', { value: false, label: 'Only functions with names' })\n\nconst b = bin(file.value)\nlet fns = b.fns(glob.value).where(f => f.size >= min.value)\nif (named.value) fns = fns.where(f => !f.name.startsWith('sub_'))\nconst rows = fns.select(f => ({ name: f.name, address: f.address, size: f.size })).sort(f => -f.size)\n\nexport default ui.bench('Parameters', {\n  controls: ui.controls({ title: 'Controls' }),\n  count: rows.count().as(ui.badge({ title: 'How many' })),\n  sizes: rows.limit(40).as(ui.bars({ title: 'Largest functions', label: 'name', value: 'size' })),\n  table: rows.as(ui.table({ title: 'Functions' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.file",
+     "params.glob",
+     "params.minSize",
+     "params.named"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "count": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    },
+    "sizes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    },
+    "table": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "params",
+  "title": "Parameters",
+  "script": "// Parameters drive the bench\n// Sliders, choices and toggles are declared in the script (param.*). Moving one writes its value into .state() and\n// re-runs the script; only the queries that depend on it are worked out again.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/tar', '/usr/bin/ls', '/usr/bin/gzip', 'demo:shapes'], { value: '/usr/bin/tar' })\nconst min = param.slider('minSize', { value: 400, min: 0, max: 4000, step: 50, label: 'Smallest function (bytes)' })\nconst glob = param.text('glob', { value: '*', label: 'Name (glob)' })\nconst named = param.toggle('named', { value: false, label: 'Only functions with names' })\n\nconst b = bin(file.value)\nlet fns = b.fns(glob.value).where(f => f.size >= min.value)\nif (named.value) fns = fns.where(f => !f.name.startsWith('sub_'))\nconst rows = fns.select(f => ({ name: f.name, address: f.address, size: f.size })).sort(f => -f.size)\n\nexport default ui.bench('Parameters', {\n  controls: ui.controls({ title: 'Controls' }),\n  count: rows.count().as(ui.badge({ title: 'How many' })),\n  sizes: rows.limit(40).as(ui.bars({ title: 'Largest functions', label: 'name', value: 'size' })),\n  table: rows.as(ui.table({ title: 'Functions' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [26, 74],\n    children: [\n      { split: 'col', sizes: [70, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['count'], active: 'count' }] },\n      { tabs: ['sizes', 'table'], active: 'sizes' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     26,
+     74
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       70,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "count"
+        ],
+        "active": "count"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "sizes",
+       "table"
+      ],
+      "active": "sizes"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "/usr/bin/tar",
+       "/usr/bin/ls",
+       "/usr/bin/gzip",
+       "demo:shapes"
+      ],
+      "value": "/usr/bin/tar"
+     },
+     {
+      "name": "minSize",
+      "kind": "slider",
+      "value": 400,
+      "min": 0,
+      "max": 4000,
+      "step": 50,
+      "label": "Smallest function (bytes)"
+     },
+     {
+      "name": "glob",
+      "kind": "text",
+      "value": "*",
+      "label": "Name (glob)"
+     },
+     {
+      "name": "named",
+      "kind": "toggle",
+      "value": false,
+      "label": "Only functions with names"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "cf915988b83a6482",
+    "builder": false
+   },
+   "count": {
+    "id": "count",
+    "kind": "badge",
+    "title": "How many",
+    "opts": {
+     "title": "How many"
+    },
+    "value": 164,
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 62,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "163f51d4cf2d82cc",
+    "builder": false
+   },
+   "sizes": {
+    "id": "sizes",
+    "kind": "bars",
+    "title": "Largest functions",
+    "opts": {
+     "title": "Largest functions",
+     "label": "name",
+     "value": "size"
+    },
+    "value": [
+     {
+      "name": "sub_2f7c0",
+      "address": "0x2f7c0",
+      "size": 12320
+     },
+     {
+      "name": "sub_35650",
+      "address": "0x35650",
+      "size": 10736
+     },
+     {
+      "name": "main",
+      "address": "0xbbe0",
+      "size": 9184
+     },
+     {
+      "name": "sub_1aa40",
+      "address": "0x1aa40",
+      "size": 8464
+     },
+     {
+      "name": "sub_514f0",
+      "address": "0x514f0",
+      "size": 8384
+     },
+     {
+      "name": "sub_490a0",
+      "address": "0x490a0",
+      "size": 5792
+     },
+     {
+      "name": "sub_44670",
+      "address": "0x44670",
+      "size": 5472
+     },
+     {
+      "name": "sub_21f30",
+      "address": "0x21f30",
+      "size": 4928
+     },
+     {
+      "name": "sub_3e850",
+      "address": "0x3e850",
+      "size": 4176
+     },
+     {
+      "name": "argp_parse",
+      "address": "0x460a0",
+      "size": 4176
+     },
+     {
+      "name": "sub_1d650",
+      "address": "0x1d650",
+      "size": 4048
+     },
+     {
+      "name": "sub_340f0",
+      "address": "0x340f0",
+      "size": 4048
+     },
+     {
+      "name": "sub_13020",
+      "address": "0x13020",
+      "size": 3744
+     },
+     {
+      "name": "sub_1e620",
+      "address": "0x1e620",
+      "size": 3616
+     },
+     {
+      "name": "sub_2c850",
+      "address": "0x2c850",
+      "size": 3552
+     },
+     {
+      "name": "sub_26d10",
+      "address": "0x26d10",
+      "size": 3296
+     },
+     {
+      "name": "sub_501f0",
+      "address": "0x501f0",
+      "size": 3264
+     },
+     {
+      "name": "sub_15bb0",
+      "address": "0x15bb0",
+      "size": 3008
+     },
+     {
+      "name": "sub_12100",
+      "address": "0x12100",
+      "size": 2912
+     },
+     {
+      "name": "sub_24e00",
+      "address": "0x24e00",
+      "size": 2912
+     },
+     {
+      "name": "sub_2b270",
+      "address": "0x2b270",
+      "size": 2736
+     },
+     {
+      "name": "sub_14540",
+      "address": "0x14540",
+      "size": 2624
+     },
+     {
+      "name": "sub_2bd20",
+      "address": "0x2bd20",
+      "size": 2400
+     },
+     {
+      "name": "sub_23ff0",
+      "address": "0x23ff0",
+      "size": 2160
+     },
+     {
+      "name": "sub_17e90",
+      "address": "0x17e90",
+      "size": 2048
+     },
+     {
+      "name": "sub_16770",
+      "address": "0x16770",
+      "size": 2000
+     },
+     {
+      "name": "sub_16f40",
+      "address": "0x16f40",
+      "size": 1984
+     },
+     {
+      "name": "sub_28250",
+      "address": "0x28250",
+      "size": 1968
+     },
+     {
+      "name": "sub_28a00",
+      "address": "0x28a00",
+      "size": 1952
+     },
+     {
+      "name": "sub_4f3e0",
+      "address": "0x4f3e0",
+      "size": 1952
+     },
+     {
+      "name": "sub_3fde0",
+      "address": "0x3fde0",
+      "size": 1888
+     },
+     {
+      "name": "sub_40e50",
+      "address": "0x40e50",
+      "size": 1872
+     },
+     {
+      "name": "sub_2ea50",
+      "address": "0x2ea50",
+      "size": 1760
+     },
+     {
+      "name": "sub_f2d0",
+      "address": "0xf2d0",
+      "size": 1744
+     },
+     {
+      "name": "sub_14f80",
+      "address": "0x14f80",
+      "size": 1712
+     },
+     {
+      "name": "sub_54340",
+      "address": "0x54340",
+      "size": 1648
+     },
+     {
+      "name": "sub_18a60",
+      "address": "0x18a60",
+      "size": 1584
+     },
+     {
+      "name": "sub_4e240",
+      "address": "0x4e240",
+      "size": 1568
+     },
+     {
+      "name": "sub_29940",
+      "address": "0x29940",
+      "size": 1536
+     },
+     {
+      "name": "sub_3c590",
+      "address": "0x3c590",
+      "size": 1520
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "d45c5a75d3dab27f",
+    "builder": false
+   },
+   "table": {
+    "id": "table",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "sub_2f7c0",
+      "address": "0x2f7c0",
+      "size": 12320
+     },
+     {
+      "name": "sub_35650",
+      "address": "0x35650",
+      "size": 10736
+     },
+     {
+      "name": "main",
+      "address": "0xbbe0",
+      "size": 9184
+     },
+     {
+      "name": "sub_1aa40",
+      "address": "0x1aa40",
+      "size": 8464
+     },
+     {
+      "name": "sub_514f0",
+      "address": "0x514f0",
+      "size": 8384
+     },
+     {
+      "name": "sub_490a0",
+      "address": "0x490a0",
+      "size": 5792
+     },
+     {
+      "name": "sub_44670",
+      "address": "0x44670",
+      "size": 5472
+     },
+     {
+      "name": "sub_21f30",
+      "address": "0x21f30",
+      "size": 4928
+     },
+     {
+      "name": "sub_3e850",
+      "address": "0x3e850",
+      "size": 4176
+     },
+     {
+      "name": "argp_parse",
+      "address": "0x460a0",
+      "size": 4176
+     },
+     {
+      "name": "sub_1d650",
+      "address": "0x1d650",
+      "size": 4048
+     },
+     {
+      "name": "sub_340f0",
+      "address": "0x340f0",
+      "size": 4048
+     },
+     {
+      "name": "sub_13020",
+      "address": "0x13020",
+      "size": 3744
+     },
+     {
+      "name": "sub_1e620",
+      "address": "0x1e620",
+      "size": 3616
+     },
+     {
+      "name": "sub_2c850",
+      "address": "0x2c850",
+      "size": 3552
+     },
+     {
+      "name": "sub_26d10",
+      "address": "0x26d10",
+      "size": 3296
+     },
+     {
+      "name": "sub_501f0",
+      "address": "0x501f0",
+      "size": 3264
+     },
+     {
+      "name": "sub_15bb0",
+      "address": "0x15bb0",
+      "size": 3008
+     },
+     {
+      "name": "sub_12100",
+      "address": "0x12100",
+      "size": 2912
+     },
+     {
+      "name": "sub_24e00",
+      "address": "0x24e00",
+      "size": 2912
+     },
+     {
+      "name": "sub_2b270",
+      "address": "0x2b270",
+      "size": 2736
+     },
+     {
+      "name": "sub_14540",
+      "address": "0x14540",
+      "size": 2624
+     },
+     {
+      "name": "sub_2bd20",
+      "address": "0x2bd20",
+      "size": 2400
+     },
+     {
+      "name": "sub_23ff0",
+      "address": "0x23ff0",
+      "size": 2160
+     },
+     {
+      "name": "sub_17e90",
+      "address": "0x17e90",
+      "size": 2048
+     },
+     {
+      "name": "sub_16770",
+      "address": "0x16770",
+      "size": 2000
+     },
+     {
+      "name": "sub_16f40",
+      "address": "0x16f40",
+      "size": 1984
+     },
+     {
+      "name": "sub_28250",
+      "address": "0x28250",
+      "size": 1968
+     },
+     {
+      "name": "sub_28a00",
+      "address": "0x28a00",
+      "size": 1952
+     },
+     {
+      "name": "sub_4f3e0",
+      "address": "0x4f3e0",
+      "size": 1952
+     },
+     {
+      "name": "sub_3fde0",
+      "address": "0x3fde0",
+      "size": 1888
+     },
+     {
+      "name": "sub_40e50",
+      "address": "0x40e50",
+      "size": 1872
+     },
+     {
+      "name": "sub_2ea50",
+      "address": "0x2ea50",
+      "size": 1760
+     },
+     {
+      "name": "sub_f2d0",
+      "address": "0xf2d0",
+      "size": 1744
+     },
+     {
+      "name": "sub_14f80",
+      "address": "0x14f80",
+      "size": 1712
+     },
+     {
+      "name": "sub_54340",
+      "address": "0x54340",
+      "size": 1648
+     },
+     {
+      "name": "sub_18a60",
+      "address": "0x18a60",
+      "size": 1584
+     },
+     {
+      "name": "sub_4e240",
+      "address": "0x4e240",
+      "size": 1568
+     },
+     {
+      "name": "sub_29940",
+      "address": "0x29940",
+      "size": 1536
+     },
+     {
+      "name": "sub_3c590",
+      "address": "0x3c590",
+      "size": 1520
+     },
+     {
+      "name": "sub_43710",
+      "address": "0x43710",
+      "size": 1520
+     },
+     {
+      "name": "sub_11410",
+      "address": "0x11410",
+      "size": 1488
+     },
+     {
+      "name": "sub_4da10",
+      "address": "0x4da10",
+      "size": 1472
+     },
+     {
+      "name": "sub_350c0",
+      "address": "0x350c0",
+      "size": 1424
+     },
+     {
+      "name": "sub_42860",
+      "address": "0x42860",
+      "size": 1424
+     },
+     {
+      "name": "sub_1fc10",
+      "address": "0x1fc10",
+      "size": 1376
+     },
+     {
+      "name": "sub_2db20",
+      "address": "0x2db20",
+      "size": 1376
+     },
+     {
+      "name": "sub_3e310",
+      "address": "0x3e310",
+      "size": 1344
+     },
+     {
+      "name": "sub_10e00",
+      "address": "0x10e00",
+      "size": 1296
+     },
+     {
+      "name": "sub_4fd10",
+      "address": "0x4fd10",
+      "size": 1248
+     },
+     {
+      "name": "sub_4d540",
+      "address": "0x4d540",
+      "size": 1232
+     },
+     {
+      "name": "sub_3d540",
+      "address": "0x3d540",
+      "size": 1216
+     },
+     {
+      "name": "sub_4cf30",
+      "address": "0x4cf30",
+      "size": 1216
+     },
+     {
+      "name": "sub_41950",
+      "address": "0x41950",
+      "size": 1184
+     },
+     {
+      "name": "sub_477d0",
+      "address": "0x477d0",
+      "size": 1168
+     },
+     {
+      "name": "sub_3d0c0",
+      "address": "0x3d0c0",
+      "size": 1152
+     },
+     {
+      "name": "sub_15630",
+      "address": "0x15630",
+      "size": 1104
+     },
+     {
+      "name": "sub_1cd00",
+      "address": "0x1cd00",
+      "size": 1088
+     },
+     {
+      "name": "sub_24a10",
+      "address": "0x24a10",
+      "size": 1008
+     },
+     {
+      "name": "sub_f9a0",
+      "address": "0xf9a0",
+      "size": 992
+     },
+     {
+      "name": "sub_4b380",
+      "address": "0x4b380",
+      "size": 992
+     },
+     {
+      "name": "sub_268f0",
+      "address": "0x268f0",
+      "size": 976
+     },
+     {
+      "name": "sub_40a40",
+      "address": "0x40a40",
+      "size": 976
+     },
+     {
+      "name": "sub_3a730",
+      "address": "0x3a730",
+      "size": 960
+     },
+     {
+      "name": "sub_2adf0",
+      "address": "0x2adf0",
+      "size": 928
+     },
+     {
+      "name": "sub_3b450",
+      "address": "0x3b450",
+      "size": 912
+     },
+     {
+      "name": "sub_3f8a0",
+      "address": "0x3f8a0",
+      "size": 912
+     },
+     {
+      "name": "sub_4bf80",
+      "address": "0x4bf80",
+      "size": 896
+     },
+     {
+      "name": "sub_32b00",
+      "address": "0x32b00",
+      "size": 880
+     },
+     {
+      "name": "sub_ef70",
+      "address": "0xef70",
+      "size": 864
+     },
+     {
+      "name": "sub_39310",
+      "address": "0x39310",
+      "size": 864
+     },
+     {
+      "name": "sub_1d140",
+      "address": "0x1d140",
+      "size": 848
+     },
+     {
+      "name": "sub_2a820",
+      "address": "0x2a820",
+      "size": 848
+     },
+     {
+      "name": "sub_2e1d0",
+      "address": "0x2e1d0",
+      "size": 848
+     },
+     {
+      "name": "sub_140d0",
+      "address": "0x140d0",
+      "size": 832
+     },
+     {
+      "name": "sub_1f810",
+      "address": "0x1f810",
+      "size": 832
+     },
+     {
+      "name": "sub_38d20",
+      "address": "0x38d20",
+      "size": 832
+     },
+     {
+      "name": "sub_3af10",
+      "address": "0x3af10",
+      "size": 832
+     },
+     {
+      "name": "sub_4bc40",
+      "address": "0x4bc40",
+      "size": 832
+     },
+     {
+      "name": "sub_415f0",
+      "address": "0x415f0",
+      "size": 816
+     },
+     {
+      "name": "sub_511c0",
+      "address": "0x511c0",
+      "size": 816
+     },
+     {
+      "name": "sub_18740",
+      "address": "0x18740",
+      "size": 800
+     },
+     {
+      "name": "sub_4b760",
+      "address": "0x4b760",
+      "size": 800
+     },
+     {
+      "name": "sub_337c0",
+      "address": "0x337c0",
+      "size": 784
+     },
+     {
+      "name": "sub_12c60",
+      "address": "0x12c60",
+      "size": 752
+     },
+     {
+      "name": "sub_27d00",
+      "address": "0x27d00",
+      "size": 752
+     },
+     {
+      "name": "sub_4e970",
+      "address": "0x4e970",
+      "size": 752
+     },
+     {
+      "name": "sub_4ec60",
+      "address": "0x4ec60",
+      "size": 752
+     },
+     {
+      "name": "sub_39940",
+      "address": "0x39940",
+      "size": 736
+     },
+     {
+      "name": "sub_38a50",
+      "address": "0x38a50",
+      "size": 720
+     },
+     {
+      "name": "sub_39670",
+      "address": "0x39670",
+      "size": 720
+     },
+     {
+      "name": "argp_failure",
+      "address": "0x443a0",
+      "size": 720
+     },
+     {
+      "name": "sub_43f90",
+      "address": "0x43f90",
+      "size": 704
+     },
+     {
+      "name": "sub_4c300",
+      "address": "0x4c300",
+      "size": 704
+     },
+     {
+      "name": "sub_20e00",
+      "address": "0x20e00",
+      "size": 688
+     },
+     {
+      "name": "sub_2f130",
+      "address": "0x2f130",
+      "size": 688
+     },
+     {
+      "name": "sub_39060",
+      "address": "0x39060",
+      "size": 688
+     },
+     {
+      "name": "sub_3ce10",
+      "address": "0x3ce10",
+      "size": 688
+     },
+     {
+      "name": "sub_4cc40",
+      "address": "0x4cc40",
+      "size": 688
+     },
+     {
+      "name": "sub_101d0",
+      "address": "0x101d0",
+      "size": 672
+     },
+     {
+      "name": "sub_21c90",
+      "address": "0x21c90",
+      "size": 672
+     },
+     {
+      "name": "sub_19090",
+      "address": "0x19090",
+      "size": 656
+     },
+     {
+      "name": "sub_3cb80",
+      "address": "0x3cb80",
+      "size": 656
+     },
+     {
+      "name": "sub_42420",
+      "address": "0x42420",
+      "size": 656
+     },
+     {
+      "name": "sub_4c5c0",
+      "address": "0x4c5c0",
+      "size": 656
+     },
+     {
+      "name": "sub_4c850",
+      "address": "0x4c850",
+      "size": 656
+     },
+     {
+      "name": "sub_540b0",
+      "address": "0x540b0",
+      "size": 656
+     },
+     {
+      "name": "sub_2a040",
+      "address": "0x2a040",
+      "size": 640
+     },
+     {
+      "name": "sub_42000",
+      "address": "0x42000",
+      "size": 640
+     },
+     {
+      "name": "sub_10580",
+      "address": "0x10580",
+      "size": 624
+     },
+     {
+      "name": "sub_33200",
+      "address": "0x33200",
+      "size": 624
+     },
+     {
+      "name": "sub_387c0",
+      "address": "0x387c0",
+      "size": 624
+     },
+     {
+      "name": "sub_3bb00",
+      "address": "0x3bb00",
+      "size": 624
+     },
+     {
+      "name": "sub_43050",
+      "address": "0x43050",
+      "size": 624
+     },
+     {
+      "name": "sub_20ac0",
+      "address": "0x20ac0",
+      "size": 592
+     },
+     {
+      "name": "sub_3dd70",
+      "address": "0x3dd70",
+      "size": 592
+     },
+     {
+      "name": "sub_3e0c0",
+      "address": "0x3e0c0",
+      "size": 592
+     },
+     {
+      "name": "sub_4ef50",
+      "address": "0x4ef50",
+      "size": 592
+     },
+     {
+      "name": "sub_53e20",
+      "address": "0x53e20",
+      "size": 592
+     },
+     {
+      "name": "sub_1a800",
+      "address": "0x1a800",
+      "size": 576
+     },
+     {
+      "name": "sub_3ab40",
+      "address": "0x3ab40",
+      "size": 576
+     },
+     {
+      "name": "sub_4afe0",
+      "address": "0x4afe0",
+      "size": 576
+     },
+     {
+      "name": "sub_25960",
+      "address": "0x25960",
+      "size": 560
+     },
+     {
+      "name": "sub_432c0",
+      "address": "0x432c0",
+      "size": 560
+     },
+     {
+      "name": "sub_48490",
+      "address": "0x48490",
+      "size": 560
+     },
+     {
+      "name": "sub_434f0",
+      "address": "0x434f0",
+      "size": 544
+     },
+     {
+      "name": "argp_error",
+      "address": "0x45c90",
+      "size": 544
+     },
+     {
+      "name": "sub_e300",
+      "address": "0xe300",
+      "size": 528
+     },
+     {
+      "name": "sub_11a50",
+      "address": "0x11a50",
+      "size": 528
+     },
+     {
+      "name": "sub_17c90",
+      "address": "0x17c90",
+      "size": 512
+     },
+     {
+      "name": "sub_26160",
+      "address": "0x26160",
+      "size": 512
+     },
+     {
+      "name": "sub_50eb0",
+      "address": "0x50eb0",
+      "size": 512
+     },
+     {
+      "name": "sub_10b70",
+      "address": "0x10b70",
+      "size": 496
+     },
+     {
+      "name": "sub_27ff0",
+      "address": "0x27ff0",
+      "size": 496
+     },
+     {
+      "name": "sub_32e70",
+      "address": "0x32e70",
+      "size": 496
+     },
+     {
+      "name": "sub_3a3b0",
+      "address": "0x3a3b0",
+      "size": 496
+     },
+     {
+      "name": "sub_482a0",
+      "address": "0x482a0",
+      "size": 496
+     },
+     {
+      "name": "sub_fd80",
+      "address": "0xfd80",
+      "size": 480
+     },
+     {
+      "name": "sub_205e0",
+      "address": "0x205e0",
+      "size": 480
+     },
+     {
+      "name": "sub_2d630",
+      "address": "0x2d630",
+      "size": 480
+     },
+     {
+      "name": "sub_2e870",
+      "address": "0x2e870",
+      "size": 480
+     },
+     {
+      "name": "sub_33be0",
+      "address": "0x33be0",
+      "size": 480
+     },
+     {
+      "name": "sub_2c680",
+      "address": "0x2c680",
+      "size": 464
+     },
+     {
+      "name": "sub_4f1a0",
+      "address": "0x4f1a0",
+      "size": 464
+     },
+     {
+      "name": "sub_536b0",
+      "address": "0x536b0",
+      "size": 464
+     },
+     {
+      "name": "sub_1a410",
+      "address": "0x1a410",
+      "size": 448
+     },
+     {
+      "name": "sub_1d490",
+      "address": "0x1d490",
+      "size": 448
+     },
+     {
+      "name": "sub_4ba80",
+      "address": "0x4ba80",
+      "size": 448
+     },
+     {
+      "name": "sub_53c60",
+      "address": "0x53c60",
+      "size": 448
+     },
+     {
+      "name": "sub_23270",
+      "address": "0x23270",
+      "size": 432
+     },
+     {
+      "name": "sub_24860",
+      "address": "0x24860",
+      "size": 432
+     },
+     {
+      "name": "sub_292b0",
+      "address": "0x292b0",
+      "size": 432
+     },
+     {
+      "name": "sub_334e0",
+      "address": "0x334e0",
+      "size": 432
+     },
+     {
+      "name": "sub_3a070",
+      "address": "0x3a070",
+      "size": 432
+     },
+     {
+      "name": "sub_3da00",
+      "address": "0x3da00",
+      "size": 432
+     },
+     {
+      "name": "sub_53ab0",
+      "address": "0x53ab0",
+      "size": 432
+     },
+     {
+      "name": "sub_e0c0",
+      "address": "0xe0c0",
+      "size": 416
+     },
+     {
+      "name": "sub_2e6d0",
+      "address": "0x2e6d0",
+      "size": 416
+     },
+     {
+      "name": "sub_42280",
+      "address": "0x42280",
+      "size": 416
+     },
+     {
+      "name": "sub_549b0",
+      "address": "0x549b0",
+      "size": 411
+     },
+     {
+      "name": "sub_11e40",
+      "address": "0x11e40",
+      "size": 400
+     },
+     {
+      "name": "sub_23bc0",
+      "address": "0x23bc0",
+      "size": 400
+     },
+     {
+      "name": "sub_25fd0",
+      "address": "0x25fd0",
+      "size": 400
+     },
+     {
+      "name": "sub_26760",
+      "address": "0x26760",
+      "size": 400
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "tar"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "/usr/bin/tar"
+    ],
+    "tags": [
+     "file:tar"
+    ],
+    "hash": "cfbd1012ac97ef85",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "/usr/bin/tar",
+     "/usr/bin/ls",
+     "/usr/bin/gzip",
+     "demo:shapes"
+    ],
+    "value": "/usr/bin/tar"
+   },
+   {
+    "name": "minSize",
+    "kind": "slider",
+    "value": 400,
+    "min": 0,
+    "max": 4000,
+    "step": 50,
+    "label": "Smallest function (bytes)"
+   },
+   {
+    "name": "glob",
+    "kind": "text",
+    "value": "*",
+    "label": "Name (glob)"
+   },
+   {
+    "name": "named",
+    "kind": "toggle",
+    "value": false,
+    "label": "Only functions with names"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 41,
+  "hasBench": true,
+  "reads": [
+   "params.file",
+   "params.glob",
+   "params.minSize",
+   "params.named"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "count",
+   "sizes",
+   "table"
+  ],
+  "body": "// Parameters drive the bench\n// Sliders, choices and toggles are declared in the script (param.*). Moving one writes its value into .state() and\n// re-runs the script; only the queries that depend on it are worked out again.\nimport { ui } from 'ninq/ui'\n\nconst file = param.choice('file', ['/usr/bin/tar', '/usr/bin/ls', '/usr/bin/gzip', 'demo:shapes'], { value: '/usr/bin/tar' })\nconst min = param.slider('minSize', { value: 400, min: 0, max: 4000, step: 50, label: 'Smallest function (bytes)' })\nconst glob = param.text('glob', { value: '*', label: 'Name (glob)' })\nconst named = param.toggle('named', { value: false, label: 'Only functions with names' })\n\nconst b = bin(file.value)\nlet fns = b.fns(glob.value).where(f => f.size >= min.value)\nif (named.value) fns = fns.where(f => !f.name.startsWith('sub_'))\nconst rows = fns.select(f => ({ name: f.name, address: f.address, size: f.size })).sort(f => -f.size)\n\nexport default ui.bench('Parameters', {\n  controls: ui.controls({ title: 'Controls' }),\n  count: rows.count().as(ui.badge({ title: 'How many' })),\n  sizes: rows.limit(40).as(ui.bars({ title: 'Largest functions', label: 'name', value: 'size' })),\n  table: rows.as(ui.table({ title: 'Functions' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.file",
+     "params.glob",
+     "params.minSize",
+     "params.named"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "count": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    },
+    "sizes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    },
+    "table": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:tar"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Parameters",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Parameters.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "count",
+      "anchor": "Tiles.count",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "sizes",
+      "anchor": "Tiles.sizes",
+      "type": "ui.bars",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "table",
+      "anchor": "Tiles.table",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "file",
+      "anchor": "Parameters.file",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "/usr/bin/tar",
+        "value": "/usr/bin/tar"
+       },
+       {
+        "name": "/usr/bin/ls",
+        "value": "/usr/bin/ls"
+       },
+       {
+        "name": "/usr/bin/gzip",
+        "value": "/usr/bin/gzip"
+       },
+       {
+        "name": "demo:shapes",
+        "value": "demo:shapes"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     },
+     {
+      "name": "minSize",
+      "anchor": "Parameters.minSize",
+      "type": "slider",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     },
+     {
+      "name": "glob",
+      "anchor": "Parameters.glob",
+      "type": "text",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     },
+     {
+      "name": "named",
+      "anchor": "Parameters.named",
+      "type": "toggle",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

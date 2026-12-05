@@ -1,0 +1,33 @@
+== cell D task E
+-- commits since base
+73e0ed8 REWB-001 cosplay-D: record commit b71ad4d in the diary
+b71ad4d REWB-001 cosplay-D: eval() in the worker (Runner.eval, App.eval, POST ws/<name>/eval)
+-- uncommitted
+-- changed paths
+ .../diary/02-diary-cosplay-D.md                    | 173 +++++++++++++++++++++
+ .../scripts/03-cosplay-D-eval/README.md            |  57 +++++++
+ .../scripts/03-cosplay-D-eval/eval-probe.test.ts   |  37 +++++
+ web/src/test/eval.test.ts                          | 122 +++++++++++++++
+ web/src/worker/app.ts                              |   9 ++
+ web/src/worker/router.ts                           |   3 +-
+ web/src/worker/runner.ts                           |  21 +++
+ 7 files changed, 420 insertions(+), 2 deletions(-)
+-- outside scope (imports/, golden/, AGENTS.md, other diaries)
+none
+-- diary: ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/diary/02-diary-cosplay-D.md
+steps: 2
+Prompt Context: 1
+What I did: 1
+What didn.t work: 1
+What I learned: 1
+Code review instructions: 1
+verbatim prompt lines: 1
+-- tsc
+tsc exit 0
+-- whole suite (theirs)
+ Test Files  5 passed (5)
+      Tests  128 passed (128)
+-- hidden suite
+      Tests  15 passed (15)
+-- route
+47:    if (eq(rest, ['eval']) && m === 'POST') return app.eval(name, String(body.code ?? ''))

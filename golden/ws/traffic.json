@@ -1,0 +1,3275 @@
+{
+ "name": "traffic",
+ "ms": 86,
+ "full": {
+  "name": "traffic",
+  "title": "Who talks to whom",
+  "script": "// Who talks to whom\n// The loopback capture (curl fetching a file from python's http.server, UDP datagrams to port 47000 that come back as\n// ICMP \"port unreachable\"), drawn by general-purpose widgets: a sequence diagram of the packets between endpoints, a\n// timeline of the conversations, packet sizes over time (brush a range: the packets, the sequence and the log keep the\n// packets inside it), where the bytes go (sankey), who sends to whom (matrix), a pivot you can regroup, and the packets\n// as a log. Every tile reads the same rows; the links between them are options, not code.\nimport { ui } from 'ninq/ui'\nimport { src } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst all = cap.packets().run()\nconst t0 = all[0].time\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst proto = p => p.Http ? 'http' : p.Tcp ? 'tcp' : p.Udp ? 'udp' : p.Icmp ? 'icmp' : p.layers[p.layers.length - 1]\nconst end = (host, port) => port === undefined ? host : `${host}:${port}`\nconst info = p => p.Http ? p.Http.start : p.Tcp ? `${p.Tcp.flags.join(',')} ${p.Tcp.payload ? p.Tcp.payload.length + ' bytes' : ''}`.trim() : p.Icmp ? `icmp ${p.Icmp.type}` : p.Udp ? `${p.Udp.length - 8} bytes` : ''\nconst packets = all.map(p => ({\n  n: p.n, ms: +((p.time - t0) * 1000).toFixed(3), len: p.len, proto: proto(p),\n  src: end(ip(p).src, ports(p).sport), dst: end(ip(p).dst, ports(p).dport), info: info(p),\n  time: new Date(p.time * 1000).toISOString(),\n}))\n// a conversation: the packets between two endpoints, either way\nconst pair = p => [p.src, p.dst].sort().join(' ⇄ ')\nconst convos = Object.values(packets.reduce((m, p) => { const k = pair(p); (m[k] ||= { lane: k, start: p.ms, end: p.ms, n: 0, bytes: 0 }); m[k].end = p.ms; m[k].n++; m[k].bytes += p.len; return m }, {}))\n// three stages: an endpoint as a sender, the protocol, an endpoint as a receiver (named apart, so the flow runs one way)\nconst flows = Object.values(packets.flatMap(p => [{ from: `${p.src} sends`, to: p.proto, value: p.len }, { from: p.proto, to: `to ${p.dst}`, value: p.len }])\n  .reduce((m, e) => { const k = e.from + '>' + e.to; (m[k] ||= { from: e.from, to: e.to, value: 0 }).value += e.value; return m }, {}))\n\nexport default ui.bench('Who talks to whom', {\n  sequence: ui.sequence({ title: 'Packets between endpoints', from: 'src', to: 'dst', at: 'ms', label: 'info', filter: { tile: 'sizes', field: 'ms' },\n    doc: 'One arrow a packet, in order. Drag down the time gutter to select a stretch of time.' }).of(packets),\n  conversations: ui.timeline({ title: 'Conversations over time (ms)', label: 'lane', lane: 'lane', doc: 'Each pair of endpoints: from its first packet to its last, with every packet as a tick.' })\n    .of([...convos.map(c => ({ lane: c.lane, start: c.start, end: Math.max(c.end, c.start + 0.05), label: `${c.n} packets, ${c.bytes} bytes` })), ...packets.map(p => ({ lane: pair(p), at: p.ms, label: `${p.n} ${p.proto} ${p.info}` }))]),\n  sizes: ui.plot({ title: 'Packet sizes over time', x: 'ms', y: 'len', mark: 'scatter', doc: 'Brush a range of time: the packets, the sequence and the log keep the packets inside it.' }).of(packets),\n  packets: ui.table({ title: 'Packets', filter: { tile: 'sizes', field: 'ms' }, columns: ['n', 'ms', 'len', 'proto', 'src', 'dst', 'info'] }).of(packets),\n  bytes: ui.sankey({ title: 'Where the bytes go: sender → protocol → receiver', doc: 'Bytes on the wire, by who sent them, the protocol, and who they went to.' }).of(flows),\n  who: ui.matrix({ title: 'Bytes from (rows) to (columns)', rows: 'src', cols: 'dst', value: 'len', order: 'sum' }).of(packets.map(p => ({ src: p.src, dst: p.dst, len: p.len }))),\n  pivot: ui.pivot({ title: 'Regroup the packets', rows: ['proto'], cols: [], value: 'len', agg: 'sum', doc: 'Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest.' }).of(packets),\n  log: ui.log({ title: 'Packets as a log', time: 'time', level: 'proto', text: 'info', filter: { tile: 'sizes', field: 'ms' } }).of(packets.map(p => ({ time: p.time, proto: p.proto, info: `${p.src} → ${p.dst}  ${p.info}`, len: p.len, ms: p.ms }))),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [58, 42], children: [{ tabs: ['sequence', 'conversations'], active: 'sequence' }, { tabs: ['packets', 'log'], active: 'packets' }] },\n      { split: 'col', sizes: [38, 62], children: [{ tabs: ['sizes'], active: 'sizes' }, { tabs: ['bytes', 'who', 'pivot'], active: 'bytes' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       58,
+       42
+      ],
+      "children": [
+       {
+        "tabs": [
+         "sequence",
+         "conversations"
+        ],
+        "active": "sequence"
+       },
+       {
+        "tabs": [
+         "packets",
+         "log"
+        ],
+        "active": "packets"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       38,
+       62
+      ],
+      "children": [
+       {
+        "tabs": [
+         "sizes"
+        ],
+        "active": "sizes"
+       },
+       {
+        "tabs": [
+         "bytes",
+         "who",
+         "pivot"
+        ],
+        "active": "bytes"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "sequence": {
+    "id": "sequence",
+    "kind": "sequence",
+    "title": "Packets between endpoints",
+    "opts": {
+     "title": "Packets between endpoints",
+     "from": "src",
+     "to": "dst",
+     "at": "ms",
+     "label": "info",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     },
+     "doc": {
+      "summary": "One arrow a packet, in order. Drag down the time gutter to select a stretch of time."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bf0bc1ed60cb0d5c",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "timeline",
+    "title": "Conversations over time (ms)",
+    "opts": {
+     "title": "Conversations over time (ms)",
+     "label": "lane",
+     "lane": "lane",
+     "doc": {
+      "summary": "Each pair of endpoints: from its first packet to its last, with every packet as a tick."
+     }
+    },
+    "value": [
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "start": 0,
+      "end": 0.174,
+      "label": "13 packets, 14561 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "start": 0.177,
+      "end": 256.027,
+      "label": "6 packets, 294 bytes"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0,
+      "label": "1 tcp syn"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.018,
+      "label": "2 tcp ack,syn"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.024,
+      "label": "3 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.027,
+      "label": "4 http GET /copyright HTTP/1.1"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.03,
+      "label": "5 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.035,
+      "label": "6 http HTTP/1.0 200 OK"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.038,
+      "label": "7 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.155,
+      "label": "8 tcp ack,psh"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.159,
+      "label": "9 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.163,
+      "label": "10 tcp ack,fin"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.167,
+      "label": "11 tcp ack,fin"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.17,
+      "label": "12 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.174,
+      "label": "13 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 0.177,
+      "label": "14 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256,
+      "label": "15 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.015,
+      "label": "16 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.019,
+      "label": "17 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.024,
+      "label": "18 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.027,
+      "label": "19 udp 7 bytes"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "44423cc2eb462c5b",
+    "builder": false
+   },
+   "sizes": {
+    "id": "sizes",
+    "kind": "plot",
+    "title": "Packet sizes over time",
+    "opts": {
+     "title": "Packet sizes over time",
+     "x": "ms",
+     "y": "len",
+     "mark": "scatter",
+     "doc": {
+      "summary": "Brush a range of time: the packets, the sequence and the log keep the packets inside it."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "927633fde1768ac4",
+    "builder": false
+   },
+   "packets": {
+    "id": "packets",
+    "kind": "table",
+    "title": "Packets",
+    "opts": {
+     "title": "Packets",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     },
+     "columns": [
+      "n",
+      "ms",
+      "len",
+      "proto",
+      "src",
+      "dst",
+      "info"
+     ]
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "efdbb3188e4fcc6e",
+    "builder": false
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "sankey",
+    "title": "Where the bytes go: sender → protocol → receiver",
+    "opts": {
+     "title": "Where the bytes go: sender → protocol → receiver",
+     "doc": {
+      "summary": "Bytes on the wire, by who sent them, the protocol, and who they went to."
+     }
+    },
+    "value": [
+     {
+      "from": "127.0.0.1:53286 sends",
+      "to": "tcp",
+      "value": 404
+     },
+     {
+      "from": "tcp",
+      "to": "to 127.0.0.1:8000",
+      "value": 404
+     },
+     {
+      "from": "127.0.0.1:8000 sends",
+      "to": "tcp",
+      "value": 13736
+     },
+     {
+      "from": "tcp",
+      "to": "to 127.0.0.1:53286",
+      "value": 13736
+     },
+     {
+      "from": "127.0.0.1:53286 sends",
+      "to": "http",
+      "value": 152
+     },
+     {
+      "from": "http",
+      "to": "to 127.0.0.1:8000",
+      "value": 152
+     },
+     {
+      "from": "127.0.0.1:8000 sends",
+      "to": "http",
+      "value": 269
+     },
+     {
+      "from": "http",
+      "to": "to 127.0.0.1:53286",
+      "value": 269
+     },
+     {
+      "from": "127.0.0.1:34639 sends",
+      "to": "udp",
+      "value": 294
+     },
+     {
+      "from": "udp",
+      "to": "to 127.0.0.1:47000",
+      "value": 294
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "87f08a2edd7f92f3",
+    "builder": false
+   },
+   "who": {
+    "id": "who",
+    "kind": "matrix",
+    "title": "Bytes from (rows) to (columns)",
+    "opts": {
+     "title": "Bytes from (rows) to (columns)",
+     "rows": "src",
+     "cols": "dst",
+     "value": "len",
+     "order": "sum"
+    },
+    "value": [
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 74
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 74
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 152
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 269
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 13464
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c69abe6f4c56103f",
+    "builder": false
+   },
+   "pivot": {
+    "id": "pivot",
+    "kind": "pivot",
+    "title": "Regroup the packets",
+    "opts": {
+     "title": "Regroup the packets",
+     "rows": [
+      "proto"
+     ],
+     "cols": [],
+     "value": "len",
+     "agg": "sum",
+     "doc": {
+      "summary": "Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "a89e9b0be7e72288",
+    "builder": false
+   },
+   "log": {
+    "id": "log",
+    "kind": "log",
+    "title": "Packets as a log",
+    "opts": {
+     "title": "Packets as a log",
+     "time": "time",
+     "level": "proto",
+     "text": "info",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     }
+    },
+    "value": [
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  syn",
+      "len": 74,
+      "ms": 0
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,syn",
+      "len": 74,
+      "ms": 0.018
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.024
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "http",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  GET /copyright HTTP/1.1",
+      "len": 152,
+      "ms": 0.027
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack",
+      "len": 66,
+      "ms": 0.03
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "http",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  HTTP/1.0 200 OK",
+      "len": 269,
+      "ms": 0.035
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.038
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,psh",
+      "len": 13464,
+      "ms": 0.155
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.159
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,fin",
+      "len": 66,
+      "ms": 0.163
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack,fin",
+      "len": 66,
+      "ms": 0.167
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack",
+      "len": 66,
+      "ms": 0.17
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.174
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 0.177
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.015
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.019
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.024
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.027
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d0d0250b4edc3a46",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 71,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "sequence",
+   "conversations",
+   "sizes",
+   "packets",
+   "bytes",
+   "who",
+   "pivot",
+   "log"
+  ],
+  "body": "// Who talks to whom\n// The loopback capture (curl fetching a file from python's http.server, UDP datagrams to port 47000 that come back as\n// ICMP \"port unreachable\"), drawn by general-purpose widgets: a sequence diagram of the packets between endpoints, a\n// timeline of the conversations, packet sizes over time (brush a range: the packets, the sequence and the log keep the\n// packets inside it), where the bytes go (sankey), who sends to whom (matrix), a pivot you can regroup, and the packets\n// as a log. Every tile reads the same rows; the links between them are options, not code.\nimport { ui } from 'ninq/ui'\nimport { src } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst all = cap.packets().run()\nconst t0 = all[0].time\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst proto = p => p.Http ? 'http' : p.Tcp ? 'tcp' : p.Udp ? 'udp' : p.Icmp ? 'icmp' : p.layers[p.layers.length - 1]\nconst end = (host, port) => port === undefined ? host : `${host}:${port}`\nconst info = p => p.Http ? p.Http.start : p.Tcp ? `${p.Tcp.flags.join(',')} ${p.Tcp.payload ? p.Tcp.payload.length + ' bytes' : ''}`.trim() : p.Icmp ? `icmp ${p.Icmp.type}` : p.Udp ? `${p.Udp.length - 8} bytes` : ''\nconst packets = all.map(p => ({\n  n: p.n, ms: +((p.time - t0) * 1000).toFixed(3), len: p.len, proto: proto(p),\n  src: end(ip(p).src, ports(p).sport), dst: end(ip(p).dst, ports(p).dport), info: info(p),\n  time: new Date(p.time * 1000).toISOString(),\n}))\n// a conversation: the packets between two endpoints, either way\nconst pair = p => [p.src, p.dst].sort().join(' ⇄ ')\nconst convos = Object.values(packets.reduce((m, p) => { const k = pair(p); (m[k] ||= { lane: k, start: p.ms, end: p.ms, n: 0, bytes: 0 }); m[k].end = p.ms; m[k].n++; m[k].bytes += p.len; return m }, {}))\n// three stages: an endpoint as a sender, the protocol, an endpoint as a receiver (named apart, so the flow runs one way)\nconst flows = Object.values(packets.flatMap(p => [{ from: `${p.src} sends`, to: p.proto, value: p.len }, { from: p.proto, to: `to ${p.dst}`, value: p.len }])\n  .reduce((m, e) => { const k = e.from + '>' + e.to; (m[k] ||= { from: e.from, to: e.to, value: 0 }).value += e.value; return m }, {}))\n\nexport default ui.bench('Who talks to whom', {\n  sequence: ui.sequence({ title: 'Packets between endpoints', from: 'src', to: 'dst', at: 'ms', label: 'info', filter: { tile: 'sizes', field: 'ms' },\n    doc: 'One arrow a packet, in order. Drag down the time gutter to select a stretch of time.' }).of(packets),\n  conversations: ui.timeline({ title: 'Conversations over time (ms)', label: 'lane', lane: 'lane', doc: 'Each pair of endpoints: from its first packet to its last, with every packet as a tick.' })\n    .of([...convos.map(c => ({ lane: c.lane, start: c.start, end: Math.max(c.end, c.start + 0.05), label: `${c.n} packets, ${c.bytes} bytes` })), ...packets.map(p => ({ lane: pair(p), at: p.ms, label: `${p.n} ${p.proto} ${p.info}` }))]),\n  sizes: ui.plot({ title: 'Packet sizes over time', x: 'ms', y: 'len', mark: 'scatter', doc: 'Brush a range of time: the packets, the sequence and the log keep the packets inside it.' }).of(packets),\n  packets: ui.table({ title: 'Packets', filter: { tile: 'sizes', field: 'ms' }, columns: ['n', 'ms', 'len', 'proto', 'src', 'dst', 'info'] }).of(packets),\n  bytes: ui.sankey({ title: 'Where the bytes go: sender → protocol → receiver', doc: 'Bytes on the wire, by who sent them, the protocol, and who they went to.' }).of(flows),\n  who: ui.matrix({ title: 'Bytes from (rows) to (columns)', rows: 'src', cols: 'dst', value: 'len', order: 'sum' }).of(packets.map(p => ({ src: p.src, dst: p.dst, len: p.len }))),\n  pivot: ui.pivot({ title: 'Regroup the packets', rows: ['proto'], cols: [], value: 'len', agg: 'sum', doc: 'Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest.' }).of(packets),\n  log: ui.log({ title: 'Packets as a log', time: 'time', level: 'proto', text: 'info', filter: { tile: 'sizes', field: 'ms' } }).of(packets.map(p => ({ time: p.time, proto: p.proto, info: `${p.src} → ${p.dst}  ${p.info}`, len: p.len, ms: p.ms }))),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "sequence": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "sizes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "packets": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "who": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "pivot": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "log": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "traffic",
+  "title": "Who talks to whom",
+  "script": "// Who talks to whom\n// The loopback capture (curl fetching a file from python's http.server, UDP datagrams to port 47000 that come back as\n// ICMP \"port unreachable\"), drawn by general-purpose widgets: a sequence diagram of the packets between endpoints, a\n// timeline of the conversations, packet sizes over time (brush a range: the packets, the sequence and the log keep the\n// packets inside it), where the bytes go (sankey), who sends to whom (matrix), a pivot you can regroup, and the packets\n// as a log. Every tile reads the same rows; the links between them are options, not code.\nimport { ui } from 'ninq/ui'\nimport { src } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst all = cap.packets().run()\nconst t0 = all[0].time\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst proto = p => p.Http ? 'http' : p.Tcp ? 'tcp' : p.Udp ? 'udp' : p.Icmp ? 'icmp' : p.layers[p.layers.length - 1]\nconst end = (host, port) => port === undefined ? host : `${host}:${port}`\nconst info = p => p.Http ? p.Http.start : p.Tcp ? `${p.Tcp.flags.join(',')} ${p.Tcp.payload ? p.Tcp.payload.length + ' bytes' : ''}`.trim() : p.Icmp ? `icmp ${p.Icmp.type}` : p.Udp ? `${p.Udp.length - 8} bytes` : ''\nconst packets = all.map(p => ({\n  n: p.n, ms: +((p.time - t0) * 1000).toFixed(3), len: p.len, proto: proto(p),\n  src: end(ip(p).src, ports(p).sport), dst: end(ip(p).dst, ports(p).dport), info: info(p),\n  time: new Date(p.time * 1000).toISOString(),\n}))\n// a conversation: the packets between two endpoints, either way\nconst pair = p => [p.src, p.dst].sort().join(' ⇄ ')\nconst convos = Object.values(packets.reduce((m, p) => { const k = pair(p); (m[k] ||= { lane: k, start: p.ms, end: p.ms, n: 0, bytes: 0 }); m[k].end = p.ms; m[k].n++; m[k].bytes += p.len; return m }, {}))\n// three stages: an endpoint as a sender, the protocol, an endpoint as a receiver (named apart, so the flow runs one way)\nconst flows = Object.values(packets.flatMap(p => [{ from: `${p.src} sends`, to: p.proto, value: p.len }, { from: p.proto, to: `to ${p.dst}`, value: p.len }])\n  .reduce((m, e) => { const k = e.from + '>' + e.to; (m[k] ||= { from: e.from, to: e.to, value: 0 }).value += e.value; return m }, {}))\n\nexport default ui.bench('Who talks to whom', {\n  sequence: ui.sequence({ title: 'Packets between endpoints', from: 'src', to: 'dst', at: 'ms', label: 'info', filter: { tile: 'sizes', field: 'ms' },\n    doc: 'One arrow a packet, in order. Drag down the time gutter to select a stretch of time.' }).of(packets),\n  conversations: ui.timeline({ title: 'Conversations over time (ms)', label: 'lane', lane: 'lane', doc: 'Each pair of endpoints: from its first packet to its last, with every packet as a tick.' })\n    .of([...convos.map(c => ({ lane: c.lane, start: c.start, end: Math.max(c.end, c.start + 0.05), label: `${c.n} packets, ${c.bytes} bytes` })), ...packets.map(p => ({ lane: pair(p), at: p.ms, label: `${p.n} ${p.proto} ${p.info}` }))]),\n  sizes: ui.plot({ title: 'Packet sizes over time', x: 'ms', y: 'len', mark: 'scatter', doc: 'Brush a range of time: the packets, the sequence and the log keep the packets inside it.' }).of(packets),\n  packets: ui.table({ title: 'Packets', filter: { tile: 'sizes', field: 'ms' }, columns: ['n', 'ms', 'len', 'proto', 'src', 'dst', 'info'] }).of(packets),\n  bytes: ui.sankey({ title: 'Where the bytes go: sender → protocol → receiver', doc: 'Bytes on the wire, by who sent them, the protocol, and who they went to.' }).of(flows),\n  who: ui.matrix({ title: 'Bytes from (rows) to (columns)', rows: 'src', cols: 'dst', value: 'len', order: 'sum' }).of(packets.map(p => ({ src: p.src, dst: p.dst, len: p.len }))),\n  pivot: ui.pivot({ title: 'Regroup the packets', rows: ['proto'], cols: [], value: 'len', agg: 'sum', doc: 'Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest.' }).of(packets),\n  log: ui.log({ title: 'Packets as a log', time: 'time', level: 'proto', text: 'info', filter: { tile: 'sizes', field: 'ms' } }).of(packets.map(p => ({ time: p.time, proto: p.proto, info: `${p.src} → ${p.dst}  ${p.info}`, len: p.len, ms: p.ms }))),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [58, 42], children: [{ tabs: ['sequence', 'conversations'], active: 'sequence' }, { tabs: ['packets', 'log'], active: 'packets' }] },\n      { split: 'col', sizes: [38, 62], children: [{ tabs: ['sizes'], active: 'sizes' }, { tabs: ['bytes', 'who', 'pivot'], active: 'bytes' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       58,
+       42
+      ],
+      "children": [
+       {
+        "tabs": [
+         "sequence",
+         "conversations"
+        ],
+        "active": "sequence"
+       },
+       {
+        "tabs": [
+         "packets",
+         "log"
+        ],
+        "active": "packets"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       38,
+       62
+      ],
+      "children": [
+       {
+        "tabs": [
+         "sizes"
+        ],
+        "active": "sizes"
+       },
+       {
+        "tabs": [
+         "bytes",
+         "who",
+         "pivot"
+        ],
+        "active": "bytes"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "sequence": {
+    "id": "sequence",
+    "kind": "sequence",
+    "title": "Packets between endpoints",
+    "opts": {
+     "title": "Packets between endpoints",
+     "from": "src",
+     "to": "dst",
+     "at": "ms",
+     "label": "info",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     },
+     "doc": {
+      "summary": "One arrow a packet, in order. Drag down the time gutter to select a stretch of time."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bf0bc1ed60cb0d5c",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "timeline",
+    "title": "Conversations over time (ms)",
+    "opts": {
+     "title": "Conversations over time (ms)",
+     "label": "lane",
+     "lane": "lane",
+     "doc": {
+      "summary": "Each pair of endpoints: from its first packet to its last, with every packet as a tick."
+     }
+    },
+    "value": [
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "start": 0,
+      "end": 0.174,
+      "label": "13 packets, 14561 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "start": 0.177,
+      "end": 256.027,
+      "label": "6 packets, 294 bytes"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0,
+      "label": "1 tcp syn"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.018,
+      "label": "2 tcp ack,syn"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.024,
+      "label": "3 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.027,
+      "label": "4 http GET /copyright HTTP/1.1"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.03,
+      "label": "5 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.035,
+      "label": "6 http HTTP/1.0 200 OK"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.038,
+      "label": "7 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.155,
+      "label": "8 tcp ack,psh"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.159,
+      "label": "9 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.163,
+      "label": "10 tcp ack,fin"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.167,
+      "label": "11 tcp ack,fin"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.17,
+      "label": "12 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:53286 ⇄ 127.0.0.1:8000",
+      "at": 0.174,
+      "label": "13 tcp ack"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 0.177,
+      "label": "14 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256,
+      "label": "15 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.015,
+      "label": "16 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.019,
+      "label": "17 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.024,
+      "label": "18 udp 7 bytes"
+     },
+     {
+      "lane": "127.0.0.1:34639 ⇄ 127.0.0.1:47000",
+      "at": 256.027,
+      "label": "19 udp 7 bytes"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "44423cc2eb462c5b",
+    "builder": false
+   },
+   "sizes": {
+    "id": "sizes",
+    "kind": "plot",
+    "title": "Packet sizes over time",
+    "opts": {
+     "title": "Packet sizes over time",
+     "x": "ms",
+     "y": "len",
+     "mark": "scatter",
+     "doc": {
+      "summary": "Brush a range of time: the packets, the sequence and the log keep the packets inside it."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "927633fde1768ac4",
+    "builder": false
+   },
+   "packets": {
+    "id": "packets",
+    "kind": "table",
+    "title": "Packets",
+    "opts": {
+     "title": "Packets",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     },
+     "columns": [
+      "n",
+      "ms",
+      "len",
+      "proto",
+      "src",
+      "dst",
+      "info"
+     ]
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "efdbb3188e4fcc6e",
+    "builder": false
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "sankey",
+    "title": "Where the bytes go: sender → protocol → receiver",
+    "opts": {
+     "title": "Where the bytes go: sender → protocol → receiver",
+     "doc": {
+      "summary": "Bytes on the wire, by who sent them, the protocol, and who they went to."
+     }
+    },
+    "value": [
+     {
+      "from": "127.0.0.1:53286 sends",
+      "to": "tcp",
+      "value": 404
+     },
+     {
+      "from": "tcp",
+      "to": "to 127.0.0.1:8000",
+      "value": 404
+     },
+     {
+      "from": "127.0.0.1:8000 sends",
+      "to": "tcp",
+      "value": 13736
+     },
+     {
+      "from": "tcp",
+      "to": "to 127.0.0.1:53286",
+      "value": 13736
+     },
+     {
+      "from": "127.0.0.1:53286 sends",
+      "to": "http",
+      "value": 152
+     },
+     {
+      "from": "http",
+      "to": "to 127.0.0.1:8000",
+      "value": 152
+     },
+     {
+      "from": "127.0.0.1:8000 sends",
+      "to": "http",
+      "value": 269
+     },
+     {
+      "from": "http",
+      "to": "to 127.0.0.1:53286",
+      "value": 269
+     },
+     {
+      "from": "127.0.0.1:34639 sends",
+      "to": "udp",
+      "value": 294
+     },
+     {
+      "from": "udp",
+      "to": "to 127.0.0.1:47000",
+      "value": 294
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "87f08a2edd7f92f3",
+    "builder": false
+   },
+   "who": {
+    "id": "who",
+    "kind": "matrix",
+    "title": "Bytes from (rows) to (columns)",
+    "opts": {
+     "title": "Bytes from (rows) to (columns)",
+     "rows": "src",
+     "cols": "dst",
+     "value": "len",
+     "order": "sum"
+    },
+    "value": [
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 74
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 74
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 152
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 269
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 13464
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "len": 66
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     },
+     {
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "len": 49
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c69abe6f4c56103f",
+    "builder": false
+   },
+   "pivot": {
+    "id": "pivot",
+    "kind": "pivot",
+    "title": "Regroup the packets",
+    "opts": {
+     "title": "Regroup the packets",
+     "rows": [
+      "proto"
+     ],
+     "cols": [],
+     "value": "len",
+     "agg": "sum",
+     "doc": {
+      "summary": "Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 0,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 2,
+      "ms": 0.018,
+      "len": 74,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 3,
+      "ms": 0.024,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 4,
+      "ms": 0.027,
+      "len": 152,
+      "proto": "http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 5,
+      "ms": 0.03,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 6,
+      "ms": 0.035,
+      "len": 269,
+      "proto": "http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 7,
+      "ms": 0.038,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 8,
+      "ms": 0.155,
+      "len": 13464,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 9,
+      "ms": 0.159,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 10,
+      "ms": 0.163,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 11,
+      "ms": 0.167,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 12,
+      "ms": 0.17,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 13,
+      "ms": 0.174,
+      "len": 66,
+      "proto": "tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 14,
+      "ms": 0.177,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.215Z"
+     },
+     {
+      "n": 15,
+      "ms": 256,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 16,
+      "ms": 256.015,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 17,
+      "ms": 256.019,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 18,
+      "ms": 256.024,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     },
+     {
+      "n": 19,
+      "ms": 256.027,
+      "len": 49,
+      "proto": "udp",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "7 bytes",
+      "time": "2026-12-05T19:51:36.471Z"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "a89e9b0be7e72288",
+    "builder": false
+   },
+   "log": {
+    "id": "log",
+    "kind": "log",
+    "title": "Packets as a log",
+    "opts": {
+     "title": "Packets as a log",
+     "time": "time",
+     "level": "proto",
+     "text": "info",
+     "filter": {
+      "tile": "sizes",
+      "field": "ms"
+     }
+    },
+    "value": [
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  syn",
+      "len": 74,
+      "ms": 0
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,syn",
+      "len": 74,
+      "ms": 0.018
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.024
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "http",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  GET /copyright HTTP/1.1",
+      "len": 152,
+      "ms": 0.027
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack",
+      "len": 66,
+      "ms": 0.03
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "http",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  HTTP/1.0 200 OK",
+      "len": 269,
+      "ms": 0.035
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.038
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,psh",
+      "len": 13464,
+      "ms": 0.155
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.159
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack,fin",
+      "len": 66,
+      "ms": 0.163
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack,fin",
+      "len": 66,
+      "ms": 0.167
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:8000 → 127.0.0.1:53286  ack",
+      "len": 66,
+      "ms": 0.17
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "tcp",
+      "info": "127.0.0.1:53286 → 127.0.0.1:8000  ack",
+      "len": 66,
+      "ms": 0.174
+     },
+     {
+      "time": "2026-12-05T19:51:36.215Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 0.177
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.015
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.019
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.024
+     },
+     {
+      "time": "2026-12-05T19:51:36.471Z",
+      "proto": "udp",
+      "info": "127.0.0.1:34639 → 127.0.0.1:47000  7 bytes",
+      "len": 49,
+      "ms": 256.027
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d0d0250b4edc3a46",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 71,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "sequence",
+   "conversations",
+   "sizes",
+   "packets",
+   "bytes",
+   "who",
+   "pivot",
+   "log"
+  ],
+  "body": "// Who talks to whom\n// The loopback capture (curl fetching a file from python's http.server, UDP datagrams to port 47000 that come back as\n// ICMP \"port unreachable\"), drawn by general-purpose widgets: a sequence diagram of the packets between endpoints, a\n// timeline of the conversations, packet sizes over time (brush a range: the packets, the sequence and the log keep the\n// packets inside it), where the bytes go (sankey), who sends to whom (matrix), a pivot you can regroup, and the packets\n// as a log. Every tile reads the same rows; the links between them are options, not code.\nimport { ui } from 'ninq/ui'\nimport { src } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst all = cap.packets().run()\nconst t0 = all[0].time\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst proto = p => p.Http ? 'http' : p.Tcp ? 'tcp' : p.Udp ? 'udp' : p.Icmp ? 'icmp' : p.layers[p.layers.length - 1]\nconst end = (host, port) => port === undefined ? host : `${host}:${port}`\nconst info = p => p.Http ? p.Http.start : p.Tcp ? `${p.Tcp.flags.join(',')} ${p.Tcp.payload ? p.Tcp.payload.length + ' bytes' : ''}`.trim() : p.Icmp ? `icmp ${p.Icmp.type}` : p.Udp ? `${p.Udp.length - 8} bytes` : ''\nconst packets = all.map(p => ({\n  n: p.n, ms: +((p.time - t0) * 1000).toFixed(3), len: p.len, proto: proto(p),\n  src: end(ip(p).src, ports(p).sport), dst: end(ip(p).dst, ports(p).dport), info: info(p),\n  time: new Date(p.time * 1000).toISOString(),\n}))\n// a conversation: the packets between two endpoints, either way\nconst pair = p => [p.src, p.dst].sort().join(' ⇄ ')\nconst convos = Object.values(packets.reduce((m, p) => { const k = pair(p); (m[k] ||= { lane: k, start: p.ms, end: p.ms, n: 0, bytes: 0 }); m[k].end = p.ms; m[k].n++; m[k].bytes += p.len; return m }, {}))\n// three stages: an endpoint as a sender, the protocol, an endpoint as a receiver (named apart, so the flow runs one way)\nconst flows = Object.values(packets.flatMap(p => [{ from: `${p.src} sends`, to: p.proto, value: p.len }, { from: p.proto, to: `to ${p.dst}`, value: p.len }])\n  .reduce((m, e) => { const k = e.from + '>' + e.to; (m[k] ||= { from: e.from, to: e.to, value: 0 }).value += e.value; return m }, {}))\n\nexport default ui.bench('Who talks to whom', {\n  sequence: ui.sequence({ title: 'Packets between endpoints', from: 'src', to: 'dst', at: 'ms', label: 'info', filter: { tile: 'sizes', field: 'ms' },\n    doc: 'One arrow a packet, in order. Drag down the time gutter to select a stretch of time.' }).of(packets),\n  conversations: ui.timeline({ title: 'Conversations over time (ms)', label: 'lane', lane: 'lane', doc: 'Each pair of endpoints: from its first packet to its last, with every packet as a tick.' })\n    .of([...convos.map(c => ({ lane: c.lane, start: c.start, end: Math.max(c.end, c.start + 0.05), label: `${c.n} packets, ${c.bytes} bytes` })), ...packets.map(p => ({ lane: pair(p), at: p.ms, label: `${p.n} ${p.proto} ${p.info}` }))]),\n  sizes: ui.plot({ title: 'Packet sizes over time', x: 'ms', y: 'len', mark: 'scatter', doc: 'Brush a range of time: the packets, the sequence and the log keep the packets inside it.' }).of(packets),\n  packets: ui.table({ title: 'Packets', filter: { tile: 'sizes', field: 'ms' }, columns: ['n', 'ms', 'len', 'proto', 'src', 'dst', 'info'] }).of(packets),\n  bytes: ui.sankey({ title: 'Where the bytes go: sender → protocol → receiver', doc: 'Bytes on the wire, by who sent them, the protocol, and who they went to.' }).of(flows),\n  who: ui.matrix({ title: 'Bytes from (rows) to (columns)', rows: 'src', cols: 'dst', value: 'len', order: 'sum' }).of(packets.map(p => ({ src: p.src, dst: p.dst, len: p.len }))),\n  pivot: ui.pivot({ title: 'Regroup the packets', rows: ['proto'], cols: [], value: 'len', agg: 'sum', doc: 'Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest.' }).of(packets),\n  log: ui.log({ title: 'Packets as a log', time: 'time', level: 'proto', text: 'info', filter: { tile: 'sizes', field: 'ms' } }).of(packets.map(p => ({ time: p.time, proto: p.proto, info: `${p.src} → ${p.dst}  ${p.info}`, len: p.len, ms: p.ms }))),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "sequence": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "sizes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "packets": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "who": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "pivot": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "log": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Who talks to whom",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Who talks to whom.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "sequence",
+      "anchor": "Tiles.sequence",
+      "type": "ui.sequence",
+      "offset": null,
+      "size": "varies",
+      "summary": "One arrow a packet, in order. Drag down the time gutter to select a stretch of time.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "conversations",
+      "anchor": "Tiles.conversations",
+      "type": "ui.timeline",
+      "offset": null,
+      "size": "varies",
+      "summary": "Each pair of endpoints: from its first packet to its last, with every packet as a tick.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "sizes",
+      "anchor": "Tiles.sizes",
+      "type": "ui.plot",
+      "offset": null,
+      "size": "varies",
+      "summary": "Brush a range of time: the packets, the sequence and the log keep the packets inside it.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "packets",
+      "anchor": "Tiles.packets",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "bytes",
+      "anchor": "Tiles.bytes",
+      "type": "ui.sankey",
+      "offset": null,
+      "size": "varies",
+      "summary": "Bytes on the wire, by who sent them, the protocol, and who they went to.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "who",
+      "anchor": "Tiles.who",
+      "type": "ui.matrix",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "pivot",
+      "anchor": "Tiles.pivot",
+      "type": "ui.pivot",
+      "offset": null,
+      "size": "varies",
+      "summary": "Add or remove fields; the grouping is kept in the state (views.pivot), and undone like the rest.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "log",
+      "anchor": "Tiles.log",
+      "type": "ui.log",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

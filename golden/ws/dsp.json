@@ -1,0 +1,8370 @@
+{
+ "name": "dsp",
+ "ms": 202,
+ "full": {
+  "name": "dsp",
+  "title": "Renaming a preset on an old DSP",
+  "script": "// Renaming a preset on an old DSP\n// A capture of a vendor's control app talking to an LX-48 (a made-up 2000s installed-sound DSP, on TCP port 2101) while\n// the operator renamed preset 3 to \"Wedding\" and preset 5 to \"Sunday AM\". Nothing in ninq knows the protocol. From the\n// capture: find the names in the bytes, see the frames around them (0x02 … 0x03, with 0x1b escapes), cut the stream\n// into frames, line up messages of one kind, find the checksum, write the grammar and check it against every frame both\n// ways, then build the bytes that rename another preset (the captured rename must come out byte for byte).\nimport { ui } from 'ninq/ui'\nimport { src, struct, array, u8, u16, i32, u32, bits, enumOf, choice, str, bytes, xor8, decode, toHex, session } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\nimport { explore, frames, framing } from 'ninq/fmt/tools'\n\nconst cap = capture(src.file(ui.fixture('formats/dsp-session.pcap')))\nconst tcp = () => cap.conversations(c => c.server.endsWith(':2101')).first()\nconst app = () => tcp().sent('client')                   // what the control app sent, joined\nconst dsp = () => tcp().sent('server')                   // what the DSP sent back\n\n// a frame is 0x02, a body, 0x03; in the body, 0x1b then the byte + 0x80 stands for a byte that would look like framing\nconst lx = framing.stx({ start: 0x02, end: 0x03, escape: 0x1b, xor: 0x80, special: [0x02, 0x03, 0x06, 0x15, 0x1b] })\nconst bodies = x => frames(x, { framing: lx }).where(f => f.part === 'frame')\nconst Acks = array(enumOf(u8, { ack: 0x06, nak: 0x15 })).untilEnd().doc('What the DSP sends between frames: one 0x06 for each frame it accepted.')\n\n// the first rename, described field by field: each define is an action (select bytes in the hex view, or ask the agent)\nconst wedding = bodies(app()).where(f => f.value[0] === 0x8e).first().value\nconst s = session('lx48', src.bytes(wedding, { name: 'the first rename, unescaped' }), { doc: 'The rename message, described so far.' })\n\n// the grammar, as it stood after the steps the tiles show\nconst Msg = struct('Lx48Msg', {\n  msg: enumOf(u8, { set: 0x88, subscribe: 0x89, unsubscribe: 0x8a, recall: 0x8b, setString: 0x8e, getString: 0x8f }).doc('What to do; the DSP answers a set with nothing, a getString or setString with a setString.'),\n  node: u16.hex().doc('The device: 0x0103 in every frame, and in its UDP announcements on port 2102.'),\n  address: bits(u32, { vd: 8, object: 24 }).doc('Which block (vd 3: audio, vd 5: presets) and which object in it.'),\n  param: u16.doc('Which parameter of the object; for preset names, the preset number.'),\n  data: choice(r => r.msg, {\n    set: i32.named('value'), subscribe: i32.units('ms').named('period'), unsubscribe: i32, recall: u32.named('preset'),\n    setString: struct('Text', { len: u8.derive(r => r.text.length), text: str(r => r.len, 'latin1') }),\n    getString: bytes(0),\n  }),\n  sum: u8.hex().check(xor8()).doc('xor of every byte before it (explore.checksum found it in every body).'),\n}).endian('be').doc({ summary: 'A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.' })\n\nconst what = f => f.part === 'between' ? (Array.isArray(f.value) ? f.value.map(x => x.toUpperCase()).join(' ') : `(${f.bytes})`)\n  : f.msg === 'setString' ? `name of preset ${f.param} = \"${f.data.text}\"`\n  : f.msg === 'getString' ? `name of preset ${f.param}?` : `${f.msg} ${where(f)} ${Object.values(f.data || {}).join(' ')}`\nconst where = f => `${f.address.vd}/${f.address.object.toString(16)}.${f.param}`        // block/object.param\nconst metering = f => f.msg === 'set' && f.address && f.address.vd === 3 && (f.address.object >> 8) === 2\nconst kinds = ['8e', '8f', '88', '89', '8a', '8b']\nconst name = param.text('name', { value: 'Graduation', doc: 'The new name.' })\nconst preset = param.slider('preset', { min: 1, max: 16, value: 7, doc: 'The preset to rename.' })\nconst meters = param.toggle('meters', { value: false, doc: 'Show the meter values the DSP streams back (110 frames).' })\nconst kind = param.choice('kind', kinds, { value: '8f', doc: 'Which messages (by first byte) to line up.' })\nconst rename = (n, text) => lx.wrap(Msg.encode({ msg: 'setString', node: 0x0103, address: { vd: 5, object: 1 }, param: n, data: { text } }))\n\nexport default ui.bench('Renaming a preset on an old DSP', {\n  controls: ui.controls(),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP.' })),\n  names: s => explore(app()).strings({ min: 4 }).as(ui.table({ title: 'Text the app sent', doc: 'The two new names, each about a dozen bytes after an 0x8e.' })),\n  bytes: s => decode(app(), bytes()).as(ui.hex({ title: 'App → DSP, raw', size: 512 })),\n  frames: s => bodies(app()).select(f => ({ n: f.n, at: f.at, size: f.size, first: toHex([f.value[0]]), body: toHex(f.value, ' ') }))\n    .as(ui.table({ title: 'App → DSP, cut at 0x02 … 0x03', doc: 'Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte.' })),\n  kinds: s => ui.pivot({ title: 'Frames by first byte and size', rows: ['side', 'first'], cols: ['size'], value: 'n', agg: 'count' })\n    .of(tcp().messages({ framing: lx }).where(f => f.part === 'frame').select(f => ({ side: f.side === 'client' ? 'app' : 'dsp', first: toHex([f.value[0]]), size: f.value.length, n: 1 })).run()),\n  align: s => explore.align(tcp().messages({ framing: lx }).where(f => f.part === 'frame' && toHex([f.value[0]]) === kind.value).select(f => f.value))\n    .as(ui.table({ title: `Messages starting ${kind.value}, lined up`, doc: 'What each offset holds across them: constant, a few values, a count, a length, text, a checksum.' })),\n  checksum: s => explore.checksum(bodies(app()).select(f => f.value), { at: -1, size: 1 })\n    .as(ui.table({ title: 'Which checksum? (every body the app sent)', doc: 'Each algorithm and range that gives the last byte in every body, whatever its length.' })),\n  decoded: s => tcp().messages(Msg, { framing: lx, between: Acks }).select(f => ({ n: f.n, ms: f.ms, side: f.side === 'client' ? 'app' : 'dsp', ok: f.ok, what: what(f), issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Every message, both ways, in time', doc: 'The DSP answers each frame it accepts with 0x06.' })),\n  talk: s => ui.sequence({ title: 'Who said what, in time', from: 'from', to: 'to', at: 'ms', label: 'what', doc: 'Turn on meters for the DSP\\'s level stream.' })\n    .of(tcp().messages(Msg, { framing: lx, between: Acks }).where(f => meters.value || !metering(f))\n      .select(f => ({ ms: f.ms, from: f.side === 'client' ? 'app' : 'dsp', to: f.side === 'client' ? 'dsp' : 'app', what: what(f) })).run()),\n  describe: st => s.decode().as(ui.hex({ title: 'Describe the rename (select bytes, then define them)', session: 'lx48', follow: 'grammar' })),\n  described: st => ui.code({ title: 'Described so far' }).of(s.code()),\n  grammar: ui.docs({ title: 'Lx48Msg: documentation' }).of(Msg),\n  same: s => {\n    const f = bodies(app()).where(f => f.value[0] === 0x8e).first()\n    return ui.badge({ title: 'Our \"Wedding\" = the app\\'s?' }).of(check.same(rename(3, 'Wedding'), app().slice(f.at, f.size)))\n  },\n  rename: s => {\n    const wire = rename(preset.value, name.value)\n    return ui.table({ title: `Rename preset ${preset.value} to \"${name.value}\"`, doc: 'Built from the grammar: len and sum are worked out; then escaped and framed.' }).of([\n      { what: 'on the wire', bytes: wire.hex() },\n      { what: 'read back', bytes: what(frames(wire, Msg, { framing: lx }).first()) }])\n  },\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [21, 36, 43], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['names', 'conversations', 'bytes'], active: 'names' }, { tabs: ['frames', 'decoded'], active: 'frames' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['align', 'checksum', 'kinds'], active: 'align' }, { tabs: ['describe', 'described'], active: 'describe' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['talk'], active: 'talk' }, { tabs: ['same', 'rename', 'grammar'], active: 'same' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     36,
+     34,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       21,
+       36,
+       43
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "names",
+         "conversations",
+         "bytes"
+        ],
+        "active": "names"
+       },
+       {
+        "tabs": [
+         "frames",
+         "decoded"
+        ],
+        "active": "frames"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "align",
+         "checksum",
+         "kinds"
+        ],
+        "active": "align"
+       },
+       {
+        "tabs": [
+         "describe",
+         "described"
+        ],
+        "active": "describe"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "talk"
+        ],
+        "active": "talk"
+       },
+       {
+        "tabs": [
+         "same",
+         "rename",
+         "grammar"
+        ],
+        "active": "same"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "lx48": {
+    "defs": [],
+    "types": {},
+    "notes": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "name",
+      "kind": "text",
+      "value": "Graduation",
+      "doc": "The new name."
+     },
+     {
+      "name": "preset",
+      "kind": "slider",
+      "min": 1,
+      "max": 16,
+      "value": 7,
+      "doc": "The preset to rename."
+     },
+     {
+      "name": "meters",
+      "kind": "toggle",
+      "value": false,
+      "doc": "Show the meter values the DSP streams back (110 frames)."
+     },
+     {
+      "name": "kind",
+      "kind": "choice",
+      "choices": [
+       "8e",
+       "8f",
+       "88",
+       "89",
+       "8a",
+       "8b"
+      ],
+      "value": "8f",
+      "doc": "Which messages (by first byte) to line up."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "11fd871bafaf7dae",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "table",
+    "title": "Conversations",
+    "opts": {
+     "title": "Conversations",
+     "doc": {
+      "summary": "A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP."
+     }
+    },
+    "value": [
+     {
+      "proto": "tcp",
+      "client": "127.0.0.1:52710",
+      "server": "127.0.0.1:2101",
+      "packets": 128,
+      "start": "2026-12-05T19:51:37.722Z",
+      "seconds": 3.18,
+      "clientBytes": 449,
+      "serverBytes": 2434
+     },
+     {
+      "proto": "udp",
+      "client": "127.0.0.1:47804",
+      "server": "127.0.0.1:2102",
+      "packets": 7,
+      "start": "2026-12-05T19:51:37.831Z",
+      "seconds": 3.016,
+      "clientBytes": 140,
+      "serverBytes": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2d7092c35e432c77",
+    "builder": false
+   },
+   "names": {
+    "id": "names",
+    "kind": "table",
+    "title": "Text the app sent",
+    "opts": {
+     "title": "Text the app sent",
+     "doc": {
+      "summary": "The two new names, each about a dozen bytes after an 0x8e."
+     }
+    },
+    "value": [
+     {
+      "at": 293,
+      "size": 7,
+      "text": "Wedding"
+     },
+     {
+      "at": 314,
+      "size": 9,
+      "text": "Sunday AM"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9ab88d1a01e51926",
+    "builder": true,
+    "reads": []
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "App → DSP, raw",
+    "opts": {
+     "title": "App → DSP, raw",
+     "size": 512
+    },
+    "value": {
+     "hex": {
+      "hex": "0289011b831b83001b8201000000000064ef030289011b831b83001b821b82000000000064ec030289011b831b83001b821b83000000000064ed030289011b831b83001b8204000000000064ea03028f011b830500000100018803028f011b8305000001001b828b03028f011b8305000001001b838a03028f011b830500000100048d03028f011b830500000100058c03028f011b8305000001001b868f03028f011b830500000100078e03028f011b8305000001000881030288011b831b8300011b820000fffffda8df030288011b831b8300011b820000fffffe3e4a030288011b831b8300011b820000fffffed4a0030288011b831b8300011b820000ffffff6a1f030288011b831b8300011b820000ffffffb5c003028e011b8305000001001b830757656464696e67de03028e011b830500000100050953756e64617920414d9c03028f011b8305000001001b838a03028f011b830500000100058c03028b011b830500001b8200000000001b838d03028a011b831b83001b82010000000000008803028a011b831b83001b821b820000000000008b03028a011b831b83001b821b830000000000008a03028a011b831b83001b82040000000000008d03",
+      "address": "0x0",
+      "size": 449,
+      "stream": "127.0.0.1:52710 → 127.0.0.1:2101"
+     },
+     "fields": [
+      {
+       "name": "",
+       "at": "0x0",
+       "size": 449,
+       "value": "02 89 01 1b 83 1b 83 00 1b 82 01 00 00 00 00 00 64 ef 03 02 89 01 1b 83 1b 83 0…",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3a34aff6d49c6ba4",
+    "builder": true,
+    "reads": []
+   },
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "App → DSP, cut at 0x02 … 0x03",
+    "opts": {
+     "title": "App → DSP, cut at 0x02 … 0x03",
+     "doc": {
+      "summary": "Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "at": 0,
+      "size": 19,
+      "first": "89",
+      "body": "89 01 03 03 00 02 01 00 00 00 00 00 64 ef"
+     },
+     {
+      "n": 2,
+      "at": 19,
+      "size": 20,
+      "first": "89",
+      "body": "89 01 03 03 00 02 02 00 00 00 00 00 64 ec"
+     },
+     {
+      "n": 3,
+      "at": 39,
+      "size": 20,
+      "first": "89",
+      "body": "89 01 03 03 00 02 03 00 00 00 00 00 64 ed"
+     },
+     {
+      "n": 4,
+      "at": 59,
+      "size": 19,
+      "first": "89",
+      "body": "89 01 03 03 00 02 04 00 00 00 00 00 64 ea"
+     },
+     {
+      "n": 5,
+      "at": 78,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 01 88"
+     },
+     {
+      "n": 6,
+      "at": 91,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 02 8b"
+     },
+     {
+      "n": 7,
+      "at": 105,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 03 8a"
+     },
+     {
+      "n": 8,
+      "at": 119,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 04 8d"
+     },
+     {
+      "n": 9,
+      "at": 132,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 05 8c"
+     },
+     {
+      "n": 10,
+      "at": 145,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 06 8f"
+     },
+     {
+      "n": 11,
+      "at": 159,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 07 8e"
+     },
+     {
+      "n": 12,
+      "at": 172,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 08 81"
+     },
+     {
+      "n": 13,
+      "at": 185,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fd a8 df"
+     },
+     {
+      "n": 14,
+      "at": 204,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fe 3e 4a"
+     },
+     {
+      "n": 15,
+      "at": 223,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fe d4 a0"
+     },
+     {
+      "n": 16,
+      "at": 242,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff ff 6a 1f"
+     },
+     {
+      "n": 17,
+      "at": 261,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff ff b5 c0"
+     },
+     {
+      "n": 18,
+      "at": 280,
+      "size": 22,
+      "first": "8e",
+      "body": "8e 01 03 05 00 00 01 00 03 07 57 65 64 64 69 6e 67 de"
+     },
+     {
+      "n": 19,
+      "at": 302,
+      "size": 23,
+      "first": "8e",
+      "body": "8e 01 03 05 00 00 01 00 05 09 53 75 6e 64 61 79 20 41 4d 9c"
+     },
+     {
+      "n": 20,
+      "at": 325,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 03 8a"
+     },
+     {
+      "n": 21,
+      "at": 339,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 05 8c"
+     },
+     {
+      "n": 22,
+      "at": 352,
+      "size": 19,
+      "first": "8b",
+      "body": "8b 01 03 05 00 00 02 00 00 00 00 00 03 8d"
+     },
+     {
+      "n": 23,
+      "at": 371,
+      "size": 19,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 01 00 00 00 00 00 00 88"
+     },
+     {
+      "n": 24,
+      "at": 390,
+      "size": 20,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 02 00 00 00 00 00 00 8b"
+     },
+     {
+      "n": 25,
+      "at": 410,
+      "size": 20,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 03 00 00 00 00 00 00 8a"
+     },
+     {
+      "n": 26,
+      "at": 430,
+      "size": 19,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 04 00 00 00 00 00 00 8d"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "80a5beda7316186d",
+    "builder": true,
+    "reads": []
+   },
+   "kinds": {
+    "id": "kinds",
+    "kind": "pivot",
+    "title": "Frames by first byte and size",
+    "opts": {
+     "title": "Frames by first byte and size",
+     "rows": [
+      "side",
+      "first"
+     ],
+     "cols": [
+      "size"
+     ],
+     "value": "n",
+     "agg": "count"
+    },
+    "value": [
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 17,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 15,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 15,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8b",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [],
+    "tags": [],
+    "hash": "f15d929b2be142be",
+    "builder": true,
+    "reads": []
+   },
+   "align": {
+    "id": "align",
+    "kind": "table",
+    "title": "Messages starting 8f, lined up",
+    "opts": {
+     "title": "Messages starting 8f, lined up",
+     "doc": {
+      "summary": "What each offset holds across them: constant, a few values, a count, a length, text, a checksum."
+     }
+    },
+    "value": [
+     {
+      "at": 0,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x8f",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 1,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x1",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 2,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x3",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 3,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x5",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 4,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 5,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 6,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x1",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 7,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 8,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x1, 0x2, 0x3, 0x4, 0x5, 0x6",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 9,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x88, 0x8b, 0x8a, 0x8d, 0x8c, 0x8f",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": -1,
+      "size": 1,
+      "guess": "checksum",
+      "values": "0x88, 0x8b, 0x8a, 0x8d, 0x8c, 0x8f",
+      "as": "u8.check(xor8())",
+      "why": "xor8 of every byte before it, in all 10"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "004c633053398c01",
+    "builder": true,
+    "reads": [
+     "params.kind"
+    ]
+   },
+   "checksum": {
+    "id": "checksum",
+    "kind": "table",
+    "title": "Which checksum? (every body the app sent)",
+    "opts": {
+     "title": "Which checksum? (every body the app sent)",
+     "doc": {
+      "summary": "Each algorithm and range that gives the last byte in every body, whatever its length."
+     }
+    },
+    "value": [
+     {
+      "algo": "xor8",
+      "from": 0,
+      "to": "the checksum",
+      "at": -1,
+      "size": 1,
+      "endian": null,
+      "samples": 26
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "76adb6e30a97217d",
+    "builder": true,
+    "reads": []
+   },
+   "decoded": {
+    "id": "decoded",
+    "kind": "table",
+    "title": "Every message, both ways, in time",
+    "opts": {
+     "title": "Every message, both ways, in time",
+     "doc": {
+      "summary": "The DSP answers each frame it accepts with 0x06."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/201.0 100",
+      "issue": ""
+     },
+     {
+      "n": 2,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 3,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15243",
+      "issue": ""
+     },
+     {
+      "n": 4,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/202.0 100",
+      "issue": ""
+     },
+     {
+      "n": 5,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 6,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/203.0 100",
+      "issue": ""
+     },
+     {
+      "n": 7,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/204.0 100",
+      "issue": ""
+     },
+     {
+      "n": 8,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15209",
+      "issue": ""
+     },
+     {
+      "n": 9,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13060",
+      "issue": ""
+     },
+     {
+      "n": 10,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10599",
+      "issue": ""
+     },
+     {
+      "n": 11,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8277",
+      "issue": ""
+     },
+     {
+      "n": 12,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 1?",
+      "issue": ""
+     },
+     {
+      "n": 13,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 14,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 1 = \"Startup\"",
+      "issue": ""
+     },
+     {
+      "n": 15,
+      "ms": 108.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 2?",
+      "issue": ""
+     },
+     {
+      "n": 16,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 17,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 2 = \"Speech\"",
+      "issue": ""
+     },
+     {
+      "n": 18,
+      "ms": 108.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3?",
+      "issue": ""
+     },
+     {
+      "n": 19,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 20,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Main\"",
+      "issue": ""
+     },
+     {
+      "n": 21,
+      "ms": 308.3,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 4?",
+      "issue": ""
+     },
+     {
+      "n": 22,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 23,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 4 = \"Band\"",
+      "issue": ""
+     },
+     {
+      "n": 24,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15558",
+      "issue": ""
+     },
+     {
+      "n": 25,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12774",
+      "issue": ""
+     },
+     {
+      "n": 26,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10218",
+      "issue": ""
+     },
+     {
+      "n": 27,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7841",
+      "issue": ""
+     },
+     {
+      "n": 28,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5?",
+      "issue": ""
+     },
+     {
+      "n": 29,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 30,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Preset 5\"",
+      "issue": ""
+     },
+     {
+      "n": 31,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 6?",
+      "issue": ""
+     },
+     {
+      "n": 32,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 33,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 6 = \"Preset 6\"",
+      "issue": ""
+     },
+     {
+      "n": 34,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 7?",
+      "issue": ""
+     },
+     {
+      "n": 35,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 36,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 7 = \"Preset 7\"",
+      "issue": ""
+     },
+     {
+      "n": 37,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15420",
+      "issue": ""
+     },
+     {
+      "n": 38,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13210",
+      "issue": ""
+     },
+     {
+      "n": 39,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10573",
+      "issue": ""
+     },
+     {
+      "n": 40,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8178",
+      "issue": ""
+     },
+     {
+      "n": 41,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 8?",
+      "issue": ""
+     },
+     {
+      "n": 42,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 43,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 8 = \"Preset 8\"",
+      "issue": ""
+     },
+     {
+      "n": 44,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15302",
+      "issue": ""
+     },
+     {
+      "n": 45,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13004",
+      "issue": ""
+     },
+     {
+      "n": 46,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10572",
+      "issue": ""
+     },
+     {
+      "n": 47,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7721",
+      "issue": ""
+     },
+     {
+      "n": 48,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -14972",
+      "issue": ""
+     },
+     {
+      "n": 49,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12440",
+      "issue": ""
+     },
+     {
+      "n": 50,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10654",
+      "issue": ""
+     },
+     {
+      "n": 51,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8437",
+      "issue": ""
+     },
+     {
+      "n": 52,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15593",
+      "issue": ""
+     },
+     {
+      "n": 53,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12955",
+      "issue": ""
+     },
+     {
+      "n": 54,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10617",
+      "issue": ""
+     },
+     {
+      "n": 55,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8059",
+      "issue": ""
+     },
+     {
+      "n": 56,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15316",
+      "issue": ""
+     },
+     {
+      "n": 57,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12826",
+      "issue": ""
+     },
+     {
+      "n": 58,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10184",
+      "issue": ""
+     },
+     {
+      "n": 59,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8014",
+      "issue": ""
+     },
+     {
+      "n": 60,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15306",
+      "issue": ""
+     },
+     {
+      "n": 61,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12807",
+      "issue": ""
+     },
+     {
+      "n": 62,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10566",
+      "issue": ""
+     },
+     {
+      "n": 63,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8016",
+      "issue": ""
+     },
+     {
+      "n": 64,
+      "ms": 876.2,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -600",
+      "issue": ""
+     },
+     {
+      "n": 65,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 66,
+      "ms": 876.2,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -450",
+      "issue": ""
+     },
+     {
+      "n": 67,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15407",
+      "issue": ""
+     },
+     {
+      "n": 68,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13692",
+      "issue": ""
+     },
+     {
+      "n": 69,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10320",
+      "issue": ""
+     },
+     {
+      "n": 70,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8361",
+      "issue": ""
+     },
+     {
+      "n": 71,
+      "ms": 1076.4,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -300",
+      "issue": ""
+     },
+     {
+      "n": 72,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 73,
+      "ms": 1132.1,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -150",
+      "issue": ""
+     },
+     {
+      "n": 74,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15216",
+      "issue": ""
+     },
+     {
+      "n": 75,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12975",
+      "issue": ""
+     },
+     {
+      "n": 76,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10534",
+      "issue": ""
+     },
+     {
+      "n": 77,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7992",
+      "issue": ""
+     },
+     {
+      "n": 78,
+      "ms": 1132.1,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -75",
+      "issue": ""
+     },
+     {
+      "n": 79,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 80,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15258",
+      "issue": ""
+     },
+     {
+      "n": 81,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12891",
+      "issue": ""
+     },
+     {
+      "n": 82,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10590",
+      "issue": ""
+     },
+     {
+      "n": 83,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7998",
+      "issue": ""
+     },
+     {
+      "n": 84,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15325",
+      "issue": ""
+     },
+     {
+      "n": 85,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13207",
+      "issue": ""
+     },
+     {
+      "n": 86,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10478",
+      "issue": ""
+     },
+     {
+      "n": 87,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8460",
+      "issue": ""
+     },
+     {
+      "n": 88,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15108",
+      "issue": ""
+     },
+     {
+      "n": 89,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12984",
+      "issue": ""
+     },
+     {
+      "n": 90,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10649",
+      "issue": ""
+     },
+     {
+      "n": 91,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7882",
+      "issue": ""
+     },
+     {
+      "n": 92,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15203",
+      "issue": ""
+     },
+     {
+      "n": 93,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12816",
+      "issue": ""
+     },
+     {
+      "n": 94,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10900",
+      "issue": ""
+     },
+     {
+      "n": 95,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8258",
+      "issue": ""
+     },
+     {
+      "n": 96,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15779",
+      "issue": ""
+     },
+     {
+      "n": 97,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12876",
+      "issue": ""
+     },
+     {
+      "n": 98,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10324",
+      "issue": ""
+     },
+     {
+      "n": 99,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7977",
+      "issue": ""
+     },
+     {
+      "n": 100,
+      "ms": 1644.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 101,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 102,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 103,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15166",
+      "issue": ""
+     },
+     {
+      "n": 104,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12982",
+      "issue": ""
+     },
+     {
+      "n": 105,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10152",
+      "issue": ""
+     },
+     {
+      "n": 106,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8430",
+      "issue": ""
+     },
+     {
+      "n": 107,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15307",
+      "issue": ""
+     },
+     {
+      "n": 108,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12592",
+      "issue": ""
+     },
+     {
+      "n": 109,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10592",
+      "issue": ""
+     },
+     {
+      "n": 110,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8090",
+      "issue": ""
+     },
+     {
+      "n": 111,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15245",
+      "issue": ""
+     },
+     {
+      "n": 112,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13121",
+      "issue": ""
+     },
+     {
+      "n": 113,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10147",
+      "issue": ""
+     },
+     {
+      "n": 114,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8040",
+      "issue": ""
+     },
+     {
+      "n": 115,
+      "ms": 1901.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 116,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 117,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 118,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15365",
+      "issue": ""
+     },
+     {
+      "n": 119,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12711",
+      "issue": ""
+     },
+     {
+      "n": 120,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10564",
+      "issue": ""
+     },
+     {
+      "n": 121,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7972",
+      "issue": ""
+     },
+     {
+      "n": 122,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15646",
+      "issue": ""
+     },
+     {
+      "n": 123,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13325",
+      "issue": ""
+     },
+     {
+      "n": 124,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10566",
+      "issue": ""
+     },
+     {
+      "n": 125,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8246",
+      "issue": ""
+     },
+     {
+      "n": 126,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15226",
+      "issue": ""
+     },
+     {
+      "n": 127,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13163",
+      "issue": ""
+     },
+     {
+      "n": 128,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10653",
+      "issue": ""
+     },
+     {
+      "n": 129,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7817",
+      "issue": ""
+     },
+     {
+      "n": 130,
+      "ms": 2357.4,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3?",
+      "issue": ""
+     },
+     {
+      "n": 131,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 132,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 133,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15014",
+      "issue": ""
+     },
+     {
+      "n": 134,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13038",
+      "issue": ""
+     },
+     {
+      "n": 135,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10277",
+      "issue": ""
+     },
+     {
+      "n": 136,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8269",
+      "issue": ""
+     },
+     {
+      "n": 137,
+      "ms": 2412.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5?",
+      "issue": ""
+     },
+     {
+      "n": 138,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 139,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 140,
+      "ms": 2412.2,
+      "side": "app",
+      "ok": true,
+      "what": "recall 5/2.0 3",
+      "issue": ""
+     },
+     {
+      "n": 141,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 142,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15716",
+      "issue": ""
+     },
+     {
+      "n": 143,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13423",
+      "issue": ""
+     },
+     {
+      "n": 144,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10847",
+      "issue": ""
+     },
+     {
+      "n": 145,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8366",
+      "issue": ""
+     },
+     {
+      "n": 146,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15419",
+      "issue": ""
+     },
+     {
+      "n": 147,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12959",
+      "issue": ""
+     },
+     {
+      "n": 148,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10592",
+      "issue": ""
+     },
+     {
+      "n": 149,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7886",
+      "issue": ""
+     },
+     {
+      "n": 150,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15332",
+      "issue": ""
+     },
+     {
+      "n": 151,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13042",
+      "issue": ""
+     },
+     {
+      "n": 152,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10098",
+      "issue": ""
+     },
+     {
+      "n": 153,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8560",
+      "issue": ""
+     },
+     {
+      "n": 154,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15013",
+      "issue": ""
+     },
+     {
+      "n": 155,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13310",
+      "issue": ""
+     },
+     {
+      "n": 156,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10617",
+      "issue": ""
+     },
+     {
+      "n": 157,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8029",
+      "issue": ""
+     },
+     {
+      "n": 158,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -14820",
+      "issue": ""
+     },
+     {
+      "n": 159,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13135",
+      "issue": ""
+     },
+     {
+      "n": 160,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10572",
+      "issue": ""
+     },
+     {
+      "n": 161,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8112",
+      "issue": ""
+     },
+     {
+      "n": 162,
+      "ms": 2924.2,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/201.0 ",
+      "issue": ""
+     },
+     {
+      "n": 163,
+      "ms": 2924.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 164,
+      "ms": 2924.2,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/202.0 ",
+      "issue": ""
+     },
+     {
+      "n": 165,
+      "ms": 2924.3,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/203.0 ",
+      "issue": ""
+     },
+     {
+      "n": 166,
+      "ms": 2924.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7852",
+      "issue": ""
+     },
+     {
+      "n": 167,
+      "ms": 2924.3,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/204.0 ",
+      "issue": ""
+     },
+     {
+      "n": 168,
+      "ms": 2924.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "321ce4ed6d9f6606",
+    "builder": true,
+    "reads": []
+   },
+   "talk": {
+    "id": "talk",
+    "kind": "sequence",
+    "title": "Who said what, in time",
+    "opts": {
+     "title": "Who said what, in time",
+     "from": "from",
+     "to": "to",
+     "at": "ms",
+     "label": "what",
+     "doc": {
+      "summary": "Turn on meters for the DSP's level stream."
+     }
+    },
+    "value": [
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/201.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/202.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/203.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/204.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 1?"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 1 = \"Startup\""
+     },
+     {
+      "ms": 108.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 2?"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 2 = \"Speech\""
+     },
+     {
+      "ms": 108.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3?"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Main\""
+     },
+     {
+      "ms": 308.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 4?"
+     },
+     {
+      "ms": 365,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 4 = \"Band\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Preset 5\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 6?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 6 = \"Preset 6\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 7?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 7 = \"Preset 7\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 8?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 8 = \"Preset 8\""
+     },
+     {
+      "ms": 876.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -600"
+     },
+     {
+      "ms": 876.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK"
+     },
+     {
+      "ms": 876.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -450"
+     },
+     {
+      "ms": 1076.4,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -300"
+     },
+     {
+      "ms": 1132.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK"
+     },
+     {
+      "ms": 1132.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -150"
+     },
+     {
+      "ms": 1132.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -75"
+     },
+     {
+      "ms": 1132.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1644.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 1644.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1644.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 1901.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 1901.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1901.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 2357.4,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3?"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 2412.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5?"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 2412.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "recall 5/2.0 3"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2924.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/201.0 "
+     },
+     {
+      "ms": 2924.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK ACK"
+     },
+     {
+      "ms": 2924.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/202.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/203.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/204.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "4074b9445e676ef7",
+    "builder": true,
+    "reads": [
+     "params.meters"
+    ]
+   },
+   "describe": {
+    "id": "describe",
+    "kind": "hex",
+    "title": "Describe the rename (select bytes, then define them)",
+    "opts": {
+     "title": "Describe the rename (select bytes, then define them)",
+     "session": "lx48",
+     "follow": "grammar"
+    },
+    "value": {
+     "hex": {
+      "hex": "8e01030500000100030757656464696e67de",
+      "address": "0x0",
+      "size": 18,
+      "stream": "the first rename, unescaped"
+     },
+     "fields": [
+      {
+       "name": "lx48.rest",
+       "at": "0x0",
+       "size": 18,
+       "value": "8e 01 03 05 00 00 01 00 03 07 57 65 64 64 69 6e 67 de",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true,
+     "session": "lx48"
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9b471919acd5411d",
+    "builder": true,
+    "reads": [
+     "lx48.defs.length",
+     "lx48.types"
+    ]
+   },
+   "described": {
+    "id": "described",
+    "kind": "code",
+    "title": "Described so far",
+    "opts": {
+     "title": "Described so far"
+    },
+    "value": "const Lx48 = struct('lx48', {  })",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "de8ec6afb8cf4d21",
+    "builder": true,
+    "reads": [
+     "lx48.defs.length",
+     "lx48.types"
+    ]
+   },
+   "grammar": {
+    "id": "grammar",
+    "kind": "docs",
+    "title": "Lx48Msg: documentation",
+    "opts": {
+     "title": "Lx48Msg: documentation"
+    },
+    "value": {
+     "root": "Lx48Msg",
+     "types": [
+      {
+       "name": "Lx48Msg",
+       "kind": "struct",
+       "summary": "A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.",
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": "be",
+       "fields": [
+        {
+         "name": "msg",
+         "anchor": "Lx48Msg.msg",
+         "type": "enum(u8)",
+         "offset": 0,
+         "size": 1,
+         "summary": "What to do; the DSP answers a set with nothing, a getString or setString with a setString.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "set",
+           "value": 136
+          },
+          {
+           "name": "subscribe",
+           "value": 137
+          },
+          {
+           "name": "unsubscribe",
+           "value": 138
+          },
+          {
+           "name": "recall",
+           "value": 139
+          },
+          {
+           "name": "setString",
+           "value": 142
+          },
+          {
+           "name": "getString",
+           "value": 143
+          }
+         ],
+         "readBy": [
+          "Lx48Msg.data"
+         ]
+        },
+        {
+         "name": "node",
+         "anchor": "Lx48Msg.node",
+         "type": "u16",
+         "offset": 1,
+         "size": 2,
+         "summary": "The device: 0x0103 in every frame, and in its UDP announcements on port 2102.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "address",
+         "anchor": "Lx48Msg.address",
+         "type": "bits(u32)",
+         "offset": 3,
+         "size": 4,
+         "summary": "Which block (vd 3: audio, vd 5: presets) and which object in it.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "param",
+         "anchor": "Lx48Msg.param",
+         "type": "u16",
+         "offset": 7,
+         "size": 2,
+         "summary": "Which parameter of the object; for preset names, the preset number.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "data",
+         "anchor": "Lx48Msg.data",
+         "type": "choice",
+         "offset": 9,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "msg"
+         ],
+         "cases": [
+          {
+           "key": "set",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "subscribe",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "unsubscribe",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "recall",
+           "type": "u32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "setString",
+           "type": "Text",
+           "ref": "Text",
+           "summary": null
+          },
+          {
+           "key": "getString",
+           "type": "bytes(0)",
+           "ref": null,
+           "summary": null
+          }
+         ],
+         "ref": "Text"
+        },
+        {
+         "name": "sum",
+         "anchor": "Lx48Msg.sum",
+         "type": "u8",
+         "offset": null,
+         "size": 1,
+         "summary": "xor of every byte before it (explore.checksum found it in every body).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "check": "xor8 over what comes before"
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "kind": "struct",
+       "summary": null,
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": null,
+       "fields": [
+        {
+         "name": "len",
+         "anchor": "Text.len",
+         "type": "u8",
+         "offset": 0,
+         "size": 1,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "text"
+         ],
+         "derived": "r => r.text.length",
+         "readBy": [
+          "Text.text"
+         ]
+        },
+        {
+         "name": "text",
+         "anchor": "Text.text",
+         "type": "str(…)",
+         "offset": 1,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "len"
+         ],
+         "readBy": [
+          "Text.len"
+         ]
+        }
+       ],
+       "usedBy": [
+        "Lx48Msg.data",
+        "Lx48Msg.data"
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Lx48Msg.data",
+       "to": "Lx48Msg.msg",
+       "kind": "reads"
+      },
+      {
+       "from": "Lx48Msg.data",
+       "to": "Text",
+       "kind": "type"
+      },
+      {
+       "from": "Lx48Msg.data",
+       "to": "Text",
+       "kind": "case"
+      },
+      {
+       "from": "Text.len",
+       "to": "Text.text",
+       "kind": "reads"
+      },
+      {
+       "from": "Text.text",
+       "to": "Text.len",
+       "kind": "reads"
+      }
+     ],
+     "index": [
+      {
+       "term": "Lx48Msg",
+       "anchor": "Lx48Msg",
+       "kind": "type"
+      },
+      {
+       "term": "msg",
+       "anchor": "Lx48Msg.msg",
+       "kind": "field"
+      },
+      {
+       "term": "node",
+       "anchor": "Lx48Msg.node",
+       "kind": "field"
+      },
+      {
+       "term": "address",
+       "anchor": "Lx48Msg.address",
+       "kind": "field"
+      },
+      {
+       "term": "param",
+       "anchor": "Lx48Msg.param",
+       "kind": "field"
+      },
+      {
+       "term": "data",
+       "anchor": "Lx48Msg.data",
+       "kind": "field"
+      },
+      {
+       "term": "Text",
+       "anchor": "Text",
+       "kind": "type"
+      },
+      {
+       "term": "len",
+       "anchor": "Text.len",
+       "kind": "field"
+      },
+      {
+       "term": "text",
+       "anchor": "Text.text",
+       "kind": "field"
+      },
+      {
+       "term": "sum",
+       "anchor": "Lx48Msg.sum",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1e682816f7c73adb",
+    "builder": false
+   },
+   "same": {
+    "id": "same",
+    "kind": "badge",
+    "title": "Our \"Wedding\" = the app's?",
+    "opts": {
+     "title": "Our \"Wedding\" = the app's?"
+    },
+    "value": {
+     "title": null,
+     "answer": "yes",
+     "basis": "tested",
+     "why": "all 22 bytes",
+     "tested": "by the check in tile 'same'",
+     "ms": 0
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e369b9ec65c53552",
+    "builder": true,
+    "reads": []
+   },
+   "rename": {
+    "id": "rename",
+    "kind": "table",
+    "title": "Rename preset 7 to \"Graduation\"",
+    "opts": {
+     "title": "Rename preset 7 to \"Graduation\"",
+     "doc": {
+      "summary": "Built from the grammar: len and sum are worked out; then escaped and framed."
+     }
+    },
+    "value": [
+     {
+      "what": "on the wire",
+      "bytes": "02 8e 01 1b 83 05 00 00 01 00 07 0a 47 72 61 64 75 61 74 69 6f 6e bd 03"
+     },
+     {
+      "what": "read back",
+      "bytes": "name of preset 7 = \"Graduation\""
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1a73b95969433a4e",
+    "builder": true,
+    "reads": [
+     "params.name",
+     "params.preset"
+    ]
+   }
+  },
+  "params": [
+   {
+    "name": "name",
+    "kind": "text",
+    "value": "Graduation",
+    "doc": "The new name."
+   },
+   {
+    "name": "preset",
+    "kind": "slider",
+    "min": 1,
+    "max": 16,
+    "value": 7,
+    "doc": "The preset to rename."
+   },
+   {
+    "name": "meters",
+    "kind": "toggle",
+    "value": false,
+    "doc": "Show the meter values the DSP streams back (110 frames)."
+   },
+   {
+    "name": "kind",
+    "kind": "choice",
+    "choices": [
+     "8e",
+     "8f",
+     "88",
+     "89",
+     "8a",
+     "8b"
+    ],
+    "value": "8f",
+    "doc": "Which messages (by first byte) to line up."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 106,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {
+   "lx48": {
+    "initial": {
+     "defs": [],
+     "types": {},
+     "notes": []
+    },
+    "reducers": {
+     "define": "(s, a) => ({ ...s, defs: [...(s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)), { at: a.at, as: a.as, name: a.name, target: a.target || 'root' }].sort((x, y) => x.target < y.target ? -1 : x.target > y.target ? 1 : x.at - y.at) })",
+     "remove": "(s, a) => ({ ...s, defs: (s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)) })",
+     "rename": "(s, a) => ({ ...s, defs: (s.defs || []).map(d => d.target === (a.target || 'root') && d.at === a.at ? { ...d, name: a.name } : d) })",
+     "type": "(s, a) => ({ ...s, types: { ...(s.types || {}), [a.name]: { size: a.size } } })",
+     "note": "(s, a) => ({ ...s, notes: [...(s.notes || []), { at: a.at, text: a.text }] })",
+     "clear": "(s) => ({ defs: [], types: {}, notes: [] })"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "conversations",
+   "names",
+   "bytes",
+   "frames",
+   "kinds",
+   "align",
+   "checksum",
+   "decoded",
+   "talk",
+   "describe",
+   "described",
+   "grammar",
+   "same",
+   "rename"
+  ],
+  "body": "// Renaming a preset on an old DSP\n// A capture of a vendor's control app talking to an LX-48 (a made-up 2000s installed-sound DSP, on TCP port 2101) while\n// the operator renamed preset 3 to \"Wedding\" and preset 5 to \"Sunday AM\". Nothing in ninq knows the protocol. From the\n// capture: find the names in the bytes, see the frames around them (0x02 … 0x03, with 0x1b escapes), cut the stream\n// into frames, line up messages of one kind, find the checksum, write the grammar and check it against every frame both\n// ways, then build the bytes that rename another preset (the captured rename must come out byte for byte).\nimport { ui } from 'ninq/ui'\nimport { src, struct, array, u8, u16, i32, u32, bits, enumOf, choice, str, bytes, xor8, decode, toHex, session } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\nimport { explore, frames, framing } from 'ninq/fmt/tools'\n\nconst cap = capture(src.file(ui.fixture('formats/dsp-session.pcap')))\nconst tcp = () => cap.conversations(c => c.server.endsWith(':2101')).first()\nconst app = () => tcp().sent('client')                   // what the control app sent, joined\nconst dsp = () => tcp().sent('server')                   // what the DSP sent back\n\n// a frame is 0x02, a body, 0x03; in the body, 0x1b then the byte + 0x80 stands for a byte that would look like framing\nconst lx = framing.stx({ start: 0x02, end: 0x03, escape: 0x1b, xor: 0x80, special: [0x02, 0x03, 0x06, 0x15, 0x1b] })\nconst bodies = x => frames(x, { framing: lx }).where(f => f.part === 'frame')\nconst Acks = array(enumOf(u8, { ack: 0x06, nak: 0x15 })).untilEnd().doc('What the DSP sends between frames: one 0x06 for each frame it accepted.')\n\n// the first rename, described field by field: each define is an action (select bytes in the hex view, or ask the agent)\nconst wedding = bodies(app()).where(f => f.value[0] === 0x8e).first().value\nconst s = session('lx48', src.bytes(wedding, { name: 'the first rename, unescaped' }), { doc: 'The rename message, described so far.' })\n\n// the grammar, as it stood after the steps the tiles show\nconst Msg = struct('Lx48Msg', {\n  msg: enumOf(u8, { set: 0x88, subscribe: 0x89, unsubscribe: 0x8a, recall: 0x8b, setString: 0x8e, getString: 0x8f }).doc('What to do; the DSP answers a set with nothing, a getString or setString with a setString.'),\n  node: u16.hex().doc('The device: 0x0103 in every frame, and in its UDP announcements on port 2102.'),\n  address: bits(u32, { vd: 8, object: 24 }).doc('Which block (vd 3: audio, vd 5: presets) and which object in it.'),\n  param: u16.doc('Which parameter of the object; for preset names, the preset number.'),\n  data: choice(r => r.msg, {\n    set: i32.named('value'), subscribe: i32.units('ms').named('period'), unsubscribe: i32, recall: u32.named('preset'),\n    setString: struct('Text', { len: u8.derive(r => r.text.length), text: str(r => r.len, 'latin1') }),\n    getString: bytes(0),\n  }),\n  sum: u8.hex().check(xor8()).doc('xor of every byte before it (explore.checksum found it in every body).'),\n}).endian('be').doc({ summary: 'A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.' })\n\nconst what = f => f.part === 'between' ? (Array.isArray(f.value) ? f.value.map(x => x.toUpperCase()).join(' ') : `(${f.bytes})`)\n  : f.msg === 'setString' ? `name of preset ${f.param} = \"${f.data.text}\"`\n  : f.msg === 'getString' ? `name of preset ${f.param}?` : `${f.msg} ${where(f)} ${Object.values(f.data || {}).join(' ')}`\nconst where = f => `${f.address.vd}/${f.address.object.toString(16)}.${f.param}`        // block/object.param\nconst metering = f => f.msg === 'set' && f.address && f.address.vd === 3 && (f.address.object >> 8) === 2\nconst kinds = ['8e', '8f', '88', '89', '8a', '8b']\nconst name = param.text('name', { value: 'Graduation', doc: 'The new name.' })\nconst preset = param.slider('preset', { min: 1, max: 16, value: 7, doc: 'The preset to rename.' })\nconst meters = param.toggle('meters', { value: false, doc: 'Show the meter values the DSP streams back (110 frames).' })\nconst kind = param.choice('kind', kinds, { value: '8f', doc: 'Which messages (by first byte) to line up.' })\nconst rename = (n, text) => lx.wrap(Msg.encode({ msg: 'setString', node: 0x0103, address: { vd: 5, object: 1 }, param: n, data: { text } }))\n\nexport default ui.bench('Renaming a preset on an old DSP', {\n  controls: ui.controls(),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP.' })),\n  names: s => explore(app()).strings({ min: 4 }).as(ui.table({ title: 'Text the app sent', doc: 'The two new names, each about a dozen bytes after an 0x8e.' })),\n  bytes: s => decode(app(), bytes()).as(ui.hex({ title: 'App → DSP, raw', size: 512 })),\n  frames: s => bodies(app()).select(f => ({ n: f.n, at: f.at, size: f.size, first: toHex([f.value[0]]), body: toHex(f.value, ' ') }))\n    .as(ui.table({ title: 'App → DSP, cut at 0x02 … 0x03', doc: 'Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte.' })),\n  kinds: s => ui.pivot({ title: 'Frames by first byte and size', rows: ['side', 'first'], cols: ['size'], value: 'n', agg: 'count' })\n    .of(tcp().messages({ framing: lx }).where(f => f.part === 'frame').select(f => ({ side: f.side === 'client' ? 'app' : 'dsp', first: toHex([f.value[0]]), size: f.value.length, n: 1 })).run()),\n  align: s => explore.align(tcp().messages({ framing: lx }).where(f => f.part === 'frame' && toHex([f.value[0]]) === kind.value).select(f => f.value))\n    .as(ui.table({ title: `Messages starting ${kind.value}, lined up`, doc: 'What each offset holds across them: constant, a few values, a count, a length, text, a checksum.' })),\n  checksum: s => explore.checksum(bodies(app()).select(f => f.value), { at: -1, size: 1 })\n    .as(ui.table({ title: 'Which checksum? (every body the app sent)', doc: 'Each algorithm and range that gives the last byte in every body, whatever its length.' })),\n  decoded: s => tcp().messages(Msg, { framing: lx, between: Acks }).select(f => ({ n: f.n, ms: f.ms, side: f.side === 'client' ? 'app' : 'dsp', ok: f.ok, what: what(f), issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Every message, both ways, in time', doc: 'The DSP answers each frame it accepts with 0x06.' })),\n  talk: s => ui.sequence({ title: 'Who said what, in time', from: 'from', to: 'to', at: 'ms', label: 'what', doc: 'Turn on meters for the DSP\\'s level stream.' })\n    .of(tcp().messages(Msg, { framing: lx, between: Acks }).where(f => meters.value || !metering(f))\n      .select(f => ({ ms: f.ms, from: f.side === 'client' ? 'app' : 'dsp', to: f.side === 'client' ? 'dsp' : 'app', what: what(f) })).run()),\n  describe: st => s.decode().as(ui.hex({ title: 'Describe the rename (select bytes, then define them)', session: 'lx48', follow: 'grammar' })),\n  described: st => ui.code({ title: 'Described so far' }).of(s.code()),\n  grammar: ui.docs({ title: 'Lx48Msg: documentation' }).of(Msg),\n  same: s => {\n    const f = bodies(app()).where(f => f.value[0] === 0x8e).first()\n    return ui.badge({ title: 'Our \"Wedding\" = the app\\'s?' }).of(check.same(rename(3, 'Wedding'), app().slice(f.at, f.size)))\n  },\n  rename: s => {\n    const wire = rename(preset.value, name.value)\n    return ui.table({ title: `Rename preset ${preset.value} to \"${name.value}\"`, doc: 'Built from the grammar: len and sum are worked out; then escaped and framed.' }).of([\n      { what: 'on the wire', bytes: wire.hex() },\n      { what: 'read back', bytes: what(frames(wire, Msg, { framing: lx }).first()) }])\n  },\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {
+   "slice": {
+    "lx48": {
+     "summary": "The rename message, described so far."
+    }
+   }
+  },
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "lx48": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "define",
+      "note",
+      "remove",
+      "rename",
+      "type"
+     ],
+     "persist": true,
+     "scope": "bench",
+     "doc": {
+      "summary": "The rename message, described so far."
+     }
+    }
+   },
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "names": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "frames": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "kinds": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "align": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.kind"
+     ],
+     "tags": []
+    },
+    "checksum": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "decoded": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "talk": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.meters"
+     ],
+     "tags": []
+    },
+    "describe": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "lx48.defs.length",
+      "lx48.types"
+     ],
+     "tags": []
+    },
+    "described": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "lx48.defs.length",
+      "lx48.types"
+     ],
+     "tags": []
+    },
+    "grammar": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "same": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "rename": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.name",
+      "params.preset"
+     ],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "dsp",
+  "title": "Renaming a preset on an old DSP",
+  "script": "// Renaming a preset on an old DSP\n// A capture of a vendor's control app talking to an LX-48 (a made-up 2000s installed-sound DSP, on TCP port 2101) while\n// the operator renamed preset 3 to \"Wedding\" and preset 5 to \"Sunday AM\". Nothing in ninq knows the protocol. From the\n// capture: find the names in the bytes, see the frames around them (0x02 … 0x03, with 0x1b escapes), cut the stream\n// into frames, line up messages of one kind, find the checksum, write the grammar and check it against every frame both\n// ways, then build the bytes that rename another preset (the captured rename must come out byte for byte).\nimport { ui } from 'ninq/ui'\nimport { src, struct, array, u8, u16, i32, u32, bits, enumOf, choice, str, bytes, xor8, decode, toHex, session } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\nimport { explore, frames, framing } from 'ninq/fmt/tools'\n\nconst cap = capture(src.file(ui.fixture('formats/dsp-session.pcap')))\nconst tcp = () => cap.conversations(c => c.server.endsWith(':2101')).first()\nconst app = () => tcp().sent('client')                   // what the control app sent, joined\nconst dsp = () => tcp().sent('server')                   // what the DSP sent back\n\n// a frame is 0x02, a body, 0x03; in the body, 0x1b then the byte + 0x80 stands for a byte that would look like framing\nconst lx = framing.stx({ start: 0x02, end: 0x03, escape: 0x1b, xor: 0x80, special: [0x02, 0x03, 0x06, 0x15, 0x1b] })\nconst bodies = x => frames(x, { framing: lx }).where(f => f.part === 'frame')\nconst Acks = array(enumOf(u8, { ack: 0x06, nak: 0x15 })).untilEnd().doc('What the DSP sends between frames: one 0x06 for each frame it accepted.')\n\n// the first rename, described field by field: each define is an action (select bytes in the hex view, or ask the agent)\nconst wedding = bodies(app()).where(f => f.value[0] === 0x8e).first().value\nconst s = session('lx48', src.bytes(wedding, { name: 'the first rename, unescaped' }), { doc: 'The rename message, described so far.' })\n\n// the grammar, as it stood after the steps the tiles show\nconst Msg = struct('Lx48Msg', {\n  msg: enumOf(u8, { set: 0x88, subscribe: 0x89, unsubscribe: 0x8a, recall: 0x8b, setString: 0x8e, getString: 0x8f }).doc('What to do; the DSP answers a set with nothing, a getString or setString with a setString.'),\n  node: u16.hex().doc('The device: 0x0103 in every frame, and in its UDP announcements on port 2102.'),\n  address: bits(u32, { vd: 8, object: 24 }).doc('Which block (vd 3: audio, vd 5: presets) and which object in it.'),\n  param: u16.doc('Which parameter of the object; for preset names, the preset number.'),\n  data: choice(r => r.msg, {\n    set: i32.named('value'), subscribe: i32.units('ms').named('period'), unsubscribe: i32, recall: u32.named('preset'),\n    setString: struct('Text', { len: u8.derive(r => r.text.length), text: str(r => r.len, 'latin1') }),\n    getString: bytes(0),\n  }),\n  sum: u8.hex().check(xor8()).doc('xor of every byte before it (explore.checksum found it in every body).'),\n}).endian('be').doc({ summary: 'A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.' })\n\nconst what = f => f.part === 'between' ? (Array.isArray(f.value) ? f.value.map(x => x.toUpperCase()).join(' ') : `(${f.bytes})`)\n  : f.msg === 'setString' ? `name of preset ${f.param} = \"${f.data.text}\"`\n  : f.msg === 'getString' ? `name of preset ${f.param}?` : `${f.msg} ${where(f)} ${Object.values(f.data || {}).join(' ')}`\nconst where = f => `${f.address.vd}/${f.address.object.toString(16)}.${f.param}`        // block/object.param\nconst metering = f => f.msg === 'set' && f.address && f.address.vd === 3 && (f.address.object >> 8) === 2\nconst kinds = ['8e', '8f', '88', '89', '8a', '8b']\nconst name = param.text('name', { value: 'Graduation', doc: 'The new name.' })\nconst preset = param.slider('preset', { min: 1, max: 16, value: 7, doc: 'The preset to rename.' })\nconst meters = param.toggle('meters', { value: false, doc: 'Show the meter values the DSP streams back (110 frames).' })\nconst kind = param.choice('kind', kinds, { value: '8f', doc: 'Which messages (by first byte) to line up.' })\nconst rename = (n, text) => lx.wrap(Msg.encode({ msg: 'setString', node: 0x0103, address: { vd: 5, object: 1 }, param: n, data: { text } }))\n\nexport default ui.bench('Renaming a preset on an old DSP', {\n  controls: ui.controls(),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP.' })),\n  names: s => explore(app()).strings({ min: 4 }).as(ui.table({ title: 'Text the app sent', doc: 'The two new names, each about a dozen bytes after an 0x8e.' })),\n  bytes: s => decode(app(), bytes()).as(ui.hex({ title: 'App → DSP, raw', size: 512 })),\n  frames: s => bodies(app()).select(f => ({ n: f.n, at: f.at, size: f.size, first: toHex([f.value[0]]), body: toHex(f.value, ' ') }))\n    .as(ui.table({ title: 'App → DSP, cut at 0x02 … 0x03', doc: 'Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte.' })),\n  kinds: s => ui.pivot({ title: 'Frames by first byte and size', rows: ['side', 'first'], cols: ['size'], value: 'n', agg: 'count' })\n    .of(tcp().messages({ framing: lx }).where(f => f.part === 'frame').select(f => ({ side: f.side === 'client' ? 'app' : 'dsp', first: toHex([f.value[0]]), size: f.value.length, n: 1 })).run()),\n  align: s => explore.align(tcp().messages({ framing: lx }).where(f => f.part === 'frame' && toHex([f.value[0]]) === kind.value).select(f => f.value))\n    .as(ui.table({ title: `Messages starting ${kind.value}, lined up`, doc: 'What each offset holds across them: constant, a few values, a count, a length, text, a checksum.' })),\n  checksum: s => explore.checksum(bodies(app()).select(f => f.value), { at: -1, size: 1 })\n    .as(ui.table({ title: 'Which checksum? (every body the app sent)', doc: 'Each algorithm and range that gives the last byte in every body, whatever its length.' })),\n  decoded: s => tcp().messages(Msg, { framing: lx, between: Acks }).select(f => ({ n: f.n, ms: f.ms, side: f.side === 'client' ? 'app' : 'dsp', ok: f.ok, what: what(f), issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Every message, both ways, in time', doc: 'The DSP answers each frame it accepts with 0x06.' })),\n  talk: s => ui.sequence({ title: 'Who said what, in time', from: 'from', to: 'to', at: 'ms', label: 'what', doc: 'Turn on meters for the DSP\\'s level stream.' })\n    .of(tcp().messages(Msg, { framing: lx, between: Acks }).where(f => meters.value || !metering(f))\n      .select(f => ({ ms: f.ms, from: f.side === 'client' ? 'app' : 'dsp', to: f.side === 'client' ? 'dsp' : 'app', what: what(f) })).run()),\n  describe: st => s.decode().as(ui.hex({ title: 'Describe the rename (select bytes, then define them)', session: 'lx48', follow: 'grammar' })),\n  described: st => ui.code({ title: 'Described so far' }).of(s.code()),\n  grammar: ui.docs({ title: 'Lx48Msg: documentation' }).of(Msg),\n  same: s => {\n    const f = bodies(app()).where(f => f.value[0] === 0x8e).first()\n    return ui.badge({ title: 'Our \"Wedding\" = the app\\'s?' }).of(check.same(rename(3, 'Wedding'), app().slice(f.at, f.size)))\n  },\n  rename: s => {\n    const wire = rename(preset.value, name.value)\n    return ui.table({ title: `Rename preset ${preset.value} to \"${name.value}\"`, doc: 'Built from the grammar: len and sum are worked out; then escaped and framed.' }).of([\n      { what: 'on the wire', bytes: wire.hex() },\n      { what: 'read back', bytes: what(frames(wire, Msg, { framing: lx }).first()) }])\n  },\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [21, 36, 43], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['names', 'conversations', 'bytes'], active: 'names' }, { tabs: ['frames', 'decoded'], active: 'frames' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['align', 'checksum', 'kinds'], active: 'align' }, { tabs: ['describe', 'described'], active: 'describe' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['talk'], active: 'talk' }, { tabs: ['same', 'rename', 'grammar'], active: 'same' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     36,
+     34,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       21,
+       36,
+       43
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "names",
+         "conversations",
+         "bytes"
+        ],
+        "active": "names"
+       },
+       {
+        "tabs": [
+         "frames",
+         "decoded"
+        ],
+        "active": "frames"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "align",
+         "checksum",
+         "kinds"
+        ],
+        "active": "align"
+       },
+       {
+        "tabs": [
+         "describe",
+         "described"
+        ],
+        "active": "describe"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "talk"
+        ],
+        "active": "talk"
+       },
+       {
+        "tabs": [
+         "same",
+         "rename",
+         "grammar"
+        ],
+        "active": "same"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "lx48": {
+    "defs": [],
+    "types": {},
+    "notes": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "name",
+      "kind": "text",
+      "value": "Graduation",
+      "doc": "The new name."
+     },
+     {
+      "name": "preset",
+      "kind": "slider",
+      "min": 1,
+      "max": 16,
+      "value": 7,
+      "doc": "The preset to rename."
+     },
+     {
+      "name": "meters",
+      "kind": "toggle",
+      "value": false,
+      "doc": "Show the meter values the DSP streams back (110 frames)."
+     },
+     {
+      "name": "kind",
+      "kind": "choice",
+      "choices": [
+       "8e",
+       "8f",
+       "88",
+       "89",
+       "8a",
+       "8b"
+      ],
+      "value": "8f",
+      "doc": "Which messages (by first byte) to line up."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "11fd871bafaf7dae",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "table",
+    "title": "Conversations",
+    "opts": {
+     "title": "Conversations",
+     "doc": {
+      "summary": "A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP."
+     }
+    },
+    "value": [
+     {
+      "proto": "tcp",
+      "client": "127.0.0.1:52710",
+      "server": "127.0.0.1:2101",
+      "packets": 128,
+      "start": "2026-12-05T19:51:37.722Z",
+      "seconds": 3.18,
+      "clientBytes": 449,
+      "serverBytes": 2434
+     },
+     {
+      "proto": "udp",
+      "client": "127.0.0.1:47804",
+      "server": "127.0.0.1:2102",
+      "packets": 7,
+      "start": "2026-12-05T19:51:37.831Z",
+      "seconds": 3.016,
+      "clientBytes": 140,
+      "serverBytes": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2d7092c35e432c77",
+    "builder": false
+   },
+   "names": {
+    "id": "names",
+    "kind": "table",
+    "title": "Text the app sent",
+    "opts": {
+     "title": "Text the app sent",
+     "doc": {
+      "summary": "The two new names, each about a dozen bytes after an 0x8e."
+     }
+    },
+    "value": [
+     {
+      "at": 293,
+      "size": 7,
+      "text": "Wedding"
+     },
+     {
+      "at": 314,
+      "size": 9,
+      "text": "Sunday AM"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9ab88d1a01e51926",
+    "builder": true,
+    "reads": []
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "App → DSP, raw",
+    "opts": {
+     "title": "App → DSP, raw",
+     "size": 512
+    },
+    "value": {
+     "hex": {
+      "hex": "0289011b831b83001b8201000000000064ef030289011b831b83001b821b82000000000064ec030289011b831b83001b821b83000000000064ed030289011b831b83001b8204000000000064ea03028f011b830500000100018803028f011b8305000001001b828b03028f011b8305000001001b838a03028f011b830500000100048d03028f011b830500000100058c03028f011b8305000001001b868f03028f011b830500000100078e03028f011b8305000001000881030288011b831b8300011b820000fffffda8df030288011b831b8300011b820000fffffe3e4a030288011b831b8300011b820000fffffed4a0030288011b831b8300011b820000ffffff6a1f030288011b831b8300011b820000ffffffb5c003028e011b8305000001001b830757656464696e67de03028e011b830500000100050953756e64617920414d9c03028f011b8305000001001b838a03028f011b830500000100058c03028b011b830500001b8200000000001b838d03028a011b831b83001b82010000000000008803028a011b831b83001b821b820000000000008b03028a011b831b83001b821b830000000000008a03028a011b831b83001b82040000000000008d03",
+      "address": "0x0",
+      "size": 449,
+      "stream": "127.0.0.1:52710 → 127.0.0.1:2101"
+     },
+     "fields": [
+      {
+       "name": "",
+       "at": "0x0",
+       "size": 449,
+       "value": "02 89 01 1b 83 1b 83 00 1b 82 01 00 00 00 00 00 64 ef 03 02 89 01 1b 83 1b 83 0…",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3a34aff6d49c6ba4",
+    "builder": true,
+    "reads": []
+   },
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "App → DSP, cut at 0x02 … 0x03",
+    "opts": {
+     "title": "App → DSP, cut at 0x02 … 0x03",
+     "doc": {
+      "summary": "Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "at": 0,
+      "size": 19,
+      "first": "89",
+      "body": "89 01 03 03 00 02 01 00 00 00 00 00 64 ef"
+     },
+     {
+      "n": 2,
+      "at": 19,
+      "size": 20,
+      "first": "89",
+      "body": "89 01 03 03 00 02 02 00 00 00 00 00 64 ec"
+     },
+     {
+      "n": 3,
+      "at": 39,
+      "size": 20,
+      "first": "89",
+      "body": "89 01 03 03 00 02 03 00 00 00 00 00 64 ed"
+     },
+     {
+      "n": 4,
+      "at": 59,
+      "size": 19,
+      "first": "89",
+      "body": "89 01 03 03 00 02 04 00 00 00 00 00 64 ea"
+     },
+     {
+      "n": 5,
+      "at": 78,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 01 88"
+     },
+     {
+      "n": 6,
+      "at": 91,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 02 8b"
+     },
+     {
+      "n": 7,
+      "at": 105,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 03 8a"
+     },
+     {
+      "n": 8,
+      "at": 119,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 04 8d"
+     },
+     {
+      "n": 9,
+      "at": 132,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 05 8c"
+     },
+     {
+      "n": 10,
+      "at": 145,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 06 8f"
+     },
+     {
+      "n": 11,
+      "at": 159,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 07 8e"
+     },
+     {
+      "n": 12,
+      "at": 172,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 08 81"
+     },
+     {
+      "n": 13,
+      "at": 185,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fd a8 df"
+     },
+     {
+      "n": 14,
+      "at": 204,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fe 3e 4a"
+     },
+     {
+      "n": 15,
+      "at": 223,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff fe d4 a0"
+     },
+     {
+      "n": 16,
+      "at": 242,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff ff 6a 1f"
+     },
+     {
+      "n": 17,
+      "at": 261,
+      "size": 19,
+      "first": "88",
+      "body": "88 01 03 03 00 01 02 00 00 ff ff ff b5 c0"
+     },
+     {
+      "n": 18,
+      "at": 280,
+      "size": 22,
+      "first": "8e",
+      "body": "8e 01 03 05 00 00 01 00 03 07 57 65 64 64 69 6e 67 de"
+     },
+     {
+      "n": 19,
+      "at": 302,
+      "size": 23,
+      "first": "8e",
+      "body": "8e 01 03 05 00 00 01 00 05 09 53 75 6e 64 61 79 20 41 4d 9c"
+     },
+     {
+      "n": 20,
+      "at": 325,
+      "size": 14,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 03 8a"
+     },
+     {
+      "n": 21,
+      "at": 339,
+      "size": 13,
+      "first": "8f",
+      "body": "8f 01 03 05 00 00 01 00 05 8c"
+     },
+     {
+      "n": 22,
+      "at": 352,
+      "size": 19,
+      "first": "8b",
+      "body": "8b 01 03 05 00 00 02 00 00 00 00 00 03 8d"
+     },
+     {
+      "n": 23,
+      "at": 371,
+      "size": 19,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 01 00 00 00 00 00 00 88"
+     },
+     {
+      "n": 24,
+      "at": 390,
+      "size": 20,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 02 00 00 00 00 00 00 8b"
+     },
+     {
+      "n": 25,
+      "at": 410,
+      "size": 20,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 03 00 00 00 00 00 00 8a"
+     },
+     {
+      "n": 26,
+      "at": 430,
+      "size": 19,
+      "first": "8a",
+      "body": "8a 01 03 03 00 02 04 00 00 00 00 00 00 8d"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "80a5beda7316186d",
+    "builder": true,
+    "reads": []
+   },
+   "kinds": {
+    "id": "kinds",
+    "kind": "pivot",
+    "title": "Frames by first byte and size",
+    "opts": {
+     "title": "Frames by first byte and size",
+     "rows": [
+      "side",
+      "first"
+     ],
+     "cols": [
+      "size"
+     ],
+     "value": "n",
+     "agg": "count"
+    },
+    "value": [
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "89",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 17,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 15,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 15,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 19,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 18,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8f",
+      "size": 10,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "8e",
+      "size": 20,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8b",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "dsp",
+      "first": "88",
+      "size": 14,
+      "n": 1
+     },
+     {
+      "side": "app",
+      "first": "8a",
+      "size": 14,
+      "n": 1
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [],
+    "tags": [],
+    "hash": "f15d929b2be142be",
+    "builder": true,
+    "reads": []
+   },
+   "align": {
+    "id": "align",
+    "kind": "table",
+    "title": "Messages starting 8f, lined up",
+    "opts": {
+     "title": "Messages starting 8f, lined up",
+     "doc": {
+      "summary": "What each offset holds across them: constant, a few values, a count, a length, text, a checksum."
+     }
+    },
+    "value": [
+     {
+      "at": 0,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x8f",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 1,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x1",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 2,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x3",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 3,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x5",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 4,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 5,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 6,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x1",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 7,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 10"
+     },
+     {
+      "at": 8,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x1, 0x2, 0x3, 0x4, 0x5, 0x6",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 9,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x88, 0x8b, 0x8a, 0x8d, 0x8c, 0x8f",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": -1,
+      "size": 1,
+      "guess": "checksum",
+      "values": "0x88, 0x8b, 0x8a, 0x8d, 0x8c, 0x8f",
+      "as": "u8.check(xor8())",
+      "why": "xor8 of every byte before it, in all 10"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "004c633053398c01",
+    "builder": true,
+    "reads": [
+     "params.kind"
+    ]
+   },
+   "checksum": {
+    "id": "checksum",
+    "kind": "table",
+    "title": "Which checksum? (every body the app sent)",
+    "opts": {
+     "title": "Which checksum? (every body the app sent)",
+     "doc": {
+      "summary": "Each algorithm and range that gives the last byte in every body, whatever its length."
+     }
+    },
+    "value": [
+     {
+      "algo": "xor8",
+      "from": 0,
+      "to": "the checksum",
+      "at": -1,
+      "size": 1,
+      "endian": null,
+      "samples": 26
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "76adb6e30a97217d",
+    "builder": true,
+    "reads": []
+   },
+   "decoded": {
+    "id": "decoded",
+    "kind": "table",
+    "title": "Every message, both ways, in time",
+    "opts": {
+     "title": "Every message, both ways, in time",
+     "doc": {
+      "summary": "The DSP answers each frame it accepts with 0x06."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/201.0 100",
+      "issue": ""
+     },
+     {
+      "n": 2,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 3,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15243",
+      "issue": ""
+     },
+     {
+      "n": 4,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/202.0 100",
+      "issue": ""
+     },
+     {
+      "n": 5,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 6,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/203.0 100",
+      "issue": ""
+     },
+     {
+      "n": 7,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "subscribe 3/204.0 100",
+      "issue": ""
+     },
+     {
+      "n": 8,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15209",
+      "issue": ""
+     },
+     {
+      "n": 9,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13060",
+      "issue": ""
+     },
+     {
+      "n": 10,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10599",
+      "issue": ""
+     },
+     {
+      "n": 11,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8277",
+      "issue": ""
+     },
+     {
+      "n": 12,
+      "ms": 108.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 1?",
+      "issue": ""
+     },
+     {
+      "n": 13,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 14,
+      "ms": 108.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 1 = \"Startup\"",
+      "issue": ""
+     },
+     {
+      "n": 15,
+      "ms": 108.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 2?",
+      "issue": ""
+     },
+     {
+      "n": 16,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 17,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 2 = \"Speech\"",
+      "issue": ""
+     },
+     {
+      "n": 18,
+      "ms": 108.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3?",
+      "issue": ""
+     },
+     {
+      "n": 19,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 20,
+      "ms": 108.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Main\"",
+      "issue": ""
+     },
+     {
+      "n": 21,
+      "ms": 308.3,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 4?",
+      "issue": ""
+     },
+     {
+      "n": 22,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 23,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 4 = \"Band\"",
+      "issue": ""
+     },
+     {
+      "n": 24,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15558",
+      "issue": ""
+     },
+     {
+      "n": 25,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12774",
+      "issue": ""
+     },
+     {
+      "n": 26,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10218",
+      "issue": ""
+     },
+     {
+      "n": 27,
+      "ms": 365,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7841",
+      "issue": ""
+     },
+     {
+      "n": 28,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5?",
+      "issue": ""
+     },
+     {
+      "n": 29,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 30,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Preset 5\"",
+      "issue": ""
+     },
+     {
+      "n": 31,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 6?",
+      "issue": ""
+     },
+     {
+      "n": 32,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 33,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 6 = \"Preset 6\"",
+      "issue": ""
+     },
+     {
+      "n": 34,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 7?",
+      "issue": ""
+     },
+     {
+      "n": 35,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 36,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 7 = \"Preset 7\"",
+      "issue": ""
+     },
+     {
+      "n": 37,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15420",
+      "issue": ""
+     },
+     {
+      "n": 38,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13210",
+      "issue": ""
+     },
+     {
+      "n": 39,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10573",
+      "issue": ""
+     },
+     {
+      "n": 40,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8178",
+      "issue": ""
+     },
+     {
+      "n": 41,
+      "ms": 365.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 8?",
+      "issue": ""
+     },
+     {
+      "n": 42,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 43,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 8 = \"Preset 8\"",
+      "issue": ""
+     },
+     {
+      "n": 44,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15302",
+      "issue": ""
+     },
+     {
+      "n": 45,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13004",
+      "issue": ""
+     },
+     {
+      "n": 46,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10572",
+      "issue": ""
+     },
+     {
+      "n": 47,
+      "ms": 365.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7721",
+      "issue": ""
+     },
+     {
+      "n": 48,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -14972",
+      "issue": ""
+     },
+     {
+      "n": 49,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12440",
+      "issue": ""
+     },
+     {
+      "n": 50,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10654",
+      "issue": ""
+     },
+     {
+      "n": 51,
+      "ms": 565.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8437",
+      "issue": ""
+     },
+     {
+      "n": 52,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15593",
+      "issue": ""
+     },
+     {
+      "n": 53,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12955",
+      "issue": ""
+     },
+     {
+      "n": 54,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10617",
+      "issue": ""
+     },
+     {
+      "n": 55,
+      "ms": 621.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8059",
+      "issue": ""
+     },
+     {
+      "n": 56,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15316",
+      "issue": ""
+     },
+     {
+      "n": 57,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12826",
+      "issue": ""
+     },
+     {
+      "n": 58,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10184",
+      "issue": ""
+     },
+     {
+      "n": 59,
+      "ms": 821.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8014",
+      "issue": ""
+     },
+     {
+      "n": 60,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15306",
+      "issue": ""
+     },
+     {
+      "n": 61,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12807",
+      "issue": ""
+     },
+     {
+      "n": 62,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10566",
+      "issue": ""
+     },
+     {
+      "n": 63,
+      "ms": 876.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8016",
+      "issue": ""
+     },
+     {
+      "n": 64,
+      "ms": 876.2,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -600",
+      "issue": ""
+     },
+     {
+      "n": 65,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 66,
+      "ms": 876.2,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -450",
+      "issue": ""
+     },
+     {
+      "n": 67,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15407",
+      "issue": ""
+     },
+     {
+      "n": 68,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13692",
+      "issue": ""
+     },
+     {
+      "n": 69,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10320",
+      "issue": ""
+     },
+     {
+      "n": 70,
+      "ms": 876.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8361",
+      "issue": ""
+     },
+     {
+      "n": 71,
+      "ms": 1076.4,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -300",
+      "issue": ""
+     },
+     {
+      "n": 72,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 73,
+      "ms": 1132.1,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -150",
+      "issue": ""
+     },
+     {
+      "n": 74,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15216",
+      "issue": ""
+     },
+     {
+      "n": 75,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12975",
+      "issue": ""
+     },
+     {
+      "n": 76,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10534",
+      "issue": ""
+     },
+     {
+      "n": 77,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7992",
+      "issue": ""
+     },
+     {
+      "n": 78,
+      "ms": 1132.1,
+      "side": "app",
+      "ok": true,
+      "what": "set 3/102.0 -75",
+      "issue": ""
+     },
+     {
+      "n": 79,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 80,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15258",
+      "issue": ""
+     },
+     {
+      "n": 81,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12891",
+      "issue": ""
+     },
+     {
+      "n": 82,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10590",
+      "issue": ""
+     },
+     {
+      "n": 83,
+      "ms": 1132.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7998",
+      "issue": ""
+     },
+     {
+      "n": 84,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15325",
+      "issue": ""
+     },
+     {
+      "n": 85,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13207",
+      "issue": ""
+     },
+     {
+      "n": 86,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10478",
+      "issue": ""
+     },
+     {
+      "n": 87,
+      "ms": 1332.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8460",
+      "issue": ""
+     },
+     {
+      "n": 88,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15108",
+      "issue": ""
+     },
+     {
+      "n": 89,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12984",
+      "issue": ""
+     },
+     {
+      "n": 90,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10649",
+      "issue": ""
+     },
+     {
+      "n": 91,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7882",
+      "issue": ""
+     },
+     {
+      "n": 92,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15203",
+      "issue": ""
+     },
+     {
+      "n": 93,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12816",
+      "issue": ""
+     },
+     {
+      "n": 94,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10900",
+      "issue": ""
+     },
+     {
+      "n": 95,
+      "ms": 1387.8,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8258",
+      "issue": ""
+     },
+     {
+      "n": 96,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15779",
+      "issue": ""
+     },
+     {
+      "n": 97,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12876",
+      "issue": ""
+     },
+     {
+      "n": 98,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10324",
+      "issue": ""
+     },
+     {
+      "n": 99,
+      "ms": 1587.9,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7977",
+      "issue": ""
+     },
+     {
+      "n": 100,
+      "ms": 1644.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 101,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 102,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 103,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15166",
+      "issue": ""
+     },
+     {
+      "n": 104,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12982",
+      "issue": ""
+     },
+     {
+      "n": 105,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10152",
+      "issue": ""
+     },
+     {
+      "n": 106,
+      "ms": 1644.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8430",
+      "issue": ""
+     },
+     {
+      "n": 107,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15307",
+      "issue": ""
+     },
+     {
+      "n": 108,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12592",
+      "issue": ""
+     },
+     {
+      "n": 109,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10592",
+      "issue": ""
+     },
+     {
+      "n": 110,
+      "ms": 1844.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8090",
+      "issue": ""
+     },
+     {
+      "n": 111,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15245",
+      "issue": ""
+     },
+     {
+      "n": 112,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13121",
+      "issue": ""
+     },
+     {
+      "n": 113,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10147",
+      "issue": ""
+     },
+     {
+      "n": 114,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8040",
+      "issue": ""
+     },
+     {
+      "n": 115,
+      "ms": 1901.1,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 116,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 117,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 118,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15365",
+      "issue": ""
+     },
+     {
+      "n": 119,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12711",
+      "issue": ""
+     },
+     {
+      "n": 120,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10564",
+      "issue": ""
+     },
+     {
+      "n": 121,
+      "ms": 1901.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7972",
+      "issue": ""
+     },
+     {
+      "n": 122,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15646",
+      "issue": ""
+     },
+     {
+      "n": 123,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13325",
+      "issue": ""
+     },
+     {
+      "n": 124,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10566",
+      "issue": ""
+     },
+     {
+      "n": 125,
+      "ms": 2101.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8246",
+      "issue": ""
+     },
+     {
+      "n": 126,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15226",
+      "issue": ""
+     },
+     {
+      "n": 127,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13163",
+      "issue": ""
+     },
+     {
+      "n": 128,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10653",
+      "issue": ""
+     },
+     {
+      "n": 129,
+      "ms": 2157.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7817",
+      "issue": ""
+     },
+     {
+      "n": 130,
+      "ms": 2357.4,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 3?",
+      "issue": ""
+     },
+     {
+      "n": 131,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 132,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 3 = \"Wedding\"",
+      "issue": ""
+     },
+     {
+      "n": 133,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15014",
+      "issue": ""
+     },
+     {
+      "n": 134,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13038",
+      "issue": ""
+     },
+     {
+      "n": 135,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10277",
+      "issue": ""
+     },
+     {
+      "n": 136,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8269",
+      "issue": ""
+     },
+     {
+      "n": 137,
+      "ms": 2412.2,
+      "side": "app",
+      "ok": true,
+      "what": "name of preset 5?",
+      "issue": ""
+     },
+     {
+      "n": 138,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 139,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "name of preset 5 = \"Sunday AM\"",
+      "issue": ""
+     },
+     {
+      "n": 140,
+      "ms": 2412.2,
+      "side": "app",
+      "ok": true,
+      "what": "recall 5/2.0 3",
+      "issue": ""
+     },
+     {
+      "n": 141,
+      "ms": 2412.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     },
+     {
+      "n": 142,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15716",
+      "issue": ""
+     },
+     {
+      "n": 143,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13423",
+      "issue": ""
+     },
+     {
+      "n": 144,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10847",
+      "issue": ""
+     },
+     {
+      "n": 145,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8366",
+      "issue": ""
+     },
+     {
+      "n": 146,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15419",
+      "issue": ""
+     },
+     {
+      "n": 147,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -12959",
+      "issue": ""
+     },
+     {
+      "n": 148,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10592",
+      "issue": ""
+     },
+     {
+      "n": 149,
+      "ms": 2412.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7886",
+      "issue": ""
+     },
+     {
+      "n": 150,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15332",
+      "issue": ""
+     },
+     {
+      "n": 151,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13042",
+      "issue": ""
+     },
+     {
+      "n": 152,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10098",
+      "issue": ""
+     },
+     {
+      "n": 153,
+      "ms": 2612.4,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8560",
+      "issue": ""
+     },
+     {
+      "n": 154,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -15013",
+      "issue": ""
+     },
+     {
+      "n": 155,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13310",
+      "issue": ""
+     },
+     {
+      "n": 156,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10617",
+      "issue": ""
+     },
+     {
+      "n": 157,
+      "ms": 2668.1,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8029",
+      "issue": ""
+     },
+     {
+      "n": 158,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/201.0 -14820",
+      "issue": ""
+     },
+     {
+      "n": 159,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/202.0 -13135",
+      "issue": ""
+     },
+     {
+      "n": 160,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/203.0 -10572",
+      "issue": ""
+     },
+     {
+      "n": 161,
+      "ms": 2868.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -8112",
+      "issue": ""
+     },
+     {
+      "n": 162,
+      "ms": 2924.2,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/201.0 ",
+      "issue": ""
+     },
+     {
+      "n": 163,
+      "ms": 2924.2,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK ACK ACK",
+      "issue": ""
+     },
+     {
+      "n": 164,
+      "ms": 2924.2,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/202.0 ",
+      "issue": ""
+     },
+     {
+      "n": 165,
+      "ms": 2924.3,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/203.0 ",
+      "issue": ""
+     },
+     {
+      "n": 166,
+      "ms": 2924.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "set 3/204.0 -7852",
+      "issue": ""
+     },
+     {
+      "n": 167,
+      "ms": 2924.3,
+      "side": "app",
+      "ok": true,
+      "what": "unsubscribe 3/204.0 ",
+      "issue": ""
+     },
+     {
+      "n": 168,
+      "ms": 2924.3,
+      "side": "dsp",
+      "ok": true,
+      "what": "ACK",
+      "issue": ""
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "321ce4ed6d9f6606",
+    "builder": true,
+    "reads": []
+   },
+   "talk": {
+    "id": "talk",
+    "kind": "sequence",
+    "title": "Who said what, in time",
+    "opts": {
+     "title": "Who said what, in time",
+     "from": "from",
+     "to": "to",
+     "at": "ms",
+     "label": "what",
+     "doc": {
+      "summary": "Turn on meters for the DSP's level stream."
+     }
+    },
+    "value": [
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/201.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/202.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/203.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "subscribe 3/204.0 100"
+     },
+     {
+      "ms": 108.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 1?"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 1 = \"Startup\""
+     },
+     {
+      "ms": 108.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 2?"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 2 = \"Speech\""
+     },
+     {
+      "ms": 108.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3?"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 108.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Main\""
+     },
+     {
+      "ms": 308.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 4?"
+     },
+     {
+      "ms": 365,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 4 = \"Band\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Preset 5\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 6?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 6 = \"Preset 6\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 7?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 7 = \"Preset 7\""
+     },
+     {
+      "ms": 365.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 8?"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 365.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 8 = \"Preset 8\""
+     },
+     {
+      "ms": 876.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -600"
+     },
+     {
+      "ms": 876.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK"
+     },
+     {
+      "ms": 876.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -450"
+     },
+     {
+      "ms": 1076.4,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -300"
+     },
+     {
+      "ms": 1132.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK"
+     },
+     {
+      "ms": 1132.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -150"
+     },
+     {
+      "ms": 1132.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "set 3/102.0 -75"
+     },
+     {
+      "ms": 1132.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1644.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 1644.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1644.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 1901.1,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 1901.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 1901.1,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 2357.4,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 3?"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 3 = \"Wedding\""
+     },
+     {
+      "ms": 2412.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "name of preset 5?"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "name of preset 5 = \"Sunday AM\""
+     },
+     {
+      "ms": 2412.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "recall 5/2.0 3"
+     },
+     {
+      "ms": 2412.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     },
+     {
+      "ms": 2924.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/201.0 "
+     },
+     {
+      "ms": 2924.2,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK ACK ACK"
+     },
+     {
+      "ms": 2924.2,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/202.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/203.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "app",
+      "to": "dsp",
+      "what": "unsubscribe 3/204.0 "
+     },
+     {
+      "ms": 2924.3,
+      "from": "dsp",
+      "to": "app",
+      "what": "ACK"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "4074b9445e676ef7",
+    "builder": true,
+    "reads": [
+     "params.meters"
+    ]
+   },
+   "describe": {
+    "id": "describe",
+    "kind": "hex",
+    "title": "Describe the rename (select bytes, then define them)",
+    "opts": {
+     "title": "Describe the rename (select bytes, then define them)",
+     "session": "lx48",
+     "follow": "grammar"
+    },
+    "value": {
+     "hex": {
+      "hex": "8e01030500000100030757656464696e67de",
+      "address": "0x0",
+      "size": 18,
+      "stream": "the first rename, unescaped"
+     },
+     "fields": [
+      {
+       "name": "lx48.rest",
+       "at": "0x0",
+       "size": 18,
+       "value": "8e 01 03 05 00 00 01 00 03 07 57 65 64 64 69 6e 67 de",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true,
+     "session": "lx48"
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9b471919acd5411d",
+    "builder": true,
+    "reads": [
+     "lx48.defs.length",
+     "lx48.types"
+    ]
+   },
+   "described": {
+    "id": "described",
+    "kind": "code",
+    "title": "Described so far",
+    "opts": {
+     "title": "Described so far"
+    },
+    "value": "const Lx48 = struct('lx48', {  })",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "de8ec6afb8cf4d21",
+    "builder": true,
+    "reads": [
+     "lx48.defs.length",
+     "lx48.types"
+    ]
+   },
+   "grammar": {
+    "id": "grammar",
+    "kind": "docs",
+    "title": "Lx48Msg: documentation",
+    "opts": {
+     "title": "Lx48Msg: documentation"
+    },
+    "value": {
+     "root": "Lx48Msg",
+     "types": [
+      {
+       "name": "Lx48Msg",
+       "kind": "struct",
+       "summary": "A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.",
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": "be",
+       "fields": [
+        {
+         "name": "msg",
+         "anchor": "Lx48Msg.msg",
+         "type": "enum(u8)",
+         "offset": 0,
+         "size": 1,
+         "summary": "What to do; the DSP answers a set with nothing, a getString or setString with a setString.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "set",
+           "value": 136
+          },
+          {
+           "name": "subscribe",
+           "value": 137
+          },
+          {
+           "name": "unsubscribe",
+           "value": 138
+          },
+          {
+           "name": "recall",
+           "value": 139
+          },
+          {
+           "name": "setString",
+           "value": 142
+          },
+          {
+           "name": "getString",
+           "value": 143
+          }
+         ],
+         "readBy": [
+          "Lx48Msg.data"
+         ]
+        },
+        {
+         "name": "node",
+         "anchor": "Lx48Msg.node",
+         "type": "u16",
+         "offset": 1,
+         "size": 2,
+         "summary": "The device: 0x0103 in every frame, and in its UDP announcements on port 2102.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "address",
+         "anchor": "Lx48Msg.address",
+         "type": "bits(u32)",
+         "offset": 3,
+         "size": 4,
+         "summary": "Which block (vd 3: audio, vd 5: presets) and which object in it.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "param",
+         "anchor": "Lx48Msg.param",
+         "type": "u16",
+         "offset": 7,
+         "size": 2,
+         "summary": "Which parameter of the object; for preset names, the preset number.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "data",
+         "anchor": "Lx48Msg.data",
+         "type": "choice",
+         "offset": 9,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "msg"
+         ],
+         "cases": [
+          {
+           "key": "set",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "subscribe",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "unsubscribe",
+           "type": "i32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "recall",
+           "type": "u32",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "setString",
+           "type": "Text",
+           "ref": "Text",
+           "summary": null
+          },
+          {
+           "key": "getString",
+           "type": "bytes(0)",
+           "ref": null,
+           "summary": null
+          }
+         ],
+         "ref": "Text"
+        },
+        {
+         "name": "sum",
+         "anchor": "Lx48Msg.sum",
+         "type": "u8",
+         "offset": null,
+         "size": 1,
+         "summary": "xor of every byte before it (explore.checksum found it in every body).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "check": "xor8 over what comes before"
+        }
+       ]
+      },
+      {
+       "name": "Text",
+       "kind": "struct",
+       "summary": null,
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": null,
+       "fields": [
+        {
+         "name": "len",
+         "anchor": "Text.len",
+         "type": "u8",
+         "offset": 0,
+         "size": 1,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "text"
+         ],
+         "derived": "r => r.text.length",
+         "readBy": [
+          "Text.text"
+         ]
+        },
+        {
+         "name": "text",
+         "anchor": "Text.text",
+         "type": "str(…)",
+         "offset": 1,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "len"
+         ],
+         "readBy": [
+          "Text.len"
+         ]
+        }
+       ],
+       "usedBy": [
+        "Lx48Msg.data",
+        "Lx48Msg.data"
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Lx48Msg.data",
+       "to": "Lx48Msg.msg",
+       "kind": "reads"
+      },
+      {
+       "from": "Lx48Msg.data",
+       "to": "Text",
+       "kind": "type"
+      },
+      {
+       "from": "Lx48Msg.data",
+       "to": "Text",
+       "kind": "case"
+      },
+      {
+       "from": "Text.len",
+       "to": "Text.text",
+       "kind": "reads"
+      },
+      {
+       "from": "Text.text",
+       "to": "Text.len",
+       "kind": "reads"
+      }
+     ],
+     "index": [
+      {
+       "term": "Lx48Msg",
+       "anchor": "Lx48Msg",
+       "kind": "type"
+      },
+      {
+       "term": "msg",
+       "anchor": "Lx48Msg.msg",
+       "kind": "field"
+      },
+      {
+       "term": "node",
+       "anchor": "Lx48Msg.node",
+       "kind": "field"
+      },
+      {
+       "term": "address",
+       "anchor": "Lx48Msg.address",
+       "kind": "field"
+      },
+      {
+       "term": "param",
+       "anchor": "Lx48Msg.param",
+       "kind": "field"
+      },
+      {
+       "term": "data",
+       "anchor": "Lx48Msg.data",
+       "kind": "field"
+      },
+      {
+       "term": "Text",
+       "anchor": "Text",
+       "kind": "type"
+      },
+      {
+       "term": "len",
+       "anchor": "Text.len",
+       "kind": "field"
+      },
+      {
+       "term": "text",
+       "anchor": "Text.text",
+       "kind": "field"
+      },
+      {
+       "term": "sum",
+       "anchor": "Lx48Msg.sum",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1e682816f7c73adb",
+    "builder": false
+   },
+   "same": {
+    "id": "same",
+    "kind": "badge",
+    "title": "Our \"Wedding\" = the app's?",
+    "opts": {
+     "title": "Our \"Wedding\" = the app's?"
+    },
+    "value": {
+     "title": null,
+     "answer": "yes",
+     "basis": "tested",
+     "why": "all 22 bytes",
+     "tested": "by the check in tile 'same'",
+     "ms": 0
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e369b9ec65c53552",
+    "builder": true,
+    "reads": []
+   },
+   "rename": {
+    "id": "rename",
+    "kind": "table",
+    "title": "Rename preset 7 to \"Graduation\"",
+    "opts": {
+     "title": "Rename preset 7 to \"Graduation\"",
+     "doc": {
+      "summary": "Built from the grammar: len and sum are worked out; then escaped and framed."
+     }
+    },
+    "value": [
+     {
+      "what": "on the wire",
+      "bytes": "02 8e 01 1b 83 05 00 00 01 00 07 0a 47 72 61 64 75 61 74 69 6f 6e bd 03"
+     },
+     {
+      "what": "read back",
+      "bytes": "name of preset 7 = \"Graduation\""
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1a73b95969433a4e",
+    "builder": true,
+    "reads": [
+     "params.name",
+     "params.preset"
+    ]
+   }
+  },
+  "params": [
+   {
+    "name": "name",
+    "kind": "text",
+    "value": "Graduation",
+    "doc": "The new name."
+   },
+   {
+    "name": "preset",
+    "kind": "slider",
+    "min": 1,
+    "max": 16,
+    "value": 7,
+    "doc": "The preset to rename."
+   },
+   {
+    "name": "meters",
+    "kind": "toggle",
+    "value": false,
+    "doc": "Show the meter values the DSP streams back (110 frames)."
+   },
+   {
+    "name": "kind",
+    "kind": "choice",
+    "choices": [
+     "8e",
+     "8f",
+     "88",
+     "89",
+     "8a",
+     "8b"
+    ],
+    "value": "8f",
+    "doc": "Which messages (by first byte) to line up."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 106,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {
+   "lx48": {
+    "initial": {
+     "defs": [],
+     "types": {},
+     "notes": []
+    },
+    "reducers": {
+     "define": "(s, a) => ({ ...s, defs: [...(s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)), { at: a.at, as: a.as, name: a.name, target: a.target || 'root' }].sort((x, y) => x.target < y.target ? -1 : x.target > y.target ? 1 : x.at - y.at) })",
+     "remove": "(s, a) => ({ ...s, defs: (s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)) })",
+     "rename": "(s, a) => ({ ...s, defs: (s.defs || []).map(d => d.target === (a.target || 'root') && d.at === a.at ? { ...d, name: a.name } : d) })",
+     "type": "(s, a) => ({ ...s, types: { ...(s.types || {}), [a.name]: { size: a.size } } })",
+     "note": "(s, a) => ({ ...s, notes: [...(s.notes || []), { at: a.at, text: a.text }] })",
+     "clear": "(s) => ({ defs: [], types: {}, notes: [] })"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "conversations",
+   "names",
+   "bytes",
+   "frames",
+   "kinds",
+   "align",
+   "checksum",
+   "decoded",
+   "talk",
+   "describe",
+   "described",
+   "grammar",
+   "same",
+   "rename"
+  ],
+  "body": "// Renaming a preset on an old DSP\n// A capture of a vendor's control app talking to an LX-48 (a made-up 2000s installed-sound DSP, on TCP port 2101) while\n// the operator renamed preset 3 to \"Wedding\" and preset 5 to \"Sunday AM\". Nothing in ninq knows the protocol. From the\n// capture: find the names in the bytes, see the frames around them (0x02 … 0x03, with 0x1b escapes), cut the stream\n// into frames, line up messages of one kind, find the checksum, write the grammar and check it against every frame both\n// ways, then build the bytes that rename another preset (the captured rename must come out byte for byte).\nimport { ui } from 'ninq/ui'\nimport { src, struct, array, u8, u16, i32, u32, bits, enumOf, choice, str, bytes, xor8, decode, toHex, session } from 'ninq/fmt'\nimport { capture } from 'ninq/fmt/net'\nimport { explore, frames, framing } from 'ninq/fmt/tools'\n\nconst cap = capture(src.file(ui.fixture('formats/dsp-session.pcap')))\nconst tcp = () => cap.conversations(c => c.server.endsWith(':2101')).first()\nconst app = () => tcp().sent('client')                   // what the control app sent, joined\nconst dsp = () => tcp().sent('server')                   // what the DSP sent back\n\n// a frame is 0x02, a body, 0x03; in the body, 0x1b then the byte + 0x80 stands for a byte that would look like framing\nconst lx = framing.stx({ start: 0x02, end: 0x03, escape: 0x1b, xor: 0x80, special: [0x02, 0x03, 0x06, 0x15, 0x1b] })\nconst bodies = x => frames(x, { framing: lx }).where(f => f.part === 'frame')\nconst Acks = array(enumOf(u8, { ack: 0x06, nak: 0x15 })).untilEnd().doc('What the DSP sends between frames: one 0x06 for each frame it accepted.')\n\n// the first rename, described field by field: each define is an action (select bytes in the hex view, or ask the agent)\nconst wedding = bodies(app()).where(f => f.value[0] === 0x8e).first().value\nconst s = session('lx48', src.bytes(wedding, { name: 'the first rename, unescaped' }), { doc: 'The rename message, described so far.' })\n\n// the grammar, as it stood after the steps the tiles show\nconst Msg = struct('Lx48Msg', {\n  msg: enumOf(u8, { set: 0x88, subscribe: 0x89, unsubscribe: 0x8a, recall: 0x8b, setString: 0x8e, getString: 0x8f }).doc('What to do; the DSP answers a set with nothing, a getString or setString with a setString.'),\n  node: u16.hex().doc('The device: 0x0103 in every frame, and in its UDP announcements on port 2102.'),\n  address: bits(u32, { vd: 8, object: 24 }).doc('Which block (vd 3: audio, vd 5: presets) and which object in it.'),\n  param: u16.doc('Which parameter of the object; for preset names, the preset number.'),\n  data: choice(r => r.msg, {\n    set: i32.named('value'), subscribe: i32.units('ms').named('period'), unsubscribe: i32, recall: u32.named('preset'),\n    setString: struct('Text', { len: u8.derive(r => r.text.length), text: str(r => r.len, 'latin1') }),\n    getString: bytes(0),\n  }),\n  sum: u8.hex().check(xor8()).doc('xor of every byte before it (explore.checksum found it in every body).'),\n}).endian('be').doc({ summary: 'A message to or from the LX-48: what is between 0x02 and 0x03, unescaped.' })\n\nconst what = f => f.part === 'between' ? (Array.isArray(f.value) ? f.value.map(x => x.toUpperCase()).join(' ') : `(${f.bytes})`)\n  : f.msg === 'setString' ? `name of preset ${f.param} = \"${f.data.text}\"`\n  : f.msg === 'getString' ? `name of preset ${f.param}?` : `${f.msg} ${where(f)} ${Object.values(f.data || {}).join(' ')}`\nconst where = f => `${f.address.vd}/${f.address.object.toString(16)}.${f.param}`        // block/object.param\nconst metering = f => f.msg === 'set' && f.address && f.address.vd === 3 && (f.address.object >> 8) === 2\nconst kinds = ['8e', '8f', '88', '89', '8a', '8b']\nconst name = param.text('name', { value: 'Graduation', doc: 'The new name.' })\nconst preset = param.slider('preset', { min: 1, max: 16, value: 7, doc: 'The preset to rename.' })\nconst meters = param.toggle('meters', { value: false, doc: 'Show the meter values the DSP streams back (110 frames).' })\nconst kind = param.choice('kind', kinds, { value: '8f', doc: 'Which messages (by first byte) to line up.' })\nconst rename = (n, text) => lx.wrap(Msg.encode({ msg: 'setString', node: 0x0103, address: { vd: 5, object: 1 }, param: n, data: { text } }))\n\nexport default ui.bench('Renaming a preset on an old DSP', {\n  controls: ui.controls(),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP.' })),\n  names: s => explore(app()).strings({ min: 4 }).as(ui.table({ title: 'Text the app sent', doc: 'The two new names, each about a dozen bytes after an 0x8e.' })),\n  bytes: s => decode(app(), bytes()).as(ui.hex({ title: 'App → DSP, raw', size: 512 })),\n  frames: s => bodies(app()).select(f => ({ n: f.n, at: f.at, size: f.size, first: toHex([f.value[0]]), body: toHex(f.value, ' ') }))\n    .as(ui.table({ title: 'App → DSP, cut at 0x02 … 0x03', doc: 'Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte.' })),\n  kinds: s => ui.pivot({ title: 'Frames by first byte and size', rows: ['side', 'first'], cols: ['size'], value: 'n', agg: 'count' })\n    .of(tcp().messages({ framing: lx }).where(f => f.part === 'frame').select(f => ({ side: f.side === 'client' ? 'app' : 'dsp', first: toHex([f.value[0]]), size: f.value.length, n: 1 })).run()),\n  align: s => explore.align(tcp().messages({ framing: lx }).where(f => f.part === 'frame' && toHex([f.value[0]]) === kind.value).select(f => f.value))\n    .as(ui.table({ title: `Messages starting ${kind.value}, lined up`, doc: 'What each offset holds across them: constant, a few values, a count, a length, text, a checksum.' })),\n  checksum: s => explore.checksum(bodies(app()).select(f => f.value), { at: -1, size: 1 })\n    .as(ui.table({ title: 'Which checksum? (every body the app sent)', doc: 'Each algorithm and range that gives the last byte in every body, whatever its length.' })),\n  decoded: s => tcp().messages(Msg, { framing: lx, between: Acks }).select(f => ({ n: f.n, ms: f.ms, side: f.side === 'client' ? 'app' : 'dsp', ok: f.ok, what: what(f), issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Every message, both ways, in time', doc: 'The DSP answers each frame it accepts with 0x06.' })),\n  talk: s => ui.sequence({ title: 'Who said what, in time', from: 'from', to: 'to', at: 'ms', label: 'what', doc: 'Turn on meters for the DSP\\'s level stream.' })\n    .of(tcp().messages(Msg, { framing: lx, between: Acks }).where(f => meters.value || !metering(f))\n      .select(f => ({ ms: f.ms, from: f.side === 'client' ? 'app' : 'dsp', to: f.side === 'client' ? 'dsp' : 'app', what: what(f) })).run()),\n  describe: st => s.decode().as(ui.hex({ title: 'Describe the rename (select bytes, then define them)', session: 'lx48', follow: 'grammar' })),\n  described: st => ui.code({ title: 'Described so far' }).of(s.code()),\n  grammar: ui.docs({ title: 'Lx48Msg: documentation' }).of(Msg),\n  same: s => {\n    const f = bodies(app()).where(f => f.value[0] === 0x8e).first()\n    return ui.badge({ title: 'Our \"Wedding\" = the app\\'s?' }).of(check.same(rename(3, 'Wedding'), app().slice(f.at, f.size)))\n  },\n  rename: s => {\n    const wire = rename(preset.value, name.value)\n    return ui.table({ title: `Rename preset ${preset.value} to \"${name.value}\"`, doc: 'Built from the grammar: len and sum are worked out; then escaped and framed.' }).of([\n      { what: 'on the wire', bytes: wire.hex() },\n      { what: 'read back', bytes: what(frames(wire, Msg, { framing: lx }).first()) }])\n  },\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {
+   "slice": {
+    "lx48": {
+     "summary": "The rename message, described so far."
+    }
+   }
+  },
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "lx48": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "define",
+      "note",
+      "remove",
+      "rename",
+      "type"
+     ],
+     "persist": true,
+     "scope": "bench",
+     "doc": {
+      "summary": "The rename message, described so far."
+     }
+    }
+   },
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "names": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "frames": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "kinds": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "align": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.kind"
+     ],
+     "tags": []
+    },
+    "checksum": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "decoded": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "talk": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.meters"
+     ],
+     "tags": []
+    },
+    "describe": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "lx48.defs.length",
+      "lx48.types"
+     ],
+     "tags": []
+    },
+    "described": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "lx48.defs.length",
+      "lx48.types"
+     ],
+     "tags": []
+    },
+    "grammar": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "same": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "rename": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.name",
+      "params.preset"
+     ],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Renaming a preset on an old DSP",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Renaming a preset on an old DSP.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "conversations",
+      "anchor": "Tiles.conversations",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "A TCP connection to port 2101 that no dissector claims, and the DSP announcing itself over UDP.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "names",
+      "anchor": "Tiles.names",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "The two new names, each about a dozen bytes after an 0x8e.",
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "bytes",
+      "anchor": "Tiles.bytes",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "frames",
+      "anchor": "Tiles.frames",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Bodies after undoing the 0x1b escapes: every one starts 01 03 after its first byte.",
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "kinds",
+      "anchor": "Tiles.kinds",
+      "type": "ui.pivot",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "align",
+      "anchor": "Tiles.align",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "What each offset holds across them: constant, a few values, a count, a length, text, a checksum.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "checksum",
+      "anchor": "Tiles.checksum",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Each algorithm and range that gives the last byte in every body, whatever its length.",
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "decoded",
+      "anchor": "Tiles.decoded",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "The DSP answers each frame it accepts with 0x06.",
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "talk",
+      "anchor": "Tiles.talk",
+      "type": "ui.sequence",
+      "offset": null,
+      "size": "varies",
+      "summary": "Turn on meters for the DSP's level stream.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "describe",
+      "anchor": "Tiles.describe",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "lx48"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "described",
+      "anchor": "Tiles.described",
+      "type": "ui.code",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "lx48"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "grammar",
+      "anchor": "Tiles.grammar",
+      "type": "ui.docs",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "same",
+      "anchor": "Tiles.same",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "rename",
+      "anchor": "Tiles.rename",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Built from the grammar: len and sum are worked out; then escaped and framed.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     }
+    ]
+   },
+   {
+    "name": "lx48",
+    "kind": "slice",
+    "summary": "The rename message, described so far.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.describe",
+     "Tiles.described"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "lx48/clear",
+      "anchor": "lx48.lx48/clear",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "lx48/define",
+      "anchor": "lx48.lx48/define",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "lx48/note",
+      "anchor": "lx48.lx48/note",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "lx48/remove",
+      "anchor": "lx48.lx48/remove",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "lx48/rename",
+      "anchor": "lx48.lx48/rename",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "lx48/type",
+      "anchor": "lx48.lx48/type",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "name",
+      "anchor": "Parameters.name",
+      "type": "text",
+      "offset": null,
+      "size": "varies",
+      "summary": "The new name.",
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.rename"
+      ]
+     },
+     {
+      "name": "preset",
+      "anchor": "Parameters.preset",
+      "type": "slider",
+      "offset": null,
+      "size": "varies",
+      "summary": "The preset to rename.",
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.rename"
+      ]
+     },
+     {
+      "name": "meters",
+      "anchor": "Parameters.meters",
+      "type": "toggle",
+      "offset": null,
+      "size": "varies",
+      "summary": "Show the meter values the DSP streams back (110 frames).",
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.talk"
+      ]
+     },
+     {
+      "name": "kind",
+      "anchor": "Parameters.kind",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": "Which messages (by first byte) to line up.",
+      "units": null,
+      "values": [
+       {
+        "name": "8e",
+        "value": "8e"
+       },
+       {
+        "name": "8f",
+        "value": "8f"
+       },
+       {
+        "name": "88",
+        "value": "88"
+       },
+       {
+        "name": "89",
+        "value": "89"
+       },
+       {
+        "name": "8a",
+        "value": "8a"
+       },
+       {
+        "name": "8b",
+        "value": "8b"
+       }
+      ],
+      "readBy": [
+       "Tiles.align"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "lx48",
+    "anchor": "lx48",
+    "kind": "slice"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

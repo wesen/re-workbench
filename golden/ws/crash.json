@@ -1,0 +1,1343 @@
+{
+ "name": "crash",
+ "ms": 97,
+ "full": {
+  "name": "crash",
+  "title": "Crash triage: toy rastertoescpII",
+  "script": "// Crash triage, joined to the code\n// A crash report of the toy Epson filter (recorded under gdb when the bench started) is bound to the binary: frames\n// become functions and call sites (basis observed). Pick a frame. Where does the NULL dictionary come from? Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst { epson } = require('./lib/epson')\nconst tool = bin('epson:rastertoescpII').use(epson)\nconst crash = evidence.ips(ui.fixture('crash.ips')).bind(tool)\nconst frames = crash.thread('crashed').frames()\nconst n = ui.selected('frames', { n: 2 }).n\nconst dict = crash.frame(1).arg(0)\n\nexport default ui.bench('Crash triage: toy rastertoescpII', {\n  frames: frames.as(ui.table({ title: 'Crashed thread', columns: ['n', 'image', 'fn', 'call'] })),\n  exception: crash.exception().as(ui.json({ title: 'Exception' })),\n  code: n > 0 ? crash.frame(n).hlil.as(ui.code({ title: `Frame ${n}: the line` })) : ui.note('Frame 0 is in the library.'),\n  fn: n > 0 ? tool.fn(frames.at(n).pick('fn').run()).il('hlil').as(ui.listing({ title: 'Its function', marks: { [frames.at(n).pick('call').run()]: 'hot' } })) : ui.note('No code for frame 0.'),\n  origin: dict.origin({ depth: 3 }).as(ui.path({ title: 'Where the dictionary comes from' })),\n  nullable: dict.canBe(0).as(ui.badge({ title: 'Can it be NULL?' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [44, 56],\n    children: [\n      { split: 'col', sizes: [40, 20, 40], children: [{ tabs: ['frames'], active: 'frames' }, { tabs: ['nullable', 'exception'], active: 'nullable' }, { tabs: ['code'], active: 'code' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['fn'], active: 'fn' }, { tabs: ['origin'], active: 'origin' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     44,
+     56
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       20,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "frames"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "nullable",
+         "exception"
+        ],
+        "active": "nullable"
+       },
+       {
+        "tabs": [
+         "code"
+        ],
+        "active": "code"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "fn"
+        ],
+        "active": "fn"
+       },
+       {
+        "tabs": [
+         "origin"
+        ],
+        "active": "origin"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Crashed thread",
+    "opts": {
+     "title": "Crashed thread",
+     "columns": [
+      "n",
+      "image",
+      "fn",
+      "call"
+     ]
+    },
+    "value": [
+     {
+      "n": 0,
+      "image": "libCoreFoundation.so",
+      "fn": "CFDictionaryGetValue"
+     },
+     {
+      "n": 1,
+      "image": "rastertoescpII",
+      "fn": "CCFDictionary::GetValue(void const*, long long*)",
+      "call": "0x121a",
+      "returnAddress": "0x121f",
+      "insn": "call 0x10a0"
+     },
+     {
+      "n": 2,
+      "image": "rastertoescpII",
+      "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+      "call": "0x138e",
+      "returnAddress": "0x1393",
+      "insn": "call 0x120a"
+     },
+     {
+      "n": 3,
+      "image": "rastertoescpII",
+      "fn": "CRasterToESCP::PrintOut()",
+      "call": "0x147a",
+      "returnAddress": "0x147f",
+      "insn": "call 0x132c"
+     },
+     {
+      "n": 4,
+      "image": "rastertoescpII",
+      "fn": "main",
+      "call": "0x1a7e",
+      "returnAddress": "0x1a83",
+      "insn": "call 0x1450"
+     }
+    ],
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "cd41238786352af6",
+    "builder": false
+   },
+   "exception": {
+    "id": "exception",
+    "kind": "json",
+    "title": "Exception",
+    "opts": {
+     "title": "Exception"
+    },
+    "value": {
+     "type": "SIGSEGV",
+     "signal": "SIGSEGV",
+     "address": "0x0"
+    },
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "db19c188f8d7f9dd",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "code",
+    "title": "Frame 2: the line",
+    "opts": {
+     "title": "Frame 2: the line"
+    },
+    "value": "&var_50 <- result(CRasterDataManager::GetPrintSetting())[\"CopyMode\"];",
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 11,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "4fe1a49877406240",
+    "builder": false
+   },
+   "fn": {
+    "id": "fn",
+    "kind": "listing",
+    "title": "Its function",
+    "opts": {
+     "title": "Its function",
+     "marks": {
+      "0x138e": "hot"
+     }
+    },
+    "value": [
+     {
+      "address": "0x132c",
+      "text": "CRasterToESCP::InitializeSkipPageSettings()"
+     },
+     {
+      "address": "0x132c",
+      "text": "{"
+     },
+     {
+      "address": "0x137b",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x138e",
+      "text": "    &var_50 <- result(CRasterDataManager::GetPrintSetting())[\"CopyMode\"];"
+     },
+     {
+      "address": "0x1397",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13aa",
+      "text": "    &var_48 <- result(CRasterDataManager::GetPrintSetting())[\"PageNumber\"];"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    &var_40 <- result(CRasterDataManager::GetPrintSetting())[\"Collate\"];"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13e2",
+      "text": "    &var_38 <- result(CRasterDataManager::GetPrintSetting())[\"AutoCut\"];"
+     },
+     {
+      "address": "0x13eb",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13fe",
+      "text": "    &var_30 <- result(CRasterDataManager::GetPrintSetting())[\"com.apple.print.PrintSettings.PMCopies\"];"
+     },
+     {
+      "address": "0x1407",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x141a",
+      "text": "    &var_28 <- result(CRasterDataManager::GetPrintSetting())[\"com.apple.print.PrintSettings.PMCopyCollate\"];"
+     },
+     {
+      "address": "0x1432",
+      "text": "    *(int32_t *)(arg0 + 48) = ((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);"
+     },
+     {
+      "address": "0x1442",
+      "text": "    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_144a;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    return (((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));"
+     },
+     {
+      "address": "0x144a",
+      "text": "L_144a:"
+     },
+     {
+      "address": "0x144a",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1450",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "CRasterToESCP::InitializeSkipPageSettings()",
+     "address": "0x132c",
+     "calls": [
+      "CCFDictionary::GetValue(void const*, long long*)",
+      "CRasterDataManager::GetPrintSetting()"
+     ]
+    },
+    "ms": 11,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "e151bb9ae72c25db",
+    "builder": false
+   },
+   "origin": {
+    "id": "origin",
+    "kind": "path",
+    "title": "Where the dictionary comes from",
+    "opts": {
+     "title": "Where the dictionary comes from"
+    },
+    "value": [
+     {
+      "step": "value",
+      "fn": "CCFDictionary::GetValue(void const*, long long*)",
+      "value": "load64((arg0 + 8))"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::CreatePrintSetting()",
+      "at": "0x12dd",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CERCMConvertManagerFramework::SendGetFilterParameterMessage())"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::AppendPrintSetting()",
+      "at": "0x12fd",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CFDictionaryCreateCopy())"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::ChangePrintSetting()",
+      "at": "0x131d",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CFDictionaryCreateCopy())"
+     },
+     {
+      "step": "returns",
+      "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "at": "0x12c2",
+      "value": "one of(0, out(call through a pointer, 1))"
+     },
+     {
+      "step": "outside",
+      "fn": "CFDictionaryCreateCopy",
+      "value": "the result of CFDictionaryCreateCopy, whose code is not in this file"
+     },
+     {
+      "step": "outside",
+      "fn": "CFDictionaryCreateCopy",
+      "value": "the result of CFDictionaryCreateCopy, whose code is not in this file"
+     },
+     {
+      "step": "constant",
+      "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "value": 0
+     }
+    ],
+    "evidence": {
+     "basis": "observed",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return",
+      "T1": "In a class's methods, the first argument is that class's object (this)",
+      "T2": "Declared C types match the program: a member declared as a pointer to a class points to one"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "9c5afaf38c327cf2",
+    "builder": false
+   },
+   "nullable": {
+    "id": "nullable",
+    "kind": "badge",
+    "title": "Can it be NULL?",
+    "opts": {
+     "title": "Can it be NULL?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static",
+     "how": "CERCMConvertManagerFramework::SendGetFilterParameterMessage can give 0",
+     "path": [
+      {
+       "step": "value",
+       "fn": "CCFDictionary::GetValue(void const*, long long*)",
+       "value": "load64((arg0 + 8))"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::CreatePrintSetting()",
+       "at": "0x12dd",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CERCMConvertManagerFramework::SendGetFilterParameterMessage())"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::AppendPrintSetting()",
+       "at": "0x12fd",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CFDictionaryCreateCopy())"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::ChangePrintSetting()",
+       "at": "0x131d",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CFDictionaryCreateCopy())"
+      },
+      {
+       "step": "returns",
+       "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+       "at": "0x12c2",
+       "value": "one of(0, out(call through a pointer, 1))"
+      },
+      {
+       "step": "constant",
+       "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+       "value": 0
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "observed",
+     "assumes": {
+      "P1": "A path found in the code can run",
+      "T1": "In a class's methods, the first argument is that class's object (this)",
+      "T2": "Declared C types match the program: a member declared as a pointer to a class points to one"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "25bb673974526ccc",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 61,
+  "hasBench": true,
+  "reads": [
+   "selection.frames"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "frames",
+   "exception",
+   "code",
+   "fn",
+   "origin",
+   "nullable"
+  ],
+  "body": "// Crash triage, joined to the code\n// A crash report of the toy Epson filter (recorded under gdb when the bench started) is bound to the binary: frames\n// become functions and call sites (basis observed). Pick a frame. Where does the NULL dictionary come from? Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst { epson } = require('./lib/epson')\nconst tool = bin('epson:rastertoescpII').use(epson)\nconst crash = evidence.ips(ui.fixture('crash.ips')).bind(tool)\nconst frames = crash.thread('crashed').frames()\nconst n = ui.selected('frames', { n: 2 }).n\nconst dict = crash.frame(1).arg(0)\n\nexport default ui.bench('Crash triage: toy rastertoescpII', {\n  frames: frames.as(ui.table({ title: 'Crashed thread', columns: ['n', 'image', 'fn', 'call'] })),\n  exception: crash.exception().as(ui.json({ title: 'Exception' })),\n  code: n > 0 ? crash.frame(n).hlil.as(ui.code({ title: `Frame ${n}: the line` })) : ui.note('Frame 0 is in the library.'),\n  fn: n > 0 ? tool.fn(frames.at(n).pick('fn').run()).il('hlil').as(ui.listing({ title: 'Its function', marks: { [frames.at(n).pick('call').run()]: 'hot' } })) : ui.note('No code for frame 0.'),\n  origin: dict.origin({ depth: 3 }).as(ui.path({ title: 'Where the dictionary comes from' })),\n  nullable: dict.canBe(0).as(ui.badge({ title: 'Can it be NULL?' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.frames"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "frames": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "exception": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "fn": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "origin": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "nullable": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "crash",
+  "title": "Crash triage: toy rastertoescpII",
+  "script": "// Crash triage, joined to the code\n// A crash report of the toy Epson filter (recorded under gdb when the bench started) is bound to the binary: frames\n// become functions and call sites (basis observed). Pick a frame. Where does the NULL dictionary come from? Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst { epson } = require('./lib/epson')\nconst tool = bin('epson:rastertoescpII').use(epson)\nconst crash = evidence.ips(ui.fixture('crash.ips')).bind(tool)\nconst frames = crash.thread('crashed').frames()\nconst n = ui.selected('frames', { n: 2 }).n\nconst dict = crash.frame(1).arg(0)\n\nexport default ui.bench('Crash triage: toy rastertoescpII', {\n  frames: frames.as(ui.table({ title: 'Crashed thread', columns: ['n', 'image', 'fn', 'call'] })),\n  exception: crash.exception().as(ui.json({ title: 'Exception' })),\n  code: n > 0 ? crash.frame(n).hlil.as(ui.code({ title: `Frame ${n}: the line` })) : ui.note('Frame 0 is in the library.'),\n  fn: n > 0 ? tool.fn(frames.at(n).pick('fn').run()).il('hlil').as(ui.listing({ title: 'Its function', marks: { [frames.at(n).pick('call').run()]: 'hot' } })) : ui.note('No code for frame 0.'),\n  origin: dict.origin({ depth: 3 }).as(ui.path({ title: 'Where the dictionary comes from' })),\n  nullable: dict.canBe(0).as(ui.badge({ title: 'Can it be NULL?' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [44, 56],\n    children: [\n      { split: 'col', sizes: [40, 20, 40], children: [{ tabs: ['frames'], active: 'frames' }, { tabs: ['nullable', 'exception'], active: 'nullable' }, { tabs: ['code'], active: 'code' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['fn'], active: 'fn' }, { tabs: ['origin'], active: 'origin' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     44,
+     56
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       20,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "frames"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "nullable",
+         "exception"
+        ],
+        "active": "nullable"
+       },
+       {
+        "tabs": [
+         "code"
+        ],
+        "active": "code"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "fn"
+        ],
+        "active": "fn"
+       },
+       {
+        "tabs": [
+         "origin"
+        ],
+        "active": "origin"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Crashed thread",
+    "opts": {
+     "title": "Crashed thread",
+     "columns": [
+      "n",
+      "image",
+      "fn",
+      "call"
+     ]
+    },
+    "value": [
+     {
+      "n": 0,
+      "image": "libCoreFoundation.so",
+      "fn": "CFDictionaryGetValue"
+     },
+     {
+      "n": 1,
+      "image": "rastertoescpII",
+      "fn": "CCFDictionary::GetValue(void const*, long long*)",
+      "call": "0x121a",
+      "returnAddress": "0x121f",
+      "insn": "call 0x10a0"
+     },
+     {
+      "n": 2,
+      "image": "rastertoescpII",
+      "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+      "call": "0x138e",
+      "returnAddress": "0x1393",
+      "insn": "call 0x120a"
+     },
+     {
+      "n": 3,
+      "image": "rastertoescpII",
+      "fn": "CRasterToESCP::PrintOut()",
+      "call": "0x147a",
+      "returnAddress": "0x147f",
+      "insn": "call 0x132c"
+     },
+     {
+      "n": 4,
+      "image": "rastertoescpII",
+      "fn": "main",
+      "call": "0x1a7e",
+      "returnAddress": "0x1a83",
+      "insn": "call 0x1450"
+     }
+    ],
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "cd41238786352af6",
+    "builder": false
+   },
+   "exception": {
+    "id": "exception",
+    "kind": "json",
+    "title": "Exception",
+    "opts": {
+     "title": "Exception"
+    },
+    "value": {
+     "type": "SIGSEGV",
+     "signal": "SIGSEGV",
+     "address": "0x0"
+    },
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "db19c188f8d7f9dd",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "code",
+    "title": "Frame 2: the line",
+    "opts": {
+     "title": "Frame 2: the line"
+    },
+    "value": "&var_50 <- result(CRasterDataManager::GetPrintSetting())[\"CopyMode\"];",
+    "evidence": {
+     "basis": "observed",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 11,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "4fe1a49877406240",
+    "builder": false
+   },
+   "fn": {
+    "id": "fn",
+    "kind": "listing",
+    "title": "Its function",
+    "opts": {
+     "title": "Its function",
+     "marks": {
+      "0x138e": "hot"
+     }
+    },
+    "value": [
+     {
+      "address": "0x132c",
+      "text": "CRasterToESCP::InitializeSkipPageSettings()"
+     },
+     {
+      "address": "0x132c",
+      "text": "{"
+     },
+     {
+      "address": "0x137b",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x138e",
+      "text": "    &var_50 <- result(CRasterDataManager::GetPrintSetting())[\"CopyMode\"];"
+     },
+     {
+      "address": "0x1397",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13aa",
+      "text": "    &var_48 <- result(CRasterDataManager::GetPrintSetting())[\"PageNumber\"];"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    &var_40 <- result(CRasterDataManager::GetPrintSetting())[\"Collate\"];"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13e2",
+      "text": "    &var_38 <- result(CRasterDataManager::GetPrintSetting())[\"AutoCut\"];"
+     },
+     {
+      "address": "0x13eb",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x13fe",
+      "text": "    &var_30 <- result(CRasterDataManager::GetPrintSetting())[\"com.apple.print.PrintSettings.PMCopies\"];"
+     },
+     {
+      "address": "0x1407",
+      "text": "    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));"
+     },
+     {
+      "address": "0x141a",
+      "text": "    &var_28 <- result(CRasterDataManager::GetPrintSetting())[\"com.apple.print.PrintSettings.PMCopyCollate\"];"
+     },
+     {
+      "address": "0x1432",
+      "text": "    *(int32_t *)(arg0 + 48) = ((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);"
+     },
+     {
+      "address": "0x1442",
+      "text": "    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_144a;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    return (((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));"
+     },
+     {
+      "address": "0x144a",
+      "text": "L_144a:"
+     },
+     {
+      "address": "0x144a",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1450",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "CRasterToESCP::InitializeSkipPageSettings()",
+     "address": "0x132c",
+     "calls": [
+      "CCFDictionary::GetValue(void const*, long long*)",
+      "CRasterDataManager::GetPrintSetting()"
+     ]
+    },
+    "ms": 11,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "e151bb9ae72c25db",
+    "builder": false
+   },
+   "origin": {
+    "id": "origin",
+    "kind": "path",
+    "title": "Where the dictionary comes from",
+    "opts": {
+     "title": "Where the dictionary comes from"
+    },
+    "value": [
+     {
+      "step": "value",
+      "fn": "CCFDictionary::GetValue(void const*, long long*)",
+      "value": "load64((arg0 + 8))"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::CreatePrintSetting()",
+      "at": "0x12dd",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CERCMConvertManagerFramework::SendGetFilterParameterMessage())"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::AppendPrintSetting()",
+      "at": "0x12fd",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CFDictionaryCreateCopy())"
+     },
+     {
+      "step": "written by",
+      "fn": "CRasterDataManager::ChangePrintSetting()",
+      "at": "0x131d",
+      "member": "CCFDictionary+0x8",
+      "value": "result(CFDictionaryCreateCopy())"
+     },
+     {
+      "step": "returns",
+      "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "at": "0x12c2",
+      "value": "one of(0, out(call through a pointer, 1))"
+     },
+     {
+      "step": "outside",
+      "fn": "CFDictionaryCreateCopy",
+      "value": "the result of CFDictionaryCreateCopy, whose code is not in this file"
+     },
+     {
+      "step": "outside",
+      "fn": "CFDictionaryCreateCopy",
+      "value": "the result of CFDictionaryCreateCopy, whose code is not in this file"
+     },
+     {
+      "step": "constant",
+      "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "value": 0
+     }
+    ],
+    "evidence": {
+     "basis": "observed",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return",
+      "T1": "In a class's methods, the first argument is that class's object (this)",
+      "T2": "Declared C types match the program: a member declared as a pointer to a class points to one"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "9c5afaf38c327cf2",
+    "builder": false
+   },
+   "nullable": {
+    "id": "nullable",
+    "kind": "badge",
+    "title": "Can it be NULL?",
+    "opts": {
+     "title": "Can it be NULL?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static",
+     "how": "CERCMConvertManagerFramework::SendGetFilterParameterMessage can give 0",
+     "path": [
+      {
+       "step": "value",
+       "fn": "CCFDictionary::GetValue(void const*, long long*)",
+       "value": "load64((arg0 + 8))"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::CreatePrintSetting()",
+       "at": "0x12dd",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CERCMConvertManagerFramework::SendGetFilterParameterMessage())"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::AppendPrintSetting()",
+       "at": "0x12fd",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CFDictionaryCreateCopy())"
+      },
+      {
+       "step": "written by",
+       "fn": "CRasterDataManager::ChangePrintSetting()",
+       "at": "0x131d",
+       "member": "CCFDictionary+0x8",
+       "value": "result(CFDictionaryCreateCopy())"
+      },
+      {
+       "step": "returns",
+       "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+       "at": "0x12c2",
+       "value": "one of(0, out(call through a pointer, 1))"
+      },
+      {
+       "step": "constant",
+       "fn": "CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+       "value": 0
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "observed",
+     "assumes": {
+      "P1": "A path found in the code can run",
+      "T1": "In a class's methods, the first argument is that class's object (this)",
+      "T2": "Declared C types match the program: a member declared as a pointer to a class points to one"
+     },
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "25bb673974526ccc",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 61,
+  "hasBench": true,
+  "reads": [
+   "selection.frames"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "frames",
+   "exception",
+   "code",
+   "fn",
+   "origin",
+   "nullable"
+  ],
+  "body": "// Crash triage, joined to the code\n// A crash report of the toy Epson filter (recorded under gdb when the bench started) is bound to the binary: frames\n// become functions and call sites (basis observed). Pick a frame. Where does the NULL dictionary come from? Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst { epson } = require('./lib/epson')\nconst tool = bin('epson:rastertoescpII').use(epson)\nconst crash = evidence.ips(ui.fixture('crash.ips')).bind(tool)\nconst frames = crash.thread('crashed').frames()\nconst n = ui.selected('frames', { n: 2 }).n\nconst dict = crash.frame(1).arg(0)\n\nexport default ui.bench('Crash triage: toy rastertoescpII', {\n  frames: frames.as(ui.table({ title: 'Crashed thread', columns: ['n', 'image', 'fn', 'call'] })),\n  exception: crash.exception().as(ui.json({ title: 'Exception' })),\n  code: n > 0 ? crash.frame(n).hlil.as(ui.code({ title: `Frame ${n}: the line` })) : ui.note('Frame 0 is in the library.'),\n  fn: n > 0 ? tool.fn(frames.at(n).pick('fn').run()).il('hlil').as(ui.listing({ title: 'Its function', marks: { [frames.at(n).pick('call').run()]: 'hot' } })) : ui.note('No code for frame 0.'),\n  origin: dict.origin({ depth: 3 }).as(ui.path({ title: 'Where the dictionary comes from' })),\n  nullable: dict.canBe(0).as(ui.badge({ title: 'Can it be NULL?' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.frames"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "frames": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "exception": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "fn": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "origin": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "nullable": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Crash triage: toy rastertoescpII",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Crash triage: toy rastertoescpII.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "frames",
+      "anchor": "Tiles.frames",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "exception",
+      "anchor": "Tiles.exception",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.code",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "fn",
+      "anchor": "Tiles.fn",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "origin",
+      "anchor": "Tiles.origin",
+      "type": "ui.path",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "nullable",
+      "anchor": "Tiles.nullable",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

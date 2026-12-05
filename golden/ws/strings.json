@@ -1,0 +1,3431 @@
+{
+ "name": "strings",
+ "ms": 4566,
+ "full": {
+  "name": "strings",
+  "title": "Strings in /usr/bin/gzip",
+  "script": "// Strings and who uses them\n// Every string in /usr/bin/gzip with the functions that reference it. Pick one: its uses are marked in the code.\n// The first fallback row comes from running the query now (.run()), then plain JavaScript picks it.\nimport { ui } from 'ninq/ui'\n\nconst gz = bin('/usr/bin/gzip')\nconst strings = gz.stringRefs()\n  .where(s => s.uses > 0)\n  .select(s => ({ text: s.text, uses: s.uses, fns: s.fns, address: s.address, at: s.at }))\n  .sort(s => -s.uses)\n\nconst rows = strings.run()\nconst pick = ui.selected('strings', rows.find(r => r.text.includes('%s')) || rows[0])\nconst where = ui.selected('users', { fn: pick.fns[0] }).fn\nconst marks = Object.fromEntries(pick.at.map(a => [a, 'hot']))\n\nexport default ui.bench('Strings in /usr/bin/gzip', {\n  strings: strings.as(ui.table({ title: 'Strings', columns: ['text', 'uses', 'fns'] })),\n  users: ui.table({ title: `Functions using \"${pick.text.slice(0, 30)}\"` }).of(pick.fns.map(fn => ({ fn }))),\n  refs: gz.refs(v.text(pick.text)).as(ui.table({ title: 'References' })),\n  asm: gz.fn(where).il('asm').as(ui.listing({ title: `${where}: asm (uses marked)`, marks })),\n  code: gz.fn(where).il('hlil').as(ui.listing({ title: `${where}: pseudo-C` })),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 60],\n    children: [\n      { split: 'col', sizes: [60, 20, 20], children: [{ tabs: ['strings'], active: 'strings' }, { tabs: ['users'], active: 'users' }, { tabs: ['refs'], active: 'refs' }] },\n      { tabs: ['asm', 'code'], active: 'asm' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       60,
+       20,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "strings"
+        ],
+        "active": "strings"
+       },
+       {
+        "tabs": [
+         "users"
+        ],
+        "active": "users"
+       },
+       {
+        "tabs": [
+         "refs"
+        ],
+        "active": "refs"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm",
+       "code"
+      ],
+      "active": "asm"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings",
+    "opts": {
+     "title": "Strings",
+     "columns": [
+      "text",
+      "uses",
+      "fns"
+     ]
+    },
+    "value": [
+     {
+      "text": "%5.1f%%",
+      "uses": 4,
+      "fns": [
+       "sub_f480",
+       "sub_f8d0",
+       "sub_fff0"
+      ],
+      "address": "0x12111",
+      "at": [
+       "0xf59b",
+       "0xf653",
+       "0xfa7f",
+       "0x10a36"
+      ]
+     },
+     {
+      "text": "Bad table\n",
+      "uses": 2,
+      "fns": [
+       "sub_8690",
+       "sub_b5c0"
+      ],
+      "address": "0x12018",
+      "at": [
+       "0x89a6",
+       "0xb7df"
+      ]
+     },
+     {
+      "text": "\n%s: ",
+      "uses": 2,
+      "fns": [
+       "sub_8b40",
+       "sub_8bf0"
+      ],
+      "address": "0x1203a",
+      "at": [
+       "0x8b60",
+       "0x8c03"
+      ]
+     },
+     {
+      "text": "corrupt input.",
+      "uses": 2,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x1208b",
+      "at": [
+       "0xda98",
+       "0xdad4"
+      ]
+     },
+     {
+      "text": ".gz",
+      "uses": 2,
+      "fns": [
+       "main",
+       "sub_fff0"
+      ],
+      "address": "0x12190",
+      "at": [
+       "0x3b30",
+       "0x100d0"
+      ]
+     },
+     {
+      "text": "%s: %s: file name too long\n",
+      "uses": 2,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12194",
+      "at": [
+       "0x10197",
+       "0x10bbb"
+      ]
+     },
+     {
+      "text": "ab:cdfhH?klLmMnNqrS:tvVZ123456789",
+      "uses": 2,
+      "fns": [
+       "main"
+      ],
+      "address": "0x133c0",
+      "at": [
+       "0x3b0d",
+       "0x3d00"
+      ]
+     },
+     {
+      "text": "(NULL)",
+      "uses": 1,
+      "fns": [
+       "sub_6180"
+      ],
+      "address": "0x12004",
+      "at": [
+       "0x6957"
+      ]
+     },
+     {
+      "text": "\n%s: %s: %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_8650"
+      ],
+      "address": "0x1200b",
+      "at": [
+       "0x8669"
+      ]
+     },
+     {
+      "text": "\n%s: memory_exhausted\n",
+      "uses": 1,
+      "fns": [
+       "sub_89c0"
+      ],
+      "address": "0x12023",
+      "at": [
+       "0x89c8"
+      ]
+     },
+     {
+      "text": "%s: unexpected end of file\n",
+      "uses": 1,
+      "fns": [
+       "sub_8b40"
+      ],
+      "address": "0x12040",
+      "at": [
+       "0x8b8c"
+      ]
+     },
+     {
+      "text": "\n%s: %s: not in gzip format\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x1205c",
+      "at": [
+       "0xa10e"
+      ]
+     },
+     {
+      "text": "len %lu, siz %lu\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x12079",
+      "at": [
+       "0xcccb"
+      ]
+     },
+     {
+      "text": "%s: %s: warning: %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x1209a",
+      "at": [
+       "0xec94"
+      ]
+     },
+     {
+      "text": "bad pack level",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x120af",
+      "at": [
+       "0xf102"
+      ]
+     },
+     {
+      "text": "1.12",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x120be",
+      "at": [
+       "0xf2e8"
+      ]
+     },
+     {
+      "text": "%s %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x120c3",
+      "at": [
+       "0xf2f1"
+      ]
+     },
+     {
+      "text": "method  crc     date  time  ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120ca",
+      "at": [
+       "0xf760"
+      ]
+     },
+     {
+      "text": "uncompressed",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120e7",
+      "at": [
+       "0xf77c"
+      ]
+     },
+     {
+      "text": "                            ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120f4",
+      "at": [
+       "0xf810"
+      ]
+     },
+     {
+      "text": " (totals)\n",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12119",
+      "at": [
+       "0xf668"
+      ]
+     },
+     {
+      "text": "%5s %08lx ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12124",
+      "at": [
+       "0xf707"
+      ]
+     },
+     {
+      "text": "%s%3d %02d:%02d ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x1212f",
+      "at": [
+       "0xf73d"
+      ]
+     },
+     {
+      "text": "??? ?? ??:?? ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12140",
+      "at": [
+       "0xf898"
+      ]
+     },
+     {
+      "text": "de",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x1214e",
+      "at": [
+       "0xfb2d"
+      ]
+     },
+     {
+      "text": "read from",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12151",
+      "at": [
+       "0xfb0d"
+      ]
+     },
+     {
+      "text": "written to",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x1215b",
+      "at": [
+       "0xfb14"
+      ]
+     },
+     {
+      "text": "standard input",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12166",
+      "at": [
+       "0xfb5d"
+      ]
+     },
+     {
+      "text": " OK\n",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12175",
+      "at": [
+       "0xfaeb"
+      ]
+     },
+     {
+      "text": "created",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x1217a",
+      "at": [
+       "0x10a57"
+      ]
+     },
+     {
+      "text": "replaced with",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12182",
+      "at": [
+       "0x10a61"
+      ]
+     },
+     {
+      "text": "%s: %s/%s: pathname too long\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121b0",
+      "at": [
+       "0x1065f"
+      ]
+     },
+     {
+      "text": ".tgz",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121ce",
+      "at": [
+       "0x104c4"
+      ]
+     },
+     {
+      "text": ".taz",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121d3",
+      "at": [
+       "0x104db"
+      ]
+     },
+     {
+      "text": "name too short",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121d8",
+      "at": [
+       "0x11f22"
+      ]
+     },
+     {
+      "text": "can't recover suffix\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121e7",
+      "at": [
+       "0x11efb"
+      ]
+     },
+     {
+      "text": ".tar",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121fd",
+      "at": [
+       "0x11683"
+      ]
+     },
+     {
+      "text": "%s: %s already exists;",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12202",
+      "at": [
+       "0x10da7"
+      ]
+     },
+     {
+      "text": "\tnot overwritten\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12219",
+      "at": [
+       "0x11874"
+      ]
+     },
+     {
+      "text": "%s: %s compressed to %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x1222b",
+      "at": [
+       "0x11c46"
+      ]
+     },
+     {
+      "text": "%s:\t",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12244",
+      "at": [
+       "0x114f7"
+      ]
+     },
+     {
+      "text": "%s: timestamp restored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12249",
+      "at": [
+       "0x115b0"
+      ]
+     },
+     {
+      "text": " OK",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12261",
+      "at": [
+       "0x117f5"
+      ]
+     },
+     {
+      "text": " -- %s %s",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12265",
+      "at": [
+       "0x10a71"
+      ]
+     },
+     {
+      "text": ".exe",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1226f",
+      "at": [
+       "0x3a04"
+      ]
+     },
+     {
+      "text": "GZIP",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x12274",
+      "at": [
+       "0x3a1b"
+      ]
+     },
+     {
+      "text": " \t",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x12279",
+      "at": [
+       "0x3a3b"
+      ]
+     },
+     {
+      "text": "Written by Jean-loup Gailly.\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1227c",
+      "at": [
+       "0x3e70"
+      ]
+     },
+     {
+      "text": "-%c: ",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1229a",
+      "at": [
+       "0x4215"
+      ]
+     },
+     {
+      "text": "--%s: ",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x122a0",
+      "at": [
+       "0x3bc7"
+      ]
+     },
+     {
+      "text": "%s: invalid suffix '%s'\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x122a7",
+      "at": [
+       "0x41e8"
+      ]
+     },
+     {
+      "text": "Jan",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12b40",
+      "at": [
+       "0xf731"
+      ]
+     },
+     {
+      "text": "Try `%s --help' for more information.\n",
+      "uses": 1,
+      "fns": [
+       "sub_85c0"
+      ],
+      "address": "0x133e8",
+      "at": [
+       "0x85c8"
+      ]
+     },
+     {
+      "text": "%s: %s: unknown method %d -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13410",
+      "at": [
+       "0xa2c8"
+      ]
+     },
+     {
+      "text": "%s: %s is encrypted -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13440",
+      "at": [
+       "0xa302"
+      ]
+     },
+     {
+      "text": "%s: %s has flags 0x%x -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13468",
+      "at": [
+       "0x9af9"
+      ]
+     },
+     {
+      "text": "%s: %s: MTIME %lu out of range for this platform\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13490",
+      "at": [
+       "0xa258"
+      ]
+     },
+     {
+      "text": "%s: %s: extra field of %u bytes ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x134c8",
+      "at": [
+       "0x9e68"
+      ]
+     },
+     {
+      "text": "corrupted input -- file name too large",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x134f8",
+      "at": [
+       "0xa391"
+      ]
+     },
+     {
+      "text": "%s: %s: header checksum 0x%04x != computed checksum 0x%04x\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13520",
+      "at": [
+       "0x9c98"
+      ]
+     },
+     {
+      "text": "\n%s: %s: not a valid zip file\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13560",
+      "at": [
+       "0xa295"
+      ]
+     },
+     {
+      "text": "\n%s: %s: first entry not deflated or stored -- use unzip\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13580",
+      "at": [
+       "0xa337"
+      ]
+     },
+     {
+      "text": "\n%s: %s: encrypted file -- use unzip\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x135c0",
+      "at": [
+       "0xa36c"
+      ]
+     },
+     {
+      "text": "\n%s: %s: decompression OK, trailing zero bytes ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x135e8",
+      "at": [
+       "0xa225"
+      ]
+     },
+     {
+      "text": "\n%s: %s: decompression OK, trailing garbage ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13620",
+      "at": [
+       "0x9e35"
+      ]
+     },
+     {
+      "text": "invalid compressed data -- unexpected end of file",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13658",
+      "at": [
+       "0xc3f3"
+      ]
+     },
+     {
+      "text": "invalid compressed data -- Huffman code bit length out of range",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13690",
+      "at": [
+       "0xc494"
+      ]
+     },
+     {
+      "text": "too many leaves in Huffman tree",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x136d0",
+      "at": [
+       "0xc4b0"
+      ]
+     },
+     {
+      "text": "too few leaves in Huffman tree",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x136f0",
+      "at": [
+       "0xc488"
+      ]
+     },
+     {
+      "text": "invalid compressed data--length error",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13710",
+      "at": [
+       "0xc4a0"
+      ]
+     },
+     {
+      "text": "invalid compressed data--format violated",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13738",
+      "at": [
+       "0xc69e"
+      ]
+     },
+     {
+      "text": "invalid compressed data--length mismatch",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13768",
+      "at": [
+       "0xccdc"
+      ]
+     },
+     {
+      "text": "internal error, invalid method",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13798",
+      "at": [
+       "0xc8a9"
+      ]
+     },
+     {
+      "text": "\n%s: %s: invalid compressed data--crc error\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x137b8",
+      "at": [
+       "0xc773"
+      ]
+     },
+     {
+      "text": "\n%s: %s: invalid compressed data--length error\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x137e8",
+      "at": [
+       "0xc7b1"
+      ]
+     },
+     {
+      "text": "%s: %s has more than one entry--rest ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13818",
+      "at": [
+       "0xcc7d"
+      ]
+     },
+     {
+      "text": "%s: %s has more than one entry -- unchanged\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13848",
+      "at": [
+       "0xcb33"
+      ]
+     },
+     {
+      "text": "corrupt input. Use zcat to recover some data.",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x13878",
+      "at": [
+       "0xdacd"
+      ]
+     },
+     {
+      "text": "\n%s: %s: warning, unknown flags 0x%x\n",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x138a8",
+      "at": [
+       "0xda57"
+      ]
+     },
+     {
+      "text": "\n%s: %s: compressed with %d bits, can only handle %d bits\n",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x138d0",
+      "at": [
+       "0xda17"
+      ]
+     },
+     {
+      "text": "file timestamp out of range for gzip format",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x13910",
+      "at": [
+       "0xec8d"
+      ]
+     },
+     {
+      "text": "%s: %s: file size changed while zipping\n",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x13940",
+      "at": [
+       "0xe6ba"
+      ]
+     },
+     {
+      "text": "Copyright (C) 2018 Free Software Foundation, Inc.",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x13970",
+      "at": [
+       "0xf311"
+      ]
+     },
+     {
+      "text": "%*.*s %*.*s  ratio uncompressed_name\n",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x139a8",
+      "at": [
+       "0xf7a3"
+      ]
+     },
+     {
+      "text": "%s: compressed data not %s a terminal. Use -f to force %scompression.\nFor help, type: %s -h\n",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x139d0",
+      "at": [
+       "0xfb42"
+      ]
+     },
+     {
+      "text": "%s: %s is a directory -- ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a30",
+      "at": [
+       "0x10f62"
+      ]
+     },
+     {
+      "text": "%s: %s is not a directory or a regular file - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a58",
+      "at": [
+       "0x10b11"
+      ]
+     },
+     {
+      "text": "%s: %s is set-user-ID on execution - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a90",
+      "at": [
+       "0x10ae1"
+      ]
+     },
+     {
+      "text": "%s: %s is set-group-ID on execution - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13ac0",
+      "at": [
+       "0x11450"
+      ]
+     },
+     {
+      "text": "%s: %s has the sticky bit set - file ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13af0",
+      "at": [
+       "0x118be"
+      ]
+     },
+     {
+      "text": "%s: %s has %lu other link%s -- file ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b20",
+      "at": [
+       "0x103f9"
+      ]
+     },
+     {
+      "text": "%s: %s: unknown suffix -- ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b50",
+      "at": [
+       "0x10b72"
+      ]
+     },
+     {
+      "text": "%s: %s already has %s suffix -- unchanged\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b78",
+      "at": [
+       "0x10c03"
+      ]
+     },
+     {
+      "text": "internal error in shorten_name",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13ba8",
+      "at": [
+       "0x11f07"
+      ]
+     },
+     {
+      "text": " do you wish to overwrite (y or n)? ",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13bc8",
+      "at": [
+       "0x10de8"
+      ]
+     },
+     {
+      "text": "%s: %s: warning, name truncated\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13bf0",
+      "at": [
+       "0x11e76"
+      ]
+     },
+     {
+      "text": "Compress or uncompress FILEs (by default, compress FILES in-place).",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c18",
+      "at": [
+       "0x3da3"
+      ]
+     },
+     {
+      "text": "%s: %s: non-option in GZIP environment variable\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c60",
+      "at": [
+       "0x4307"
+      ]
+     },
+     {
+      "text": "%s: warning: GZIP environment variable is deprecated; use an alias or script\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c98",
+      "at": [
+       "0x3d4d"
+      ]
+     },
+     {
+      "text": "%s: -b operand is not an integer\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13ce8",
+      "at": [
+       "0x3f50"
+      ]
+     },
+     {
+      "text": "Usage: %s [OPTION]... [FILE]...\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d10",
+      "at": [
+       "0x3d87"
+      ]
+     },
+     {
+      "text": "%s: -Z not supported in this version\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d38",
+      "at": [
+       "0x3e8a"
+      ]
+     },
+     {
+      "text": "option not valid in GZIP environment variable\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d60",
+      "at": [
+       "0x3bdc"
+      ]
+     },
+     {
+      "text": "%s: option --ascii ignored on this system\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d90",
+      "at": [
+       "0x4095"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "5229439730203ca3",
+    "builder": false
+   },
+   "users": {
+    "id": "users",
+    "kind": "table",
+    "title": "Functions using \"\n%s: \"",
+    "opts": {
+     "title": "Functions using \"\n%s: \""
+    },
+    "value": [
+     {
+      "fn": "sub_8b40"
+     },
+     {
+      "fn": "sub_8bf0"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c56f25f3b306aba0",
+    "builder": false
+   },
+   "refs": {
+    "id": "refs",
+    "kind": "table",
+    "title": "References",
+    "opts": {
+     "title": "References"
+    },
+    "value": [
+     {
+      "fn": "sub_8b40",
+      "at": "0x8b60",
+      "to": "0x1203a",
+      "kind": "code"
+     },
+     {
+      "fn": "sub_8bf0",
+      "at": "0x8c03",
+      "to": "0x1203a",
+      "kind": "code"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "ee085b944c395220",
+    "builder": false
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "sub_8b40: asm (uses marked)",
+    "opts": {
+     "title": "sub_8b40: asm (uses marked)",
+     "marks": {
+      "0x8b60": "hot",
+      "0x8c03": "hot"
+     }
+    },
+    "value": [
+     {
+      "address": "0x8b40",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x8b41",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x8b44",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x8b46",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x8b48",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x8b49",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x8b4d",
+      "bytes": "e8dea9ffff",
+      "text": "call 0x3530"
+     },
+     {
+      "address": "0x8b52",
+      "bytes": "4c8b2597e40000",
+      "text": "mov r12, qword ptr [rip + 0xe497]"
+     },
+     {
+      "address": "0x8b59",
+      "bytes": "488b15a0520600",
+      "text": "mov rdx, qword ptr [rip + 0x652a0]"
+     },
+     {
+      "address": "0x8b60",
+      "bytes": "488d35d3940000",
+      "text": "lea rsi, [rip + 0x94d3]"
+     },
+     {
+      "address": "0x8b67",
+      "bytes": "448b28",
+      "text": "mov r13d, dword ptr [rax]"
+     },
+     {
+      "address": "0x8b6a",
+      "bytes": "4889c3",
+      "text": "mov rbx, rax"
+     },
+     {
+      "address": "0x8b6d",
+      "bytes": "31c0",
+      "text": "xor eax, eax"
+     },
+     {
+      "address": "0x8b6f",
+      "bytes": "498b3c24",
+      "text": "mov rdi, qword ptr [r12]"
+     },
+     {
+      "address": "0x8b73",
+      "bytes": "e8e8f8ffff",
+      "text": "call 0x8460"
+     },
+     {
+      "address": "0x8b78",
+      "bytes": "4585ed",
+      "text": "test r13d, r13d"
+     },
+     {
+      "address": "0x8b7b",
+      "bytes": "0f8589adffff",
+      "text": "jne 0x390a"
+     },
+     {
+      "address": "0x8b81",
+      "bytes": "498b3c24",
+      "text": "mov rdi, qword ptr [r12]"
+     },
+     {
+      "address": "0x8b85",
+      "bytes": "488d15144e0600",
+      "text": "lea rdx, [rip + 0x64e14]"
+     },
+     {
+      "address": "0x8b8c",
+      "bytes": "488d35ad940000",
+      "text": "lea rsi, [rip + 0x94ad]"
+     },
+     {
+      "address": "0x8b93",
+      "bytes": "31c0",
+      "text": "xor eax, eax"
+     },
+     {
+      "address": "0x8b95",
+      "bytes": "e8c6f8ffff",
+      "text": "call 0x8460"
+     },
+     {
+      "address": "0x8b9a",
+      "bytes": "e871caffff",
+      "text": "call 0x5610"
+     },
+     {
+      "address": "0x8b9f",
+      "bytes": "90",
+      "text": "nop"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_8b40",
+     "address": "0x8b40",
+     "calls": [
+      "sub_5610",
+      "sub_8460"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "fd6cb360ed3cdc2c",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "sub_8b40: pseudo-C",
+    "opts": {
+     "title": "sub_8b40: pseudo-C"
+    },
+    "value": [
+     {
+      "address": "0x8b40",
+      "text": "sub_8b40"
+     },
+     {
+      "address": "0x8b40",
+      "text": "{"
+     },
+     {
+      "address": "0x8b4d",
+      "text": "    __errno_location();"
+     },
+     {
+      "address": "0x8b73",
+      "text": "    sub_8460(load64(&stderr), \"\n%s: \");"
+     },
+     {
+      "address": "0x8b95",
+      "text": "    sub_8460(load64(&stderr), \"%s: unexpected end of file\n\");"
+     },
+     {
+      "address": "0x8b9a",
+      "text": "    sub_5610();"
+     },
+     {
+      "address": "0x8ba0",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_8b40",
+     "address": "0x8b40",
+     "calls": [
+      "sub_5610",
+      "sub_8460"
+     ]
+    },
+    "ms": 4310,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "635fe4e433ecf679",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 247,
+  "hasBench": true,
+  "reads": [
+   "selection.strings",
+   "selection.users"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "strings",
+   "users",
+   "refs",
+   "asm",
+   "code"
+  ],
+  "body": "// Strings and who uses them\n// Every string in /usr/bin/gzip with the functions that reference it. Pick one: its uses are marked in the code.\n// The first fallback row comes from running the query now (.run()), then plain JavaScript picks it.\nimport { ui } from 'ninq/ui'\n\nconst gz = bin('/usr/bin/gzip')\nconst strings = gz.stringRefs()\n  .where(s => s.uses > 0)\n  .select(s => ({ text: s.text, uses: s.uses, fns: s.fns, address: s.address, at: s.at }))\n  .sort(s => -s.uses)\n\nconst rows = strings.run()\nconst pick = ui.selected('strings', rows.find(r => r.text.includes('%s')) || rows[0])\nconst where = ui.selected('users', { fn: pick.fns[0] }).fn\nconst marks = Object.fromEntries(pick.at.map(a => [a, 'hot']))\n\nexport default ui.bench('Strings in /usr/bin/gzip', {\n  strings: strings.as(ui.table({ title: 'Strings', columns: ['text', 'uses', 'fns'] })),\n  users: ui.table({ title: `Functions using \"${pick.text.slice(0, 30)}\"` }).of(pick.fns.map(fn => ({ fn }))),\n  refs: gz.refs(v.text(pick.text)).as(ui.table({ title: 'References' })),\n  asm: gz.fn(where).il('asm').as(ui.listing({ title: `${where}: asm (uses marked)`, marks })),\n  code: gz.fn(where).il('hlil').as(ui.listing({ title: `${where}: pseudo-C` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.strings",
+     "selection.users"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "users": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "refs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "asm": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "strings",
+  "title": "Strings in /usr/bin/gzip",
+  "script": "// Strings and who uses them\n// Every string in /usr/bin/gzip with the functions that reference it. Pick one: its uses are marked in the code.\n// The first fallback row comes from running the query now (.run()), then plain JavaScript picks it.\nimport { ui } from 'ninq/ui'\n\nconst gz = bin('/usr/bin/gzip')\nconst strings = gz.stringRefs()\n  .where(s => s.uses > 0)\n  .select(s => ({ text: s.text, uses: s.uses, fns: s.fns, address: s.address, at: s.at }))\n  .sort(s => -s.uses)\n\nconst rows = strings.run()\nconst pick = ui.selected('strings', rows.find(r => r.text.includes('%s')) || rows[0])\nconst where = ui.selected('users', { fn: pick.fns[0] }).fn\nconst marks = Object.fromEntries(pick.at.map(a => [a, 'hot']))\n\nexport default ui.bench('Strings in /usr/bin/gzip', {\n  strings: strings.as(ui.table({ title: 'Strings', columns: ['text', 'uses', 'fns'] })),\n  users: ui.table({ title: `Functions using \"${pick.text.slice(0, 30)}\"` }).of(pick.fns.map(fn => ({ fn }))),\n  refs: gz.refs(v.text(pick.text)).as(ui.table({ title: 'References' })),\n  asm: gz.fn(where).il('asm').as(ui.listing({ title: `${where}: asm (uses marked)`, marks })),\n  code: gz.fn(where).il('hlil').as(ui.listing({ title: `${where}: pseudo-C` })),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 60],\n    children: [\n      { split: 'col', sizes: [60, 20, 20], children: [{ tabs: ['strings'], active: 'strings' }, { tabs: ['users'], active: 'users' }, { tabs: ['refs'], active: 'refs' }] },\n      { tabs: ['asm', 'code'], active: 'asm' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       60,
+       20,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "strings"
+        ],
+        "active": "strings"
+       },
+       {
+        "tabs": [
+         "users"
+        ],
+        "active": "users"
+       },
+       {
+        "tabs": [
+         "refs"
+        ],
+        "active": "refs"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm",
+       "code"
+      ],
+      "active": "asm"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings",
+    "opts": {
+     "title": "Strings",
+     "columns": [
+      "text",
+      "uses",
+      "fns"
+     ]
+    },
+    "value": [
+     {
+      "text": "%5.1f%%",
+      "uses": 4,
+      "fns": [
+       "sub_f480",
+       "sub_f8d0",
+       "sub_fff0"
+      ],
+      "address": "0x12111",
+      "at": [
+       "0xf59b",
+       "0xf653",
+       "0xfa7f",
+       "0x10a36"
+      ]
+     },
+     {
+      "text": "Bad table\n",
+      "uses": 2,
+      "fns": [
+       "sub_8690",
+       "sub_b5c0"
+      ],
+      "address": "0x12018",
+      "at": [
+       "0x89a6",
+       "0xb7df"
+      ]
+     },
+     {
+      "text": "\n%s: ",
+      "uses": 2,
+      "fns": [
+       "sub_8b40",
+       "sub_8bf0"
+      ],
+      "address": "0x1203a",
+      "at": [
+       "0x8b60",
+       "0x8c03"
+      ]
+     },
+     {
+      "text": "corrupt input.",
+      "uses": 2,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x1208b",
+      "at": [
+       "0xda98",
+       "0xdad4"
+      ]
+     },
+     {
+      "text": ".gz",
+      "uses": 2,
+      "fns": [
+       "main",
+       "sub_fff0"
+      ],
+      "address": "0x12190",
+      "at": [
+       "0x3b30",
+       "0x100d0"
+      ]
+     },
+     {
+      "text": "%s: %s: file name too long\n",
+      "uses": 2,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12194",
+      "at": [
+       "0x10197",
+       "0x10bbb"
+      ]
+     },
+     {
+      "text": "ab:cdfhH?klLmMnNqrS:tvVZ123456789",
+      "uses": 2,
+      "fns": [
+       "main"
+      ],
+      "address": "0x133c0",
+      "at": [
+       "0x3b0d",
+       "0x3d00"
+      ]
+     },
+     {
+      "text": "(NULL)",
+      "uses": 1,
+      "fns": [
+       "sub_6180"
+      ],
+      "address": "0x12004",
+      "at": [
+       "0x6957"
+      ]
+     },
+     {
+      "text": "\n%s: %s: %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_8650"
+      ],
+      "address": "0x1200b",
+      "at": [
+       "0x8669"
+      ]
+     },
+     {
+      "text": "\n%s: memory_exhausted\n",
+      "uses": 1,
+      "fns": [
+       "sub_89c0"
+      ],
+      "address": "0x12023",
+      "at": [
+       "0x89c8"
+      ]
+     },
+     {
+      "text": "%s: unexpected end of file\n",
+      "uses": 1,
+      "fns": [
+       "sub_8b40"
+      ],
+      "address": "0x12040",
+      "at": [
+       "0x8b8c"
+      ]
+     },
+     {
+      "text": "\n%s: %s: not in gzip format\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x1205c",
+      "at": [
+       "0xa10e"
+      ]
+     },
+     {
+      "text": "len %lu, siz %lu\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x12079",
+      "at": [
+       "0xcccb"
+      ]
+     },
+     {
+      "text": "%s: %s: warning: %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x1209a",
+      "at": [
+       "0xec94"
+      ]
+     },
+     {
+      "text": "bad pack level",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x120af",
+      "at": [
+       "0xf102"
+      ]
+     },
+     {
+      "text": "1.12",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x120be",
+      "at": [
+       "0xf2e8"
+      ]
+     },
+     {
+      "text": "%s %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x120c3",
+      "at": [
+       "0xf2f1"
+      ]
+     },
+     {
+      "text": "method  crc     date  time  ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120ca",
+      "at": [
+       "0xf760"
+      ]
+     },
+     {
+      "text": "uncompressed",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120e7",
+      "at": [
+       "0xf77c"
+      ]
+     },
+     {
+      "text": "                            ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x120f4",
+      "at": [
+       "0xf810"
+      ]
+     },
+     {
+      "text": " (totals)\n",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12119",
+      "at": [
+       "0xf668"
+      ]
+     },
+     {
+      "text": "%5s %08lx ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12124",
+      "at": [
+       "0xf707"
+      ]
+     },
+     {
+      "text": "%s%3d %02d:%02d ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x1212f",
+      "at": [
+       "0xf73d"
+      ]
+     },
+     {
+      "text": "??? ?? ??:?? ",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12140",
+      "at": [
+       "0xf898"
+      ]
+     },
+     {
+      "text": "de",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x1214e",
+      "at": [
+       "0xfb2d"
+      ]
+     },
+     {
+      "text": "read from",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12151",
+      "at": [
+       "0xfb0d"
+      ]
+     },
+     {
+      "text": "written to",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x1215b",
+      "at": [
+       "0xfb14"
+      ]
+     },
+     {
+      "text": "standard input",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12166",
+      "at": [
+       "0xfb5d"
+      ]
+     },
+     {
+      "text": " OK\n",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x12175",
+      "at": [
+       "0xfaeb"
+      ]
+     },
+     {
+      "text": "created",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x1217a",
+      "at": [
+       "0x10a57"
+      ]
+     },
+     {
+      "text": "replaced with",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12182",
+      "at": [
+       "0x10a61"
+      ]
+     },
+     {
+      "text": "%s: %s/%s: pathname too long\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121b0",
+      "at": [
+       "0x1065f"
+      ]
+     },
+     {
+      "text": ".tgz",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121ce",
+      "at": [
+       "0x104c4"
+      ]
+     },
+     {
+      "text": ".taz",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121d3",
+      "at": [
+       "0x104db"
+      ]
+     },
+     {
+      "text": "name too short",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121d8",
+      "at": [
+       "0x11f22"
+      ]
+     },
+     {
+      "text": "can't recover suffix\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121e7",
+      "at": [
+       "0x11efb"
+      ]
+     },
+     {
+      "text": ".tar",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x121fd",
+      "at": [
+       "0x11683"
+      ]
+     },
+     {
+      "text": "%s: %s already exists;",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12202",
+      "at": [
+       "0x10da7"
+      ]
+     },
+     {
+      "text": "\tnot overwritten\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12219",
+      "at": [
+       "0x11874"
+      ]
+     },
+     {
+      "text": "%s: %s compressed to %s\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x1222b",
+      "at": [
+       "0x11c46"
+      ]
+     },
+     {
+      "text": "%s:\t",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12244",
+      "at": [
+       "0x114f7"
+      ]
+     },
+     {
+      "text": "%s: timestamp restored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12249",
+      "at": [
+       "0x115b0"
+      ]
+     },
+     {
+      "text": " OK",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12261",
+      "at": [
+       "0x117f5"
+      ]
+     },
+     {
+      "text": " -- %s %s",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x12265",
+      "at": [
+       "0x10a71"
+      ]
+     },
+     {
+      "text": ".exe",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1226f",
+      "at": [
+       "0x3a04"
+      ]
+     },
+     {
+      "text": "GZIP",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x12274",
+      "at": [
+       "0x3a1b"
+      ]
+     },
+     {
+      "text": " \t",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x12279",
+      "at": [
+       "0x3a3b"
+      ]
+     },
+     {
+      "text": "Written by Jean-loup Gailly.\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1227c",
+      "at": [
+       "0x3e70"
+      ]
+     },
+     {
+      "text": "-%c: ",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x1229a",
+      "at": [
+       "0x4215"
+      ]
+     },
+     {
+      "text": "--%s: ",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x122a0",
+      "at": [
+       "0x3bc7"
+      ]
+     },
+     {
+      "text": "%s: invalid suffix '%s'\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x122a7",
+      "at": [
+       "0x41e8"
+      ]
+     },
+     {
+      "text": "Jan",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x12b40",
+      "at": [
+       "0xf731"
+      ]
+     },
+     {
+      "text": "Try `%s --help' for more information.\n",
+      "uses": 1,
+      "fns": [
+       "sub_85c0"
+      ],
+      "address": "0x133e8",
+      "at": [
+       "0x85c8"
+      ]
+     },
+     {
+      "text": "%s: %s: unknown method %d -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13410",
+      "at": [
+       "0xa2c8"
+      ]
+     },
+     {
+      "text": "%s: %s is encrypted -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13440",
+      "at": [
+       "0xa302"
+      ]
+     },
+     {
+      "text": "%s: %s has flags 0x%x -- not supported\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13468",
+      "at": [
+       "0x9af9"
+      ]
+     },
+     {
+      "text": "%s: %s: MTIME %lu out of range for this platform\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13490",
+      "at": [
+       "0xa258"
+      ]
+     },
+     {
+      "text": "%s: %s: extra field of %u bytes ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x134c8",
+      "at": [
+       "0x9e68"
+      ]
+     },
+     {
+      "text": "corrupted input -- file name too large",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x134f8",
+      "at": [
+       "0xa391"
+      ]
+     },
+     {
+      "text": "%s: %s: header checksum 0x%04x != computed checksum 0x%04x\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13520",
+      "at": [
+       "0x9c98"
+      ]
+     },
+     {
+      "text": "\n%s: %s: not a valid zip file\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13560",
+      "at": [
+       "0xa295"
+      ]
+     },
+     {
+      "text": "\n%s: %s: first entry not deflated or stored -- use unzip\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13580",
+      "at": [
+       "0xa337"
+      ]
+     },
+     {
+      "text": "\n%s: %s: encrypted file -- use unzip\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x135c0",
+      "at": [
+       "0xa36c"
+      ]
+     },
+     {
+      "text": "\n%s: %s: decompression OK, trailing zero bytes ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x135e8",
+      "at": [
+       "0xa225"
+      ]
+     },
+     {
+      "text": "\n%s: %s: decompression OK, trailing garbage ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_9540"
+      ],
+      "address": "0x13620",
+      "at": [
+       "0x9e35"
+      ]
+     },
+     {
+      "text": "invalid compressed data -- unexpected end of file",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13658",
+      "at": [
+       "0xc3f3"
+      ]
+     },
+     {
+      "text": "invalid compressed data -- Huffman code bit length out of range",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13690",
+      "at": [
+       "0xc494"
+      ]
+     },
+     {
+      "text": "too many leaves in Huffman tree",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x136d0",
+      "at": [
+       "0xc4b0"
+      ]
+     },
+     {
+      "text": "too few leaves in Huffman tree",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x136f0",
+      "at": [
+       "0xc488"
+      ]
+     },
+     {
+      "text": "invalid compressed data--length error",
+      "uses": 1,
+      "fns": [
+       "sub_bef0"
+      ],
+      "address": "0x13710",
+      "at": [
+       "0xc4a0"
+      ]
+     },
+     {
+      "text": "invalid compressed data--format violated",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13738",
+      "at": [
+       "0xc69e"
+      ]
+     },
+     {
+      "text": "invalid compressed data--length mismatch",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13768",
+      "at": [
+       "0xccdc"
+      ]
+     },
+     {
+      "text": "internal error, invalid method",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13798",
+      "at": [
+       "0xc8a9"
+      ]
+     },
+     {
+      "text": "\n%s: %s: invalid compressed data--crc error\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x137b8",
+      "at": [
+       "0xc773"
+      ]
+     },
+     {
+      "text": "\n%s: %s: invalid compressed data--length error\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x137e8",
+      "at": [
+       "0xc7b1"
+      ]
+     },
+     {
+      "text": "%s: %s has more than one entry--rest ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13818",
+      "at": [
+       "0xcc7d"
+      ]
+     },
+     {
+      "text": "%s: %s has more than one entry -- unchanged\n",
+      "uses": 1,
+      "fns": [
+       "sub_c4c0"
+      ],
+      "address": "0x13848",
+      "at": [
+       "0xcb33"
+      ]
+     },
+     {
+      "text": "corrupt input. Use zcat to recover some data.",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x13878",
+      "at": [
+       "0xdacd"
+      ]
+     },
+     {
+      "text": "\n%s: %s: warning, unknown flags 0x%x\n",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x138a8",
+      "at": [
+       "0xda57"
+      ]
+     },
+     {
+      "text": "\n%s: %s: compressed with %d bits, can only handle %d bits\n",
+      "uses": 1,
+      "fns": [
+       "sub_d340"
+      ],
+      "address": "0x138d0",
+      "at": [
+       "0xda17"
+      ]
+     },
+     {
+      "text": "file timestamp out of range for gzip format",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x13910",
+      "at": [
+       "0xec8d"
+      ]
+     },
+     {
+      "text": "%s: %s: file size changed while zipping\n",
+      "uses": 1,
+      "fns": [
+       "sub_dbe0"
+      ],
+      "address": "0x13940",
+      "at": [
+       "0xe6ba"
+      ]
+     },
+     {
+      "text": "Copyright (C) 2018 Free Software Foundation, Inc.",
+      "uses": 1,
+      "fns": [
+       "sub_f2e0"
+      ],
+      "address": "0x13970",
+      "at": [
+       "0xf311"
+      ]
+     },
+     {
+      "text": "%*.*s %*.*s  ratio uncompressed_name\n",
+      "uses": 1,
+      "fns": [
+       "sub_f480"
+      ],
+      "address": "0x139a8",
+      "at": [
+       "0xf7a3"
+      ]
+     },
+     {
+      "text": "%s: compressed data not %s a terminal. Use -f to force %scompression.\nFor help, type: %s -h\n",
+      "uses": 1,
+      "fns": [
+       "sub_f8d0"
+      ],
+      "address": "0x139d0",
+      "at": [
+       "0xfb42"
+      ]
+     },
+     {
+      "text": "%s: %s is a directory -- ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a30",
+      "at": [
+       "0x10f62"
+      ]
+     },
+     {
+      "text": "%s: %s is not a directory or a regular file - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a58",
+      "at": [
+       "0x10b11"
+      ]
+     },
+     {
+      "text": "%s: %s is set-user-ID on execution - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13a90",
+      "at": [
+       "0x10ae1"
+      ]
+     },
+     {
+      "text": "%s: %s is set-group-ID on execution - ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13ac0",
+      "at": [
+       "0x11450"
+      ]
+     },
+     {
+      "text": "%s: %s has the sticky bit set - file ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13af0",
+      "at": [
+       "0x118be"
+      ]
+     },
+     {
+      "text": "%s: %s has %lu other link%s -- file ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b20",
+      "at": [
+       "0x103f9"
+      ]
+     },
+     {
+      "text": "%s: %s: unknown suffix -- ignored\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b50",
+      "at": [
+       "0x10b72"
+      ]
+     },
+     {
+      "text": "%s: %s already has %s suffix -- unchanged\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13b78",
+      "at": [
+       "0x10c03"
+      ]
+     },
+     {
+      "text": "internal error in shorten_name",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13ba8",
+      "at": [
+       "0x11f07"
+      ]
+     },
+     {
+      "text": " do you wish to overwrite (y or n)? ",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13bc8",
+      "at": [
+       "0x10de8"
+      ]
+     },
+     {
+      "text": "%s: %s: warning, name truncated\n",
+      "uses": 1,
+      "fns": [
+       "sub_fff0"
+      ],
+      "address": "0x13bf0",
+      "at": [
+       "0x11e76"
+      ]
+     },
+     {
+      "text": "Compress or uncompress FILEs (by default, compress FILES in-place).",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c18",
+      "at": [
+       "0x3da3"
+      ]
+     },
+     {
+      "text": "%s: %s: non-option in GZIP environment variable\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c60",
+      "at": [
+       "0x4307"
+      ]
+     },
+     {
+      "text": "%s: warning: GZIP environment variable is deprecated; use an alias or script\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13c98",
+      "at": [
+       "0x3d4d"
+      ]
+     },
+     {
+      "text": "%s: -b operand is not an integer\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13ce8",
+      "at": [
+       "0x3f50"
+      ]
+     },
+     {
+      "text": "Usage: %s [OPTION]... [FILE]...\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d10",
+      "at": [
+       "0x3d87"
+      ]
+     },
+     {
+      "text": "%s: -Z not supported in this version\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d38",
+      "at": [
+       "0x3e8a"
+      ]
+     },
+     {
+      "text": "option not valid in GZIP environment variable\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d60",
+      "at": [
+       "0x3bdc"
+      ]
+     },
+     {
+      "text": "%s: option --ascii ignored on this system\n",
+      "uses": 1,
+      "fns": [
+       "main"
+      ],
+      "address": "0x13d90",
+      "at": [
+       "0x4095"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "5229439730203ca3",
+    "builder": false
+   },
+   "users": {
+    "id": "users",
+    "kind": "table",
+    "title": "Functions using \"\n%s: \"",
+    "opts": {
+     "title": "Functions using \"\n%s: \""
+    },
+    "value": [
+     {
+      "fn": "sub_8b40"
+     },
+     {
+      "fn": "sub_8bf0"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c56f25f3b306aba0",
+    "builder": false
+   },
+   "refs": {
+    "id": "refs",
+    "kind": "table",
+    "title": "References",
+    "opts": {
+     "title": "References"
+    },
+    "value": [
+     {
+      "fn": "sub_8b40",
+      "at": "0x8b60",
+      "to": "0x1203a",
+      "kind": "code"
+     },
+     {
+      "fn": "sub_8bf0",
+      "at": "0x8c03",
+      "to": "0x1203a",
+      "kind": "code"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "ee085b944c395220",
+    "builder": false
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "sub_8b40: asm (uses marked)",
+    "opts": {
+     "title": "sub_8b40: asm (uses marked)",
+     "marks": {
+      "0x8b60": "hot",
+      "0x8c03": "hot"
+     }
+    },
+    "value": [
+     {
+      "address": "0x8b40",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x8b41",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x8b44",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x8b46",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x8b48",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x8b49",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x8b4d",
+      "bytes": "e8dea9ffff",
+      "text": "call 0x3530"
+     },
+     {
+      "address": "0x8b52",
+      "bytes": "4c8b2597e40000",
+      "text": "mov r12, qword ptr [rip + 0xe497]"
+     },
+     {
+      "address": "0x8b59",
+      "bytes": "488b15a0520600",
+      "text": "mov rdx, qword ptr [rip + 0x652a0]"
+     },
+     {
+      "address": "0x8b60",
+      "bytes": "488d35d3940000",
+      "text": "lea rsi, [rip + 0x94d3]"
+     },
+     {
+      "address": "0x8b67",
+      "bytes": "448b28",
+      "text": "mov r13d, dword ptr [rax]"
+     },
+     {
+      "address": "0x8b6a",
+      "bytes": "4889c3",
+      "text": "mov rbx, rax"
+     },
+     {
+      "address": "0x8b6d",
+      "bytes": "31c0",
+      "text": "xor eax, eax"
+     },
+     {
+      "address": "0x8b6f",
+      "bytes": "498b3c24",
+      "text": "mov rdi, qword ptr [r12]"
+     },
+     {
+      "address": "0x8b73",
+      "bytes": "e8e8f8ffff",
+      "text": "call 0x8460"
+     },
+     {
+      "address": "0x8b78",
+      "bytes": "4585ed",
+      "text": "test r13d, r13d"
+     },
+     {
+      "address": "0x8b7b",
+      "bytes": "0f8589adffff",
+      "text": "jne 0x390a"
+     },
+     {
+      "address": "0x8b81",
+      "bytes": "498b3c24",
+      "text": "mov rdi, qword ptr [r12]"
+     },
+     {
+      "address": "0x8b85",
+      "bytes": "488d15144e0600",
+      "text": "lea rdx, [rip + 0x64e14]"
+     },
+     {
+      "address": "0x8b8c",
+      "bytes": "488d35ad940000",
+      "text": "lea rsi, [rip + 0x94ad]"
+     },
+     {
+      "address": "0x8b93",
+      "bytes": "31c0",
+      "text": "xor eax, eax"
+     },
+     {
+      "address": "0x8b95",
+      "bytes": "e8c6f8ffff",
+      "text": "call 0x8460"
+     },
+     {
+      "address": "0x8b9a",
+      "bytes": "e871caffff",
+      "text": "call 0x5610"
+     },
+     {
+      "address": "0x8b9f",
+      "bytes": "90",
+      "text": "nop"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_8b40",
+     "address": "0x8b40",
+     "calls": [
+      "sub_5610",
+      "sub_8460"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "fd6cb360ed3cdc2c",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "sub_8b40: pseudo-C",
+    "opts": {
+     "title": "sub_8b40: pseudo-C"
+    },
+    "value": [
+     {
+      "address": "0x8b40",
+      "text": "sub_8b40"
+     },
+     {
+      "address": "0x8b40",
+      "text": "{"
+     },
+     {
+      "address": "0x8b4d",
+      "text": "    __errno_location();"
+     },
+     {
+      "address": "0x8b73",
+      "text": "    sub_8460(load64(&stderr), \"\n%s: \");"
+     },
+     {
+      "address": "0x8b95",
+      "text": "    sub_8460(load64(&stderr), \"%s: unexpected end of file\n\");"
+     },
+     {
+      "address": "0x8b9a",
+      "text": "    sub_5610();"
+     },
+     {
+      "address": "0x8ba0",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "gzip"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "sub_8b40",
+     "address": "0x8b40",
+     "calls": [
+      "sub_5610",
+      "sub_8460"
+     ]
+    },
+    "ms": 4310,
+    "paths": [
+     "/usr/bin/gzip"
+    ],
+    "tags": [
+     "file:gzip"
+    ],
+    "hash": "635fe4e433ecf679",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 247,
+  "hasBench": true,
+  "reads": [
+   "selection.strings",
+   "selection.users"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "strings",
+   "users",
+   "refs",
+   "asm",
+   "code"
+  ],
+  "body": "// Strings and who uses them\n// Every string in /usr/bin/gzip with the functions that reference it. Pick one: its uses are marked in the code.\n// The first fallback row comes from running the query now (.run()), then plain JavaScript picks it.\nimport { ui } from 'ninq/ui'\n\nconst gz = bin('/usr/bin/gzip')\nconst strings = gz.stringRefs()\n  .where(s => s.uses > 0)\n  .select(s => ({ text: s.text, uses: s.uses, fns: s.fns, address: s.address, at: s.at }))\n  .sort(s => -s.uses)\n\nconst rows = strings.run()\nconst pick = ui.selected('strings', rows.find(r => r.text.includes('%s')) || rows[0])\nconst where = ui.selected('users', { fn: pick.fns[0] }).fn\nconst marks = Object.fromEntries(pick.at.map(a => [a, 'hot']))\n\nexport default ui.bench('Strings in /usr/bin/gzip', {\n  strings: strings.as(ui.table({ title: 'Strings', columns: ['text', 'uses', 'fns'] })),\n  users: ui.table({ title: `Functions using \"${pick.text.slice(0, 30)}\"` }).of(pick.fns.map(fn => ({ fn }))),\n  refs: gz.refs(v.text(pick.text)).as(ui.table({ title: 'References' })),\n  asm: gz.fn(where).il('asm').as(ui.listing({ title: `${where}: asm (uses marked)`, marks })),\n  code: gz.fn(where).il('hlil').as(ui.listing({ title: `${where}: pseudo-C` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.strings",
+     "selection.users"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "users": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "refs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "asm": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gzip"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Strings in /usr/bin/gzip",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Strings in /usr/bin/gzip.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "strings",
+      "anchor": "Tiles.strings",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "users",
+      "anchor": "Tiles.users",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "refs",
+      "anchor": "Tiles.refs",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "asm",
+      "anchor": "Tiles.asm",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

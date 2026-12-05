@@ -1,0 +1,1027 @@
+{
+ "name": "callgraph",
+ "ms": 52,
+ "full": {
+  "name": "callgraph",
+  "title": "Call graph: demo:shapes",
+  "script": "// Who calls whom\n// The call graph of a small game loop, and the paths from main to the function you pick. Calls through pointers\n// (all[i]->ops->update) are not edges, so Actor_Seek has no path from main: the graph says only what it can see.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst target = ui.selected('fns', { name: 'Actor_New' }).name\nconst paths = shapes.callgraph().from('main').to(target).paths({ max: 6 })\n\nexport default ui.bench('Call graph: demo:shapes', {\n  graph: shapes.callgraph().edges().where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones').as(ui.graph({ title: 'Every direct call', dir: 'LR' })),\n  fns: shapes.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  paths: paths.as(ui.graph({ title: `main → ${target}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  callers: shapes.fn(target).callers().as(ui.table({ title: `Who calls ${target}` })),\n}).state({\n  layout: {\n    split: 'col', sizes: [55, 45],\n    children: [\n      { split: 'row', sizes: [72, 28], children: [{ tabs: ['graph'], active: 'graph' }, { tabs: ['fns'], active: 'fns' }] },\n      { split: 'row', sizes: [60, 40], children: [{ tabs: ['paths', 'list'], active: 'paths' }, { tabs: ['callers'], active: 'callers' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       72,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "graph"
+        ],
+        "active": "graph"
+       },
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       60,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "paths",
+         "list"
+        ],
+        "active": "paths"
+       },
+       {
+        "tabs": [
+         "callers"
+        ],
+        "active": "callers"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "Every direct call",
+    "opts": {
+     "title": "Every direct call",
+     "dir": "LR"
+    },
+    "value": [
+     {
+      "from": "Actor_UpdateHealth",
+      "to": "Actor_SetState",
+      "at": "0x11cc",
+      "kind": "direct"
+     },
+     {
+      "from": "Turret_Update",
+      "to": "Actor_UpdateHealth",
+      "at": "0x11f3",
+      "kind": "direct"
+     },
+     {
+      "from": "Soldier_Update",
+      "to": "Actor_Seek",
+      "at": "0x1255",
+      "kind": "direct"
+     },
+     {
+      "from": "Soldier_Update",
+      "to": "Actor_Move",
+      "at": "0x1260",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1352",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1376",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1396",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "World_Step",
+      "at": "0x13d0",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "27d4ddfc8e70a421",
+    "builder": false
+   },
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "_start",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Actor_Draw",
+      "size": 57
+     },
+     {
+      "name": "Actor_SetState",
+      "size": 5
+     },
+     {
+      "name": "Actor_UpdateHealth",
+      "size": 44
+     },
+     {
+      "name": "Turret_Update",
+      "size": 39
+     },
+     {
+      "name": "Actor_Heal",
+      "size": 15
+     },
+     {
+      "name": "Actor_Move",
+      "size": 17
+     },
+     {
+      "name": "Actor_Seek",
+      "size": 46
+     },
+     {
+      "name": "Soldier_Update",
+      "size": 34
+     },
+     {
+      "name": "Actor_New",
+      "size": 104
+     },
+     {
+      "name": "World_Step",
+      "size": 73
+     },
+     {
+      "name": "main",
+      "size": 253
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "d03cd234bd3dcd8c",
+    "builder": false
+   },
+   "paths": {
+    "id": "paths",
+    "kind": "graph",
+    "title": "main → Actor_New",
+    "opts": {
+     "title": "main → Actor_New",
+     "dir": "LR"
+    },
+    "value": [
+     [
+      "main",
+      "Actor_New"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "c6421cd7f7875e8a",
+    "builder": false
+   },
+   "list": {
+    "id": "list",
+    "kind": "table",
+    "title": "Paths",
+    "opts": {
+     "title": "Paths"
+    },
+    "value": [
+     [
+      "main",
+      "Actor_New"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "37b50d03593975ed",
+    "builder": false
+   },
+   "callers": {
+    "id": "callers",
+    "kind": "table",
+    "title": "Who calls Actor_New",
+    "opts": {
+     "title": "Who calls Actor_New"
+    },
+    "value": [
+     {
+      "fn": "main",
+      "at": "0x1352",
+      "kind": "call"
+     },
+     {
+      "fn": "main",
+      "at": "0x1376",
+      "kind": "call"
+     },
+     {
+      "fn": "main",
+      "at": "0x1396",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "Actor_New",
+     "address": "0x126a",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "98dd46f5e82da2d3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 39,
+  "hasBench": true,
+  "reads": [
+   "selection.fns"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "graph",
+   "fns",
+   "paths",
+   "list",
+   "callers"
+  ],
+  "body": "// Who calls whom\n// The call graph of a small game loop, and the paths from main to the function you pick. Calls through pointers\n// (all[i]->ops->update) are not edges, so Actor_Seek has no path from main: the graph says only what it can see.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst target = ui.selected('fns', { name: 'Actor_New' }).name\nconst paths = shapes.callgraph().from('main').to(target).paths({ max: 6 })\n\nexport default ui.bench('Call graph: demo:shapes', {\n  graph: shapes.callgraph().edges().where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones').as(ui.graph({ title: 'Every direct call', dir: 'LR' })),\n  fns: shapes.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  paths: paths.as(ui.graph({ title: `main → ${target}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  callers: shapes.fn(target).callers().as(ui.table({ title: `Who calls ${target}` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.fns"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "paths": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "list": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "callers": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "callgraph",
+  "title": "Call graph: demo:shapes",
+  "script": "// Who calls whom\n// The call graph of a small game loop, and the paths from main to the function you pick. Calls through pointers\n// (all[i]->ops->update) are not edges, so Actor_Seek has no path from main: the graph says only what it can see.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst target = ui.selected('fns', { name: 'Actor_New' }).name\nconst paths = shapes.callgraph().from('main').to(target).paths({ max: 6 })\n\nexport default ui.bench('Call graph: demo:shapes', {\n  graph: shapes.callgraph().edges().where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones').as(ui.graph({ title: 'Every direct call', dir: 'LR' })),\n  fns: shapes.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  paths: paths.as(ui.graph({ title: `main → ${target}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  callers: shapes.fn(target).callers().as(ui.table({ title: `Who calls ${target}` })),\n}).state({\n  layout: {\n    split: 'col', sizes: [55, 45],\n    children: [\n      { split: 'row', sizes: [72, 28], children: [{ tabs: ['graph'], active: 'graph' }, { tabs: ['fns'], active: 'fns' }] },\n      { split: 'row', sizes: [60, 40], children: [{ tabs: ['paths', 'list'], active: 'paths' }, { tabs: ['callers'], active: 'callers' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "split": "row",
+      "sizes": [
+       72,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "graph"
+        ],
+        "active": "graph"
+       },
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       }
+      ]
+     },
+     {
+      "split": "row",
+      "sizes": [
+       60,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "paths",
+         "list"
+        ],
+        "active": "paths"
+       },
+       {
+        "tabs": [
+         "callers"
+        ],
+        "active": "callers"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "Every direct call",
+    "opts": {
+     "title": "Every direct call",
+     "dir": "LR"
+    },
+    "value": [
+     {
+      "from": "Actor_UpdateHealth",
+      "to": "Actor_SetState",
+      "at": "0x11cc",
+      "kind": "direct"
+     },
+     {
+      "from": "Turret_Update",
+      "to": "Actor_UpdateHealth",
+      "at": "0x11f3",
+      "kind": "direct"
+     },
+     {
+      "from": "Soldier_Update",
+      "to": "Actor_Seek",
+      "at": "0x1255",
+      "kind": "direct"
+     },
+     {
+      "from": "Soldier_Update",
+      "to": "Actor_Move",
+      "at": "0x1260",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1352",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1376",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "Actor_New",
+      "at": "0x1396",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "World_Step",
+      "at": "0x13d0",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "27d4ddfc8e70a421",
+    "builder": false
+   },
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "_start",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Actor_Draw",
+      "size": 57
+     },
+     {
+      "name": "Actor_SetState",
+      "size": 5
+     },
+     {
+      "name": "Actor_UpdateHealth",
+      "size": 44
+     },
+     {
+      "name": "Turret_Update",
+      "size": 39
+     },
+     {
+      "name": "Actor_Heal",
+      "size": 15
+     },
+     {
+      "name": "Actor_Move",
+      "size": 17
+     },
+     {
+      "name": "Actor_Seek",
+      "size": 46
+     },
+     {
+      "name": "Soldier_Update",
+      "size": 34
+     },
+     {
+      "name": "Actor_New",
+      "size": 104
+     },
+     {
+      "name": "World_Step",
+      "size": 73
+     },
+     {
+      "name": "main",
+      "size": 253
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "d03cd234bd3dcd8c",
+    "builder": false
+   },
+   "paths": {
+    "id": "paths",
+    "kind": "graph",
+    "title": "main → Actor_New",
+    "opts": {
+     "title": "main → Actor_New",
+     "dir": "LR"
+    },
+    "value": [
+     [
+      "main",
+      "Actor_New"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "c6421cd7f7875e8a",
+    "builder": false
+   },
+   "list": {
+    "id": "list",
+    "kind": "table",
+    "title": "Paths",
+    "opts": {
+     "title": "Paths"
+    },
+    "value": [
+     [
+      "main",
+      "Actor_New"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "37b50d03593975ed",
+    "builder": false
+   },
+   "callers": {
+    "id": "callers",
+    "kind": "table",
+    "title": "Who calls Actor_New",
+    "opts": {
+     "title": "Who calls Actor_New"
+    },
+    "value": [
+     {
+      "fn": "main",
+      "at": "0x1352",
+      "kind": "call"
+     },
+     {
+      "fn": "main",
+      "at": "0x1376",
+      "kind": "call"
+     },
+     {
+      "fn": "main",
+      "at": "0x1396",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "Actor_New",
+     "address": "0x126a",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "98dd46f5e82da2d3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 39,
+  "hasBench": true,
+  "reads": [
+   "selection.fns"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "graph",
+   "fns",
+   "paths",
+   "list",
+   "callers"
+  ],
+  "body": "// Who calls whom\n// The call graph of a small game loop, and the paths from main to the function you pick. Calls through pointers\n// (all[i]->ops->update) are not edges, so Actor_Seek has no path from main: the graph says only what it can see.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst target = ui.selected('fns', { name: 'Actor_New' }).name\nconst paths = shapes.callgraph().from('main').to(target).paths({ max: 6 })\n\nexport default ui.bench('Call graph: demo:shapes', {\n  graph: shapes.callgraph().edges().where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones').as(ui.graph({ title: 'Every direct call', dir: 'LR' })),\n  fns: shapes.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  paths: paths.as(ui.graph({ title: `main → ${target}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  callers: shapes.fn(target).callers().as(ui.table({ title: `Who calls ${target}` })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.fns"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "paths": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "list": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "callers": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Call graph: demo:shapes",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Call graph: demo:shapes.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "graph",
+      "anchor": "Tiles.graph",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "fns",
+      "anchor": "Tiles.fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "paths",
+      "anchor": "Tiles.paths",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "list",
+      "anchor": "Tiles.list",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "callers",
+      "anchor": "Tiles.callers",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

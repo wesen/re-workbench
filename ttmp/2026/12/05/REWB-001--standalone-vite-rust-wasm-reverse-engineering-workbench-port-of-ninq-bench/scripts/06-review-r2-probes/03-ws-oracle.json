@@ -1,0 +1,4282 @@
+{
+ "name": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.name()"
+    ],
+    "ok": true,
+    "answer": {
+     "value": "state",
+     "logs": [],
+     "changed": [],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "dispatch-why": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.dispatch({ type: 'tasks/move', id: 5, to: 'done' }, { why: 'probe' })"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "changed": [
+       "tasks"
+      ],
+      "rerun": false,
+      "reason": [],
+      "history": {
+       "undo": 1,
+       "redo": 0
+      },
+      "seq": 1
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "png', status: 'done', area: 'files' },\n    { id: 3, title: 'Find the q setb record', status: 'doing', area: 'format' },\n    { id: 4, title: 'Compare the neutral and contrast jobs', status: 'doing', area: 'format' },\n    { id: 5, title: 'Name the remaining remote commands', status: 'done', area: 'protocol' },\n    { id: 6, title: 'Write the paper size table', status: 'todo', area: 'docs' },\n  ],\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "done",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "events": [],
+    "selection": {},
+    "params": {},
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "tasks/move",
+       "id": 5,
+       "to": "done"
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "why": "probe",
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "dispatch-then-read": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "workspace.dispatch({ type: 'tasks/move', id: 5, to: 'done' }); return [workspace.state().tasks[4], ui.state().tasks[4]]"
+    ],
+    "ok": true,
+    "answer": {
+     "value": [
+      {
+       "id": 5,
+       "title": "Name the remaining remote commands",
+       "status": "done",
+       "area": "protocol"
+      },
+      {
+       "id": 5,
+       "title": "Name the remaining remote commands",
+       "status": "done",
+       "area": "protocol"
+      }
+     ],
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "png', status: 'done', area: 'files' },\n    { id: 3, title: 'Find the q setb record', status: 'doing', area: 'format' },\n    { id: 4, title: 'Compare the neutral and contrast jobs', status: 'doing', area: 'format' },\n    { id: 5, title: 'Name the remaining remote commands', status: 'done', area: 'protocol' },\n    { id: 6, title: 'Write the paper size table', status: 'todo', area: 'docs' },\n  ],\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "done",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "events": [],
+    "selection": {},
+    "params": {},
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "tasks/move",
+       "id": 5,
+       "to": "done"
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "run-mid-eval": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "files",
+     "log('before'); workspace.select('x', 1); const r = workspace.run(); log('after'); return r"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "problem": null,
+      "errors": {}
+     },
+     "logs": [
+      "after"
+     ],
+     "changed": [],
+     "evidence": {
+      "basis": "static",
+      "assumes": []
+     }
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "30],\n    children: [\n      {\n        split: 'col',\n        sizes: [10.78, 44.12, 45.1],\n        children: [\n          { tabs: ['controls'], active: 'controls' },\n          { tabs: ['summary'], active: 'summary' },\n          { tabs: ['hex'], active: 'hex' },\n        ],\n      },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n  selection: { x: 1 },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {
+     "x": 1
+    },
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "selection/set",
+       "id": "x",
+       "value": 1
+      }
+     ],
+     "changed": [
+      "selection.x"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "run-twice-then": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "files",
+     "const r = workspace.run(); return [r, workspace.name()]"
+    ],
+    "ok": true,
+    "answer": {
+     "value": [
+      {
+       "problem": null,
+       "errors": {}
+      },
+      "files"
+     ],
+     "logs": [],
+     "changed": [],
+     "evidence": {
+      "basis": "static",
+      "assumes": []
+     }
+    }
+   },
+   {
+    "step": [
+     "run",
+     "files"
+    ],
+    "ok": true,
+    "keys": [
+     "binds",
+     "body",
+     "docs",
+     "effects",
+     "gen",
+     "hasBench",
+     "history",
+     "ids",
+     "keys",
+     "logs",
+     "look",
+     "ms",
+     "name",
+     "notes",
+     "params",
+     "pending",
+     "problem",
+     "producers",
+     "proposal",
+     "reads",
+     "rev",
+     "script",
+     "selectors",
+     "slices",
+     "state",
+     "store",
+     "tiles",
+     "title"
+    ]
+   }
+  ],
+  "after": {
+   "script_tail": " documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "tiles-fresh": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "files",
+     "return workspace.tiles()"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "title": "Real files, one grammar each",
+      "problem": null,
+      "tiles": {
+       "controls": {
+        "kind": "controls",
+        "title": "controls",
+        "error": null,
+        "status": "done",
+        "preview": "1 items: [{\"name\": \"file\", \"kind\": \"choice\", \"choices\": [\"logo.png\", \"changelog.gz\", \"archive.zip\", \"demo:proto (ELF)\"], \"doc\": \"Which file to read.\", \"value\": null}]"
+       },
+       "tree": {
+        "kind": "tree",
+        "title": "logo.png: structure",
+        "error": null,
+        "status": "done",
+        "preview": "{\"name\": \"Png\", \"path\": \"Png\", \"kind\": \"Png\", \"start\": 0, \"end\": 1206, \"doc\": \"A PNG image: the signature, then chunks until IEND.\", \"children\": [{\"name\": \"signature\", \"path\": \"Png.signature\", \"kind\": \"magic\", \"start\": 0, \"end\": 8, \"value\": \"89 50 4e 47 0d 0a 1a 0a\"}, {\"name\": \"chunks\", \"path\": \"Png.chunks\", \"kind\": \"array\", \"start\": 8, \"end\": 1206, \"children\": [{\"name\": \"0\", \"path\": \"Png.chunks[0\u2026"
+       },
+       "hex": {
+        "kind": "hex",
+        "title": "logo.png: bytes",
+        "error": null,
+        "status": "done",
+        "preview": "{\"hex\": {\"hex\": \"89504e470d0a1a0a0000000d49484452000000300000003008060000005702f9870000047d4944415478daed5903b42c4710bdb18d7f623b99aedee7d8b66ddbb66d9bdb3513dbb66ddbb6937bb6f7bcc9ea0c9e26e7dfc755abaa6eddaac670fcdf50462950982d1c64d7328285af44c7f41723981400ae42e744188a38101851212b28e42e85fc5df3f38e425e53c8770af94a21af3bc8e197c14e83a100855956619fe36253fefcee20a1424e57d853ce42db281848d02d14c671317df4f\u2026"
+       },
+       "summary": {
+        "kind": "table",
+        "title": "Summary",
+        "error": null,
+        "status": "done",
+        "preview": "4 items: [{\"what\": \"issues\", \"is\": 0}, {\"what\": \"size\", \"is\": \"48 \u00d7 48\"}, {\"what\": \"chunks\", \"is\": 3}, {\"what\": \"inflated / expected\", \"is\": \"9264 / 9264\"}]"
+       },
+       "docs": {
+        "kind": "docs",
+        "title": "logo.png: documentation",
+        "error": null,
+        "status": "done",
+        "preview": "{\"root\": \"Png\", \"types\": [{\"name\": \"Png\", \"kind\": \"struct\", \"summary\": \"A PNG image: the signature, then chunks until IEND.\", \"details\": null, \"see\": [\"PngChunk\"], \"spec\": null, \"example\": null, \"size\": \"varies\", \"endian\": null, \"fields\": [{\"name\": \"signature\", \"anchor\": \"Png.signature\", \"type\": \"magic(89 50 4e 47 0d 0a 1a 0a)\", \"offset\": 0, \"size\": 8, \"summary\": null, \"details\": null, \"units\": nu\u2026"
+       }
+      },
+      "state": {
+       "layout": {
+        "split": "row",
+        "sizes": [
+         36,
+         34,
+         30
+        ],
+        "children": [
+         {
+          "split": "col",
+          "sizes": [
+           10.78,
+           44.12,
+           45.1
+          ],
+          "children": [
+           {
+            "tabs": [
+             "controls"
+            ],
+            "active": "controls"
+           },
+           {
+            "tabs": [
+             "summary"
+            ],
+            "active": "summary"
+           },
+           {
+            "tabs": [
+             "hex"
+            ],
+            "active": "hex"
+           }
+          ]
+         },
+         {
+          "tabs": [
+           "tree"
+          ],
+          "active": "tree"
+         },
+         {
+          "tabs": [
+           "docs"
+          ],
+          "active": "docs"
+         }
+        ]
+       },
+       "selection": {},
+       "params": {},
+       "nav": {
+        "fn": null,
+        "address": null,
+        "back": [],
+        "forward": []
+       }
+      }
+     },
+     "logs": [],
+     "changed": [],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": " documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "tile-missing": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "firmware",
+     "return workspace.tile('nope')"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "No tile 'nope' Tiles: controls, map, gaps, records, check, bytes, strings, entropy\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": " 1)' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [34, 36, 30],\n    children: [\n      { split: 'col', sizes: [11, 30, 61], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['map', 'gaps', 'check'], active: 'map' }, { tabs: ['records'], active: 'records' }] },\n      { tabs: ['bytes'], active: 'bytes' },\n      { tabs: ['strings', 'entropy'], active: 'strings' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      34,
+      36,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        29.41,
+        59.8
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "map",
+          "gaps",
+          "check"
+         ],
+         "active": "map"
+        },
+        {
+         "tabs": [
+          "records"
+         ],
+         "active": "records"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "bytes"
+       ],
+       "active": "bytes"
+      },
+      {
+       "tabs": [
+        "strings",
+        "entropy"
+       ],
+       "active": "strings"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "undo-nothing": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.undo()"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "Nothing to undo\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "undo-redo": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "workspace.dispatch({ type: 'tasks/move', id: 5, to: 'done' }); workspace.undo(); const r = workspace.redo(); return [r, workspace.history()]"
+    ],
+    "ok": true,
+    "answer": {
+     "value": [
+      {
+       "changed": [
+        "tasks"
+       ],
+       "rerun": false,
+       "reason": [],
+       "history": {
+        "undo": 1,
+        "redo": 0
+       },
+       "seq": 3
+      },
+      [
+       {
+        "n": 2,
+        "kind": "redo",
+        "by": "agent",
+        "time": 1796507744.2734785,
+        "of": 0,
+        "changed": [
+         "tasks"
+        ],
+        "undone": false
+       },
+       {
+        "n": 1,
+        "kind": "undo",
+        "by": "agent",
+        "time": 1796507744.2220354,
+        "of": 0,
+        "changed": [
+         "tasks"
+        ],
+        "undone": false
+       },
+       {
+        "n": 0,
+        "kind": "do",
+        "by": "agent",
+        "time": 1796507744.1679413,
+        "actions": [
+         {
+          "type": "tasks/move",
+          "id": 5,
+          "to": "done"
+         }
+        ],
+        "changed": [
+         "tasks"
+        ],
+        "undone": false
+       }
+      ]
+     ],
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ],
+      [
+       "script",
+       "state"
+      ],
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "png', status: 'done', area: 'files' },\n    { id: 3, title: 'Find the q setb record', status: 'doing', area: 'format' },\n    { id: 4, title: 'Compare the neutral and contrast jobs', status: 'doing', area: 'format' },\n    { id: 5, title: 'Name the remaining remote commands', status: 'done', area: 'protocol' },\n    { id: 6, title: 'Write the paper size table', status: 'todo', area: 'docs' },\n  ],\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "done",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "events": [],
+    "selection": {},
+    "params": {},
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 2,
+     "kind": "redo",
+     "by": "agent",
+     "of": 0,
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    },
+    {
+     "n": 1,
+     "kind": "undo",
+     "by": "agent",
+     "of": 0,
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    },
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "tasks/move",
+       "id": 5,
+       "to": "done"
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 4
+  }
+ },
+ "write-bad": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.write('let = (')"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "The new script does not parse: Unexpected token (1:7) Fix it, or write it with { force: true }\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "write-force": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.write(\"import { ui } from 'ninq/ui'\\nexport default ui.bench('M', { n: ui.note('hi') })\\n\", { force: true })"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "op": "write",
+      "seq": 1
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "import { ui } from 'ninq/ui'\nexport default ui.bench('M', { n: ui.note('hi') })\n",
+   "state": {
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "script",
+     "by": "agent",
+     "op": "write",
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "edit": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.edit('Widgets over', 'Widgets on')"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "workspace.edit(): the text to replace is in the script 2 times, not once Give more of the text around it\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "edit-twice": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.edit('ui', 'UI')"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "workspace.edit(): the text to replace is in the script 21 times, not once Give more of the text around it\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "addTile-dock": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.addTile('extra', \"ui.note('hi')\", { dock: 'right' })"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "op": "addTile",
+      "seq": 1
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "ren: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }],\n      },\n      {\n        split: 'col',\n        sizes: [42, 10, 48],\n        children: [\n          { tabs: ['bytes'], active: 'bytes' },\n          { tabs: ['run'], active: 'run' },\n          { tabs: ['log'], active: 'log' },\n        ],\n      },\n      { tabs: ['extra'], active: 'extra' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      22.4,
+      25.2,
+      22.4,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "extra"
+       ],
+       "active": "extra"
+      }
+     ]
+    },
+    "events": [],
+    "selection": {},
+    "params": {},
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "todo",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 1,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "layout/dock",
+       "id": "extra",
+       "where": "right",
+       "target": null
+      }
+     ],
+     "changed": [
+      "layout.sizes"
+     ],
+     "undone": false
+    },
+    {
+     "n": 0,
+     "kind": "script",
+     "by": "agent",
+     "op": "addTile",
+     "undone": false
+    }
+   ],
+   "seq": 3
+  }
+ },
+ "removeTile": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.removeTile('board')"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "op": "removeTile",
+      "seq": 1
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "tabs": [
+        "settings"
+       ],
+       "active": "settings"
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "todo",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "events": [],
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "script",
+     "by": "agent",
+     "op": "removeTile",
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "wss-create": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspaces.create('made', { source: \"import { ui } from 'ninq/ui'\\nexport default ui.bench('M', { n: ui.note('hi') })\\n\" })"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "created": "made",
+      "opened": true
+     },
+     "logs": [],
+     "changed": [
+      [
+       "create",
+       "made"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 3
+  }
+ },
+ "wss-open": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return [workspaces.open('files')]"
+    ],
+    "ok": true,
+    "answer": {
+     "value": [
+      {
+       "opened": "files"
+      }
+     ],
+     "logs": [],
+     "changed": [
+      [
+       "open",
+       "files"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 2
+  }
+ },
+ "wss-open-missing": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspaces.open('nope')"
+    ],
+    "ok": true,
+    "answer": {
+     "error": "There is no workspace 'nope' Workspaces: agent, annotations, callgraph, capture, cfg, copies, crash, debugger, describe, dsp, escpr, file-format, files, firmware, first-bench, frames, il-levels, imports, layout, navigate, params, patch-diff, patch-verify, project, protocol, scan, sections, shared-cursor, side-by-side, spreadsheet, state, stream, strings, stripped, struct, tour, traffic, unknown, verdicts, versions\n  at eval:1",
+     "logs": [],
+     "changed": []
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "refresh": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "return workspace.refresh()"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "refreshing": [],
+      "gen": 0
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "blame-restore": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "state",
+     "workspace.dispatch({ type: 'tasks/move', id: 5, to: 'done' }); workspace.dispatch({ type: 'tasks/move', id: 4, to: 'done' }); return [workspace.blame(), workspace.restore(0)]"
+    ],
+    "ok": true,
+    "answer": {
+     "value": [
+      {
+       "tasks": {
+        "n": 1,
+        "kind": "do",
+        "by": "agent",
+        "time": 1796507746.0526657,
+        "why": null,
+        "types": [
+         "tasks/move"
+        ]
+       }
+      },
+      {
+       "changed": [
+        "tasks"
+       ],
+       "rerun": false,
+       "reason": [],
+       "history": {
+        "undo": 3,
+        "redo": 0
+       },
+       "seq": 3
+      }
+     ],
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "state"
+      ],
+      [
+       "script",
+       "state"
+      ],
+      [
+       "script",
+       "state"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "png', status: 'done', area: 'files' },\n    { id: 3, title: 'Find the q setb record', status: 'doing', area: 'format' },\n    { id: 4, title: 'Compare the neutral and contrast jobs', status: 'doing', area: 'format' },\n    { id: 5, title: 'Name the remaining remote commands', status: 'done', area: 'protocol' },\n    { id: 6, title: 'Write the paper size table', status: 'todo', area: 'docs' },\n  ],\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "done",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "events": [],
+    "selection": {},
+    "params": {},
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 2,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "history/restore",
+       "n": 0
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    },
+    {
+     "n": 1,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "tasks/move",
+       "id": 4,
+       "to": "done"
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    },
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "tasks/move",
+       "id": 5,
+       "to": "done"
+      }
+     ],
+     "changed": [
+      "tasks"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 4
+  }
+ },
+ "first-bench-tiles": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "first-bench",
+     "return workspace.tiles()"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "title": "Your first bench: demo:proto",
+      "problem": null,
+      "tiles": {
+       "fns": {
+        "kind": "table",
+        "title": "Functions",
+        "error": null,
+        "status": "done",
+        "preview": "15 items: [{\"name\": \"_start\", \"address\": \"0x1090\", \"size\": 48}, {\"name\": \"deregister_tm_clones\", \"address\": \"0x10c0\", \"size\": 48}, {\"name\": \"register_tm_clones\", \"address\": \"0x10f0\", \"size\": 64}, {\"name\": \"__do_global_dtors_aux\", \"address\": \"0x1130\", \"size\": 64}, {\"name\": \"frame_dummy\", \"address\": \"0x1170\", \"size\": 9}, {\"name\": \"cmd_status\", \"address\": \"0x1179\", \"size\": 53}, {\"name\": \"cmd_set_spee\u2026"
+       },
+       "code": {
+        "kind": "listing",
+        "title": "rx_byte()",
+        "error": null,
+        "status": "done",
+        "preview": "38 items: [{\"address\": \"0x1398\", \"text\": \"rx_byte\"}, {\"address\": \"0x1398\", \"text\": \"{\"}, {\"address\": \"0x13a0\", \"text\": \"    if (load32(0x4040) != 0) goto L_13b4;\"}, {\"address\": \"0x13a6\", \"text\": \"    if (low8(arg0) == 126) goto L_13a9;\"}, {\"address\": \"0x13a8\", \"text\": \"L_13a8:\"}, {\"address\": \"0x13a8\", \"text\": \"    return one of(load32(0x4040), load8(0x40a0));\"}, {\"address\": \"0x13a9\", \"text\": \"L_13\u2026"
+       },
+       "callers": {
+        "kind": "table",
+        "title": "Who calls rx_byte",
+        "error": null,
+        "status": "done",
+        "preview": "1 items: [{\"fn\": \"main\", \"at\": \"0x147d\", \"kind\": \"call\"}]"
+       },
+       "callees": {
+        "kind": "table",
+        "title": "What rx_byte calls",
+        "error": null,
+        "status": "done",
+        "preview": "1 items: [{\"name\": \"frame_done\", \"at\": \"0x146d\", \"kind\": \"call\"}]"
+       },
+       "about": {
+        "kind": "markdown",
+        "title": "Read me",
+        "error": null,
+        "status": "done",
+        "preview": "\"\\n# How a bench works\\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: `fn.il('hlil').as(ui.listing())`.\\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\\n- **Close** a tile with \u00d7\u2026"
+       }
+      },
+      "state": {
+       "layout": {
+        "split": "row",
+        "sizes": [
+         26,
+         44,
+         30
+        ],
+        "children": [
+         {
+          "tabs": [
+           "fns"
+          ],
+          "active": "fns"
+         },
+         {
+          "tabs": [
+           "code"
+          ],
+          "active": "code"
+         },
+         {
+          "split": "col",
+          "sizes": [
+           50,
+           25,
+           25
+          ],
+          "children": [
+           {
+            "tabs": [
+             "about"
+            ],
+            "active": "about"
+           },
+           {
+            "tabs": [
+             "callers"
+            ],
+            "active": "callers"
+           },
+           {
+            "tabs": [
+             "callees"
+            ],
+            "active": "callees"
+           }
+          ]
+         }
+        ]
+       },
+       "selection": {},
+       "params": {},
+       "nav": {
+        "fn": null,
+        "address": null,
+        "back": [],
+        "forward": []
+       }
+      }
+     },
+     "logs": [],
+     "changed": [],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": " about: ui.note(about, { title: 'Read me' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [26, 44, 30],\n    children: [\n      { tabs: ['fns'], active: 'fns' },\n      { tabs: ['code'], active: 'code' },\n      { split: 'col', sizes: [50, 25, 25], children: [{ tabs: ['about'], active: 'about' }, { tabs: ['callers'], active: 'callers' }, { tabs: ['callees'], active: 'callees' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      26,
+      44,
+      30
+     ],
+     "children": [
+      {
+       "tabs": [
+        "fns"
+       ],
+       "active": "fns"
+      },
+      {
+       "tabs": [
+        "code"
+       ],
+       "active": "code"
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        25,
+        25
+       ],
+       "children": [
+        {
+         "tabs": [
+          "about"
+         ],
+         "active": "about"
+        },
+        {
+         "tabs": [
+          "callers"
+         ],
+         "active": "callers"
+        },
+        {
+         "tabs": [
+          "callees"
+         ],
+         "active": "callees"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 1
+  }
+ },
+ "first-bench-select": {
+  "steps": [
+   {
+    "step": [
+     "eval",
+     "first-bench",
+     "workspace.select('fns', { name: 'main' }); return workspace.state().selection"
+    ],
+    "ok": true,
+    "answer": {
+     "value": {
+      "fns": {
+       "name": "main"
+      }
+     },
+     "logs": [],
+     "changed": [
+      [
+       "script",
+       "first-bench"
+      ]
+     ],
+     "evidence": null
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "children: [\n      { tabs: ['fns'], active: 'fns' },\n      { tabs: ['code'], active: 'code' },\n      {\n        split: 'col',\n        sizes: [50, 25, 25],\n        children: [\n          { tabs: ['about'], active: 'about' },\n          { tabs: ['callers'], active: 'callers' },\n          { tabs: ['callees'], active: 'callees' },\n        ],\n      },\n    ],\n  },\n  selection: { fns: { name: 'main' } },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      26,
+      44,
+      30
+     ],
+     "children": [
+      {
+       "tabs": [
+        "fns"
+       ],
+       "active": "fns"
+      },
+      {
+       "tabs": [
+        "code"
+       ],
+       "active": "code"
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        25,
+        25
+       ],
+       "children": [
+        {
+         "tabs": [
+          "about"
+         ],
+         "active": "about"
+        },
+        {
+         "tabs": [
+          "callers"
+         ],
+         "active": "callers"
+        },
+        {
+         "tabs": [
+          "callees"
+         ],
+         "active": "callees"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {
+     "fns": {
+      "name": "main"
+     }
+    },
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "actions": [
+      {
+       "type": "selection/set",
+       "id": "fns",
+       "value": {
+        "name": "main"
+       }
+      }
+     ],
+     "changed": [
+      "selection.fns"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 2
+  }
+ },
+ "mutate-title": {
+  "steps": [
+   {
+    "step": [
+     "mutate",
+     "state",
+     {
+      "op": "title"
+     },
+     "person"
+    ],
+    "ok": false,
+    "error": "Change the title in the script: ui.bench(title, \u2026)",
+    "hint": null
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 0
+  }
+ },
+ "mutate-unknown": {
+  "steps": [
+   {
+    "step": [
+     "mutate",
+     "state",
+     {
+      "op": "nope"
+     },
+     "person"
+    ],
+    "ok": false,
+    "error": "No workspace operation 'nope'",
+    "hint": null
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 0
+  }
+ },
+ "mutate-select": {
+  "steps": [
+   {
+    "step": [
+     "mutate",
+     "state",
+     {
+      "op": "select",
+      "id": "board",
+      "value": 1
+     },
+     "person"
+    ],
+    "ok": true,
+    "answer": {
+     "op": "select",
+     "state": {
+      "layout": {
+       "split": "row",
+       "sizes": [
+        32,
+        36,
+        32
+       ],
+       "children": [
+        {
+         "split": "col",
+         "sizes": [
+          55,
+          45
+         ],
+         "children": [
+          {
+           "tabs": [
+            "board"
+           ],
+           "active": "board"
+          },
+          {
+           "tabs": [
+            "settings"
+           ],
+           "active": "settings"
+          }
+         ]
+        },
+        {
+         "split": "col",
+         "sizes": [
+          50,
+          50
+         ],
+         "children": [
+          {
+           "tabs": [
+            "changes"
+           ],
+           "active": "changes"
+          },
+          {
+           "tabs": [
+            "image",
+            "chunks"
+           ],
+           "active": "image"
+          }
+         ]
+        },
+        {
+         "split": "col",
+         "sizes": [
+          42,
+          10,
+          48
+         ],
+         "children": [
+          {
+           "tabs": [
+            "bytes"
+           ],
+           "active": "bytes"
+          },
+          {
+           "tabs": [
+            "run"
+           ],
+           "active": "run"
+          },
+          {
+           "tabs": [
+            "log"
+           ],
+           "active": "log"
+          }
+         ]
+        }
+       ]
+      },
+      "selection": {
+       "board": 1
+      },
+      "params": {},
+      "tasks": [
+       {
+        "id": 1,
+        "title": "Decode the ESC/P-R header",
+        "status": "done",
+        "area": "format"
+       },
+       {
+        "id": 2,
+        "title": "Check every chunk CRC of logo.png",
+        "status": "done",
+        "area": "files"
+       },
+       {
+        "id": 3,
+        "title": "Find the q setb record",
+        "status": "doing",
+        "area": "format"
+       },
+       {
+        "id": 4,
+        "title": "Compare the neutral and contrast jobs",
+        "status": "doing",
+        "area": "format"
+       },
+       {
+        "id": 5,
+        "title": "Name the remaining remote commands",
+        "status": "todo",
+        "area": "protocol"
+       },
+       {
+        "id": 6,
+        "title": "Write the paper size table",
+        "status": "todo",
+        "area": "docs"
+       }
+      ],
+      "settings": {
+       "image": {
+        "zoom": 6,
+        "alpha": true
+       },
+       "job": {
+        "depth": 3,
+        "file": "contrast-test.escpr"
+       },
+       "note": "Edit a value: it is kept in the script."
+      },
+      "events": [],
+      "nav": {
+       "fn": null,
+       "address": null,
+       "back": [],
+       "forward": []
+      }
+     },
+     "changed": [
+      "selection.board"
+     ],
+     "rerun": false,
+     "reason": [],
+     "rev": 1,
+     "history": {
+      "undo": 1,
+      "redo": 0
+     },
+     "gen": 2,
+     "seq": 1
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "0],\n        children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }],\n      },\n      {\n        split: 'col',\n        sizes: [42, 10, 48],\n        children: [\n          { tabs: ['bytes'], active: 'bytes' },\n          { tabs: ['run'], active: 'run' },\n          { tabs: ['log'], active: 'log' },\n        ],\n      },\n    ],\n  },\n  selection: { board: 1 },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {
+     "board": 1
+    },
+    "events": [],
+    "params": {},
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "todo",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "person",
+     "actions": [
+      {
+       "type": "selection/set",
+       "id": "board",
+       "value": 1
+      }
+     ],
+     "changed": [
+      "selection.board"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 1
+  }
+ },
+ "mutate-write": {
+  "steps": [
+   {
+    "step": [
+     "mutate",
+     "state",
+     {
+      "op": "write",
+      "source": "import { ui } from 'ninq/ui'\nexport default ui.bench('M', {})\n"
+     },
+     "person"
+    ],
+    "ok": true,
+    "answer": {
+     "op": "write",
+     "seq": 1
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "import { ui } from 'ninq/ui'\nexport default ui.bench('M', {})\n",
+   "state": {
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "script",
+     "by": "person",
+     "op": "write",
+     "undone": false
+    }
+   ],
+   "seq": 1
+  }
+ },
+ "post-select": {
+  "steps": [
+   {
+    "step": [
+     "post",
+     "state",
+     {
+      "op": "select",
+      "id": "board",
+      "value": 2
+     }
+    ],
+    "ok": true,
+    "keys": [
+     "binds",
+     "body",
+     "docs",
+     "effects",
+     "gen",
+     "hasBench",
+     "history",
+     "ids",
+     "keys",
+     "logs",
+     "look",
+     "ms",
+     "name",
+     "notes",
+     "params",
+     "pending",
+     "problem",
+     "producers",
+     "proposal",
+     "reads",
+     "rev",
+     "script",
+     "selectors",
+     "seq",
+     "slices",
+     "state",
+     "store",
+     "tiles",
+     "title"
+    ],
+    "answer": {
+     "state": {
+      "layout": {
+       "split": "row",
+       "sizes": [
+        32,
+        36,
+        32
+       ],
+       "children": [
+        {
+         "split": "col",
+         "sizes": [
+          55,
+          45
+         ],
+         "children": [
+          {
+           "tabs": [
+            "board"
+           ],
+           "active": "board"
+          },
+          {
+           "tabs": [
+            "settings"
+           ],
+           "active": "settings"
+          }
+         ]
+        },
+        {
+         "split": "col",
+         "sizes": [
+          50,
+          50
+         ],
+         "children": [
+          {
+           "tabs": [
+            "changes"
+           ],
+           "active": "changes"
+          },
+          {
+           "tabs": [
+            "image",
+            "chunks"
+           ],
+           "active": "image"
+          }
+         ]
+        },
+        {
+         "split": "col",
+         "sizes": [
+          42,
+          10,
+          48
+         ],
+         "children": [
+          {
+           "tabs": [
+            "bytes"
+           ],
+           "active": "bytes"
+          },
+          {
+           "tabs": [
+            "run"
+           ],
+           "active": "run"
+          },
+          {
+           "tabs": [
+            "log"
+           ],
+           "active": "log"
+          }
+         ]
+        }
+       ]
+      },
+      "selection": {
+       "board": 2
+      },
+      "params": {},
+      "tasks": [
+       {
+        "id": 1,
+        "title": "Decode the ESC/P-R header",
+        "status": "done",
+        "area": "format"
+       },
+       {
+        "id": 2,
+        "title": "Check every chunk CRC of logo.png",
+        "status": "done",
+        "area": "files"
+       },
+       {
+        "id": 3,
+        "title": "Find the q setb record",
+        "status": "doing",
+        "area": "format"
+       },
+       {
+        "id": 4,
+        "title": "Compare the neutral and contrast jobs",
+        "status": "doing",
+        "area": "format"
+       },
+       {
+        "id": 5,
+        "title": "Name the remaining remote commands",
+        "status": "todo",
+        "area": "protocol"
+       },
+       {
+        "id": 6,
+        "title": "Write the paper size table",
+        "status": "todo",
+        "area": "docs"
+       }
+      ],
+      "settings": {
+       "image": {
+        "zoom": 6,
+        "alpha": true
+       },
+       "job": {
+        "depth": 3,
+        "file": "contrast-test.escpr"
+       },
+       "note": "Edit a value: it is kept in the script."
+      },
+      "events": [],
+      "nav": {
+       "fn": null,
+       "address": null,
+       "back": [],
+       "forward": []
+      }
+     },
+     "problem": null,
+     "title": "Widgets over the bench's own state",
+     "seq": 1,
+     "history": {
+      "undo": 1,
+      "redo": 0
+     },
+     "rev": 1,
+     "ids": [
+      "board",
+      "settings",
+      "changes",
+      "image",
+      "bytes",
+      "chunks",
+      "run",
+      "log"
+     ]
+    }
+   }
+  ],
+  "after": {
+   "script_tail": "0],\n        children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }],\n      },\n      {\n        split: 'col',\n        sizes: [42, 10, 48],\n        children: [\n          { tabs: ['bytes'], active: 'bytes' },\n          { tabs: ['run'], active: 'run' },\n          { tabs: ['log'], active: 'log' },\n        ],\n      },\n    ],\n  },\n  selection: { board: 2 },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {
+     "board": 2
+    },
+    "events": [],
+    "params": {},
+    "tasks": [
+     {
+      "id": 1,
+      "title": "Decode the ESC/P-R header",
+      "status": "done",
+      "area": "format"
+     },
+     {
+      "id": 2,
+      "title": "Check every chunk CRC of logo.png",
+      "status": "done",
+      "area": "files"
+     },
+     {
+      "id": 3,
+      "title": "Find the q setb record",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 4,
+      "title": "Compare the neutral and contrast jobs",
+      "status": "doing",
+      "area": "format"
+     },
+     {
+      "id": 5,
+      "title": "Name the remaining remote commands",
+      "status": "todo",
+      "area": "protocol"
+     },
+     {
+      "id": 6,
+      "title": "Write the paper size table",
+      "status": "todo",
+      "area": "docs"
+     }
+    ],
+    "settings": {
+     "image": {
+      "zoom": 6,
+      "alpha": true
+     },
+     "job": {
+      "depth": 3,
+      "file": "contrast-test.escpr"
+     },
+     "note": "Edit a value: it is kept in the script."
+    },
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "person",
+     "actions": [
+      {
+       "type": "selection/set",
+       "id": "board",
+       "value": 2
+      }
+     ],
+     "changed": [
+      "selection.board"
+     ],
+     "undone": false
+    }
+   ],
+   "seq": 1
+  }
+ },
+ "post-title": {
+  "steps": [
+   {
+    "step": [
+     "post",
+     "state",
+     {
+      "op": "title"
+     }
+    ],
+    "ok": false,
+    "error": "Change the title in the script: ui.bench(title, \u2026)",
+    "hint": null
+   }
+  ],
+  "after": {
+   "script_tail": ": ['board'], active: 'board' }, { tabs: ['settings'], active: 'settings' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['changes'], active: 'changes' }, { tabs: ['image', 'chunks'], active: 'image' }] },\n      { split: 'col', sizes: [42, 10, 48], children: [{ tabs: ['bytes'], active: 'bytes' }, { tabs: ['run'], active: 'run' }, { tabs: ['log'], active: 'log' }] },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      32,
+      36,
+      32
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        55,
+        45
+       ],
+       "children": [
+        {
+         "tabs": [
+          "board"
+         ],
+         "active": "board"
+        },
+        {
+         "tabs": [
+          "settings"
+         ],
+         "active": "settings"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        50,
+        50
+       ],
+       "children": [
+        {
+         "tabs": [
+          "changes"
+         ],
+         "active": "changes"
+        },
+        {
+         "tabs": [
+          "image",
+          "chunks"
+         ],
+         "active": "image"
+        }
+       ]
+      },
+      {
+       "split": "col",
+       "sizes": [
+        42,
+        10,
+        48
+       ],
+       "children": [
+        {
+         "tabs": [
+          "bytes"
+         ],
+         "active": "bytes"
+        },
+        {
+         "tabs": [
+          "run"
+         ],
+         "active": "run"
+        },
+        {
+         "tabs": [
+          "log"
+         ],
+         "active": "log"
+        }
+       ]
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "seq": 0
+  }
+ }
+}

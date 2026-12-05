@@ -1,0 +1,1460 @@
+{
+ "name": "spreadsheet",
+ "ms": 79,
+ "full": {
+  "name": "spreadsheet",
+  "title": "Tiles that read tiles: demo:proto",
+  "script": "// Tiles that read tiles\n// Like a spreadsheet: some tiles are worked out from other tiles' values (s.tiles.fns) and from selectors (ui.select,\n// pure, so the page works them out too, at once). A tile written as s => tile is built alone, and built again only\n// when what it read changes; each tile's footer says what it read. Press [ and ] (or the buttons) to change the size\n// threshold: the big-functions table is drawn here with no request, and only the summary goes to the server.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'frame_done' })\n\n// a slice of this bench: the size threshold, and what changes it\nconst min = ui.slice('min', {\n  initial: 64,\n  reducers: { more: n => n * 2, less: n => Math.max(8, Math.floor(n / 2)), set: (n, a) => a.value },\n  keys: { ']': 'more', '[': 'less' },\n})\n\n// selectors: from the state and from other tiles' values, here and on the server\nconst big = ui.select('big', s => (s.tiles.fns || []).filter(f => f.size >= s.min))\nui.select('share', s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n})\n\nexport default ui.bench('Tiles that read tiles: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Every function', sync: true, provides: ['functions'] })),\n  // drawn by the page from s.derived.big: no request when the threshold changes\n  big: ui.table({ title: 'Big functions (s.derived.big)', sync: true }).of(big),\n  // built on the server from the state, a selector and another tile: again only when one of those changes\n  summary: s => ({ threshold: s.min, big: s.derived.big.length, of: s.tiles.fns.length, bytes: `${s.derived.share}% of the code` }),\n  // built again when the cursor moves, and only then\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  calls: s => {\n    const name = s.nav.fn\n    return proto.callgraph().edges().where(e => e.from === name).select(e => ({ name: e.to })).as(ui.table({ title: `${name} calls`, sync: true }))\n  },\n  knobs: ui.buttons([\n    { label: '− smaller', do: min.less() },\n    { label: '+ bigger', do: min.more() },\n    { label: 'back to 64', do: min.set({ value: 64 }) },\n  ]),\n}).state({\n  layout: {\n    split: 'row', sizes: [34, 30, 36],\n    children: [\n      { split: 'col', sizes: [12, 88], children: [{ tabs: ['knobs'], active: 'knobs' }, { tabs: ['fns'], active: 'fns' }] },\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['summary'], active: 'summary' }, { tabs: ['big', 'calls'], active: 'big' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     34,
+     30,
+     36
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       88
+      ],
+      "children": [
+       {
+        "tabs": [
+         "knobs"
+        ],
+        "active": "knobs"
+       },
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "summary"
+        ],
+        "active": "summary"
+       },
+       {
+        "tabs": [
+         "big",
+         "calls"
+        ],
+        "active": "big"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": "frame_done",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "min": 64
+  },
+  "tiles": {
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Every function",
+    "opts": {
+     "title": "Every function",
+     "sync": true,
+     "provides": [
+      "functions"
+     ]
+    },
+    "value": [
+     {
+      "name": "_start",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "cmd_status",
+      "size": 53
+     },
+     {
+      "name": "cmd_set_speed",
+      "size": 57
+     },
+     {
+      "name": "cmd_stop",
+      "size": 33
+     },
+     {
+      "name": "cmd_start",
+      "size": 33
+     },
+     {
+      "name": "cmd_ping",
+      "size": 23
+     },
+     {
+      "name": "crc16",
+      "size": 76
+     },
+     {
+      "name": "dispatch",
+      "size": 110
+     },
+     {
+      "name": "frame_done",
+      "size": 158
+     },
+     {
+      "name": "rx_byte",
+      "size": 220
+     },
+     {
+      "name": "main",
+      "size": 39
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto",
+     "functions"
+    ],
+    "hash": "2de4fea68bf91c35",
+    "builder": false
+   },
+   "big": {
+    "id": "big",
+    "kind": "table",
+    "title": "Big functions (s.derived.big)",
+    "opts": {
+     "title": "Big functions (s.derived.big)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "derived.big",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f083476b5b20ea5e",
+    "builder": false
+   },
+   "summary": {
+    "id": "summary",
+    "kind": "json",
+    "title": "summary",
+    "opts": {},
+    "value": {
+     "threshold": 64,
+     "big": 6,
+     "of": 15,
+     "bytes": "67% of the code"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "90235e198eb2bf34",
+    "builder": true,
+    "reads": [
+     "derived.big",
+     "derived.share",
+     "min",
+     "tiles.fns"
+    ]
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 20,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "fff2d0d0838a7db4",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "calls": {
+    "id": "calls",
+    "kind": "table",
+    "title": "frame_done calls",
+    "opts": {
+     "title": "frame_done calls",
+     "sync": true
+    },
+    "value": [
+     {
+      "name": "crc16"
+     },
+     {
+      "name": "dispatch"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "ecfb4e25ec8dca28",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "knobs": {
+    "id": "knobs",
+    "kind": "buttons",
+    "title": "knobs",
+    "opts": {
+     "buttons": [
+      {
+       "label": "− smaller",
+       "actions": [
+        {
+         "type": "min/less"
+        }
+       ]
+      },
+      {
+       "label": "+ bigger",
+       "actions": [
+        {
+         "type": "min/more"
+        }
+       ]
+      },
+      {
+       "label": "back to 64",
+       "actions": [
+        {
+         "value": 64,
+         "type": "min/set"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3a86423ae7221e22",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 47,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "derived.big",
+   "nav"
+  ],
+  "slices": {
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "frame_done",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   },
+   "min": {
+    "initial": 64,
+    "reducers": {
+     "more": "n => n * 2",
+     "less": "n => Math.max(8, Math.floor(n / 2))",
+     "set": "(n, a) => a.value"
+    },
+    "persist": true
+   }
+  },
+  "keys": {
+   "]": [
+    {
+     "type": "min/more"
+    }
+   ],
+   "[": [
+    {
+     "type": "min/less"
+    }
+   ]
+  },
+  "effects": [],
+  "selectors": [
+   {
+    "name": "big",
+    "src": "s => (s.tiles.fns || []).filter(f => f.size >= s.min)"
+   },
+   {
+    "name": "share",
+    "src": "s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n}"
+   }
+  ],
+  "producers": [],
+  "ids": [
+   "fns",
+   "big",
+   "summary",
+   "code",
+   "calls",
+   "knobs"
+  ],
+  "body": "// Tiles that read tiles\n// Like a spreadsheet: some tiles are worked out from other tiles' values (s.tiles.fns) and from selectors (ui.select,\n// pure, so the page works them out too, at once). A tile written as s => tile is built alone, and built again only\n// when what it read changes; each tile's footer says what it read. Press [ and ] (or the buttons) to change the size\n// threshold: the big-functions table is drawn here with no request, and only the summary goes to the server.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'frame_done' })\n\n// a slice of this bench: the size threshold, and what changes it\nconst min = ui.slice('min', {\n  initial: 64,\n  reducers: { more: n => n * 2, less: n => Math.max(8, Math.floor(n / 2)), set: (n, a) => a.value },\n  keys: { ']': 'more', '[': 'less' },\n})\n\n// selectors: from the state and from other tiles' values, here and on the server\nconst big = ui.select('big', s => (s.tiles.fns || []).filter(f => f.size >= s.min))\nui.select('share', s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n})\n\nexport default ui.bench('Tiles that read tiles: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Every function', sync: true, provides: ['functions'] })),\n  // drawn by the page from s.derived.big: no request when the threshold changes\n  big: ui.table({ title: 'Big functions (s.derived.big)', sync: true }).of(big),\n  // built on the server from the state, a selector and another tile: again only when one of those changes\n  summary: s => ({ threshold: s.min, big: s.derived.big.length, of: s.tiles.fns.length, bytes: `${s.derived.share}% of the code` }),\n  // built again when the cursor moves, and only then\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  calls: s => {\n    const name = s.nav.fn\n    return proto.callgraph().edges().where(e => e.from === name).select(e => ({ name: e.to })).as(ui.table({ title: `${name} calls`, sync: true }))\n  },\n  knobs: ui.buttons([\n    { label: '− smaller', do: min.less() },\n    { label: '+ bigger', do: min.more() },\n    { label: 'back to 64', do: min.set({ value: 64 }) },\n  ]),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "min": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "less",
+      "more",
+      "set"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {
+    "big": {
+     "runs": "page + server"
+    },
+    "share": {
+     "runs": "page + server"
+    }
+   },
+   "effects": {},
+   "producers": {},
+   "keys": {
+    "]": {
+     "runs": "page (recorded templates)"
+    },
+    "[": {
+     "runs": "page (recorded templates)"
+    }
+   },
+   "tiles": {
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "functions"
+     ]
+    },
+    "big": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "summary": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "derived.big",
+      "derived.share",
+      "min",
+      "tiles.fns"
+     ],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "calls": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "knobs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "spreadsheet",
+  "title": "Tiles that read tiles: demo:proto",
+  "script": "// Tiles that read tiles\n// Like a spreadsheet: some tiles are worked out from other tiles' values (s.tiles.fns) and from selectors (ui.select,\n// pure, so the page works them out too, at once). A tile written as s => tile is built alone, and built again only\n// when what it read changes; each tile's footer says what it read. Press [ and ] (or the buttons) to change the size\n// threshold: the big-functions table is drawn here with no request, and only the summary goes to the server.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'frame_done' })\n\n// a slice of this bench: the size threshold, and what changes it\nconst min = ui.slice('min', {\n  initial: 64,\n  reducers: { more: n => n * 2, less: n => Math.max(8, Math.floor(n / 2)), set: (n, a) => a.value },\n  keys: { ']': 'more', '[': 'less' },\n})\n\n// selectors: from the state and from other tiles' values, here and on the server\nconst big = ui.select('big', s => (s.tiles.fns || []).filter(f => f.size >= s.min))\nui.select('share', s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n})\n\nexport default ui.bench('Tiles that read tiles: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Every function', sync: true, provides: ['functions'] })),\n  // drawn by the page from s.derived.big: no request when the threshold changes\n  big: ui.table({ title: 'Big functions (s.derived.big)', sync: true }).of(big),\n  // built on the server from the state, a selector and another tile: again only when one of those changes\n  summary: s => ({ threshold: s.min, big: s.derived.big.length, of: s.tiles.fns.length, bytes: `${s.derived.share}% of the code` }),\n  // built again when the cursor moves, and only then\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  calls: s => {\n    const name = s.nav.fn\n    return proto.callgraph().edges().where(e => e.from === name).select(e => ({ name: e.to })).as(ui.table({ title: `${name} calls`, sync: true }))\n  },\n  knobs: ui.buttons([\n    { label: '− smaller', do: min.less() },\n    { label: '+ bigger', do: min.more() },\n    { label: 'back to 64', do: min.set({ value: 64 }) },\n  ]),\n}).state({\n  layout: {\n    split: 'row', sizes: [34, 30, 36],\n    children: [\n      { split: 'col', sizes: [12, 88], children: [{ tabs: ['knobs'], active: 'knobs' }, { tabs: ['fns'], active: 'fns' }] },\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['summary'], active: 'summary' }, { tabs: ['big', 'calls'], active: 'big' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     34,
+     30,
+     36
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       88
+      ],
+      "children": [
+       {
+        "tabs": [
+         "knobs"
+        ],
+        "active": "knobs"
+       },
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "summary"
+        ],
+        "active": "summary"
+       },
+       {
+        "tabs": [
+         "big",
+         "calls"
+        ],
+        "active": "big"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": "frame_done",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "min": 64
+  },
+  "tiles": {
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Every function",
+    "opts": {
+     "title": "Every function",
+     "sync": true,
+     "provides": [
+      "functions"
+     ]
+    },
+    "value": [
+     {
+      "name": "_start",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "cmd_status",
+      "size": 53
+     },
+     {
+      "name": "cmd_set_speed",
+      "size": 57
+     },
+     {
+      "name": "cmd_stop",
+      "size": 33
+     },
+     {
+      "name": "cmd_start",
+      "size": 33
+     },
+     {
+      "name": "cmd_ping",
+      "size": 23
+     },
+     {
+      "name": "crc16",
+      "size": 76
+     },
+     {
+      "name": "dispatch",
+      "size": 110
+     },
+     {
+      "name": "frame_done",
+      "size": 158
+     },
+     {
+      "name": "rx_byte",
+      "size": 220
+     },
+     {
+      "name": "main",
+      "size": 39
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto",
+     "functions"
+    ],
+    "hash": "2de4fea68bf91c35",
+    "builder": false
+   },
+   "big": {
+    "id": "big",
+    "kind": "table",
+    "title": "Big functions (s.derived.big)",
+    "opts": {
+     "title": "Big functions (s.derived.big)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "derived.big",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f083476b5b20ea5e",
+    "builder": false
+   },
+   "summary": {
+    "id": "summary",
+    "kind": "json",
+    "title": "summary",
+    "opts": {},
+    "value": {
+     "threshold": 64,
+     "big": 6,
+     "of": 15,
+     "bytes": "67% of the code"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "90235e198eb2bf34",
+    "builder": true,
+    "reads": [
+     "derived.big",
+     "derived.share",
+     "min",
+     "tiles.fns"
+    ]
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 20,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "fff2d0d0838a7db4",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "calls": {
+    "id": "calls",
+    "kind": "table",
+    "title": "frame_done calls",
+    "opts": {
+     "title": "frame_done calls",
+     "sync": true
+    },
+    "value": [
+     {
+      "name": "crc16"
+     },
+     {
+      "name": "dispatch"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "ecfb4e25ec8dca28",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "knobs": {
+    "id": "knobs",
+    "kind": "buttons",
+    "title": "knobs",
+    "opts": {
+     "buttons": [
+      {
+       "label": "− smaller",
+       "actions": [
+        {
+         "type": "min/less"
+        }
+       ]
+      },
+      {
+       "label": "+ bigger",
+       "actions": [
+        {
+         "type": "min/more"
+        }
+       ]
+      },
+      {
+       "label": "back to 64",
+       "actions": [
+        {
+         "value": 64,
+         "type": "min/set"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3a86423ae7221e22",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 47,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "derived.big",
+   "nav"
+  ],
+  "slices": {
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "frame_done",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   },
+   "min": {
+    "initial": 64,
+    "reducers": {
+     "more": "n => n * 2",
+     "less": "n => Math.max(8, Math.floor(n / 2))",
+     "set": "(n, a) => a.value"
+    },
+    "persist": true
+   }
+  },
+  "keys": {
+   "]": [
+    {
+     "type": "min/more"
+    }
+   ],
+   "[": [
+    {
+     "type": "min/less"
+    }
+   ]
+  },
+  "effects": [],
+  "selectors": [
+   {
+    "name": "big",
+    "src": "s => (s.tiles.fns || []).filter(f => f.size >= s.min)"
+   },
+   {
+    "name": "share",
+    "src": "s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n}"
+   }
+  ],
+  "producers": [],
+  "ids": [
+   "fns",
+   "big",
+   "summary",
+   "code",
+   "calls",
+   "knobs"
+  ],
+  "body": "// Tiles that read tiles\n// Like a spreadsheet: some tiles are worked out from other tiles' values (s.tiles.fns) and from selectors (ui.select,\n// pure, so the page works them out too, at once). A tile written as s => tile is built alone, and built again only\n// when what it read changes; each tile's footer says what it read. Press [ and ] (or the buttons) to change the size\n// threshold: the big-functions table is drawn here with no request, and only the summary goes to the server.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'frame_done' })\n\n// a slice of this bench: the size threshold, and what changes it\nconst min = ui.slice('min', {\n  initial: 64,\n  reducers: { more: n => n * 2, less: n => Math.max(8, Math.floor(n / 2)), set: (n, a) => a.value },\n  keys: { ']': 'more', '[': 'less' },\n})\n\n// selectors: from the state and from other tiles' values, here and on the server\nconst big = ui.select('big', s => (s.tiles.fns || []).filter(f => f.size >= s.min))\nui.select('share', s => {\n  const all = (s.tiles.fns || []).reduce((n, f) => n + f.size, 0)\n  return all ? Math.round(100 * s.derived.big.reduce((n, f) => n + f.size, 0) / all) : 0\n})\n\nexport default ui.bench('Tiles that read tiles: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Every function', sync: true, provides: ['functions'] })),\n  // drawn by the page from s.derived.big: no request when the threshold changes\n  big: ui.table({ title: 'Big functions (s.derived.big)', sync: true }).of(big),\n  // built on the server from the state, a selector and another tile: again only when one of those changes\n  summary: s => ({ threshold: s.min, big: s.derived.big.length, of: s.tiles.fns.length, bytes: `${s.derived.share}% of the code` }),\n  // built again when the cursor moves, and only then\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  calls: s => {\n    const name = s.nav.fn\n    return proto.callgraph().edges().where(e => e.from === name).select(e => ({ name: e.to })).as(ui.table({ title: `${name} calls`, sync: true }))\n  },\n  knobs: ui.buttons([\n    { label: '− smaller', do: min.less() },\n    { label: '+ bigger', do: min.more() },\n    { label: 'back to 64', do: min.set({ value: 64 }) },\n  ]),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "min": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "less",
+      "more",
+      "set"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {
+    "big": {
+     "runs": "page + server"
+    },
+    "share": {
+     "runs": "page + server"
+    }
+   },
+   "effects": {},
+   "producers": {},
+   "keys": {
+    "]": {
+     "runs": "page (recorded templates)"
+    },
+    "[": {
+     "runs": "page (recorded templates)"
+    }
+   },
+   "tiles": {
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto",
+      "functions"
+     ]
+    },
+    "big": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "summary": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "derived.big",
+      "derived.share",
+      "min",
+      "tiles.fns"
+     ],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "calls": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "knobs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Tiles that read tiles: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Tiles that read tiles: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "fns",
+      "anchor": "Tiles.fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "big",
+      "anchor": "Tiles.big",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "derived.big"
+      ],
+      "details": "drawn by the page from the state"
+     },
+     {
+      "name": "summary",
+      "anchor": "Tiles.summary",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "derived.big",
+       "derived.share",
+       "min",
+       "tiles.fns"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "calls",
+      "anchor": "Tiles.calls",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "knobs",
+      "anchor": "Tiles.knobs",
+      "type": "ui.buttons",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.fns",
+     "Tiles.big",
+     "Tiles.code",
+     "Tiles.calls"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "min",
+    "kind": "slice",
+    "summary": "A slice of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.summary"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "min/less",
+      "anchor": "min.min/less",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": [
+       "["
+      ]
+     },
+     {
+      "name": "min/more",
+      "anchor": "min.min/more",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": [
+       "]"
+      ]
+     },
+     {
+      "name": "min/set",
+      "anchor": "min.min/set",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "derived.big",
+    "kind": "selector",
+    "summary": "A selector: worked out from the state, in the page and on the server.",
+    "size": "varies",
+    "usedBy": [
+     "Tiles.big",
+     "Tiles.summary"
+    ],
+    "fields": []
+   },
+   {
+    "name": "derived.share",
+    "kind": "selector",
+    "summary": "A selector: worked out from the state, in the page and on the server.",
+    "size": "varies",
+    "usedBy": [
+     "Tiles.summary"
+    ],
+    "fields": []
+   },
+   {
+    "name": "Keys",
+    "kind": "keys",
+    "summary": "Keyboard shortcuts of this bench.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "]",
+      "anchor": "Keys.]",
+      "type": "key",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "min"
+      ]
+     },
+     {
+      "name": "[",
+      "anchor": "Keys.[",
+      "type": "key",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "min"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "min",
+    "anchor": "min",
+    "kind": "slice"
+   },
+   {
+    "term": "derived.big",
+    "anchor": "derived.big",
+    "kind": "selector"
+   },
+   {
+    "term": "derived.share",
+    "anchor": "derived.share",
+    "kind": "selector"
+   },
+   {
+    "term": "Keys",
+    "anchor": "Keys",
+    "kind": "keys"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

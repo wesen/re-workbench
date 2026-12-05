@@ -1,0 +1,28 @@
+[project]
+name = "et8550-lab"
+version = "0.1.0"
+description = "Local Epson capture and protocol investigation tools"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mitmproxy>=12.2,<13",
+    "pillow>=10.4,<11",
+    "tomlkit>=0.13.3,<0.14",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<9"]
+analysis = [
+    "capstone>=5.0.9",
+    "lief>=1.0.0",
+    "numpy>=2.5.5",
+    "pycparser>=2.22",
+    "quickjs>=1.19.4",
+    "unicorn>=2.1.4",
+    "z3-solver>=5.4.1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

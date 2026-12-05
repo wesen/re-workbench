@@ -1,0 +1,101 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-g/web
+
+ ❯ src/test/app.test.ts (7 tests | 1 failed) 20120ms
+   ❯ App (6)
+     × applies an action, then undoes and redoes it 7149ms
+ ❯ src/test/eval.test.ts (18 tests | 2 failed) 65238ms
+   ❯ eval() after the workspace script (7)
+     × sees the script's top-level names, both consts and imports 9429ms
+     × returns an undefined value as null 7010ms
+ ❯ src/test/bench.test.ts (44 tests | 2 failed) 80273ms
+   ❯ a no-op dispatch answers as the original (40)
+     × dsp 6474ms
+     × scan 5539ms
+ ❯ src/test/ws.test.ts (63 tests | 5 failed) 106916ms
+   ❯ workspace.* and workspaces.* in eval(), and POST /state: the original's answers (57)
+     × 5: docs (eval state) 8189ms
+     × 6: tiles, no run yet (eval state) 8054ms
+     × 7: tile (eval state) 14444ms
+     × 8: dispatch (eval state) 8696ms
+     × 9: dispatch with why (eval state) 6763ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/app.test.ts > App > applies an action, then undoes and redoes it
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:15:3
+     13|   })
+     14|
+     15|   it('applies an action, then undoes and redoes it', async () => {
+       |   ^
+     16|     const app = testApp()
+     17|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/test/bench.test.ts > a no-op dispatch answers as the original > dsp
+ FAIL  src/test/bench.test.ts > a no-op dispatch answers as the original > scan
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/bench.test.ts:46:5
+     44|   const names = readdirSync(fileURLToPath(new URL('../../../golden/ws/…
+     45|   for (const name of names) {
+     46|     it(name, async () => {
+       |     ^
+     47|       const app = testApp()
+     48|       await app.run(name)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > sees the script's top-level names, both consts and imports
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:31:3
+     29|   })
+     30|
+     31|   it('sees the script\'s top-level names, both consts and imports', as…
+       |   ^
+     32|     expect((await app.eval('firmware', 'return image.segments.length')…
+     33|     expect((await app.eval('firmware', 'return typeof src.file')).valu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > returns an undefined value as null
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:63:3
+     61|   })
+     62|
+     63|   it('returns an undefined value as null', async () => {
+       |   ^
+     64|     expect((await app.eval('firmware', 'return undefined')).value).toB…
+     65|     expect((await app.eval('firmware', 'return null')).value).toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  src/test/ws.test.ts > workspace.* and workspaces.* in eval(), and POST /state: the original's answers > 5: docs (eval state)
+ FAIL  src/test/ws.test.ts > workspace.* and workspaces.* in eval(), and POST /state: the original's answers > 6: tiles, no run yet (eval state)
+ FAIL  src/test/ws.test.ts > workspace.* and workspaces.* in eval(), and POST /state: the original's answers > 7: tile (eval state)
+ FAIL  src/test/ws.test.ts > workspace.* and workspaces.* in eval(), and POST /state: the original's answers > 8: dispatch (eval state)
+ FAIL  src/test/ws.test.ts > workspace.* and workspaces.* in eval(), and POST /state: the original's answers > 9: dispatch with why (eval state)
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/ws.test.ts:101:5
+     99|
+    100|   for (const [i, c] of cases.entries()) {
+    101|     it(`${i}: ${label(c)}`, async () => {
+       |     ^
+    102|       const mine = await replay(c)
+    103|       if (!c.ok) {                                     // /state raise…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  4 failed | 3 passed (7)
+      Tests  10 failed | 226 passed (236)
+   Start at  17:41:02
+   Duration  109.46s (tests 97%, transform 2%, import 1%)
+
+exit 1

@@ -1,0 +1,39 @@
+# Tasks
+
+## TODO
+- [x] Import the ninq/binq workbench snapshot from the zip into imports/ <!-- t:i0qx -->
+- [x] Map the existing system (server, bench runner, host door, engine, analysis core, page) <!-- t:559z -->
+- [x] Rust to wasm32 feasibility probe (object + iced-x86) <!-- t:gu5b -->
+- [x] Write the intern guide (analysis, design, implementation plan) with a second review pass <!-- t:y0dd -->
+- [x] Upload the guide to reMarkable <!-- t:yolz -->
+- [x] Decide remaining open questions: must-have presets for a first release, UI framework <!-- t:tdtk -->
+- [x] P0: Vite skeleton, page as ES modules, worker replaying golden JSON, build-fixtures.sh <!-- t:vwya -->
+- [ ] P1: worker server port, QuickJS host, OPFS/VFS, ninq/fmt presets, Rust codecs <!-- t:fngb -->
+- [ ] P2: Rust loader (ELF/Mach-O), disassembly, index, asm listings, cfg; arm64 decoder spike <!-- t:r0x7 -->
+- [ ] P3: lifters, expressions, flow, llil/mlil/hlil, matches, summarize; emucheck in Rust <!-- t:9ane -->
+- [ ] P4: C types, exhaustive prover, layers, compare, projects, documents <!-- t:mu5y -->
+- [ ] P5: agent in the browser, proposals, emit/patch downloads, settings <!-- t:bnzw -->
+- [ ] P6: SharedArrayBuffer cancellation, byte transfer, multi-tab, packaging and hosting notes <!-- t:hocd -->
+- [x] Write tools/golden/record.py to record golden JSON from the Python original <!-- t:e1ex -->
+- [x] Decide: frontend only, no backend or Python companion (D12) <!-- t:1oju -->
+- [ ] P3: emulator for the debugger presets (D14): spike interpreter vs Unicorn, libc stubs, debug.ts <!-- t:886j -->
+- [ ] P1: record dispatch sequences (cursor moves, selections, undo) from the original into golden/ <!-- t:vd3r -->
+- [ ] Convert legacy widgets to React components one at a time, then turn Immer auto-freeze back on <!-- t:9n9h -->
+- [x] P1a (done): QuickJS runner, host door, App port, in-memory VFS + bundle.pack; 9 fmt presets live and matching the recordings; replay fallback with reasons <!-- t:kc9g -->
+- [ ] P1b: OPFS persistence of workspaces and history (opfs.ts) <!-- t:d8s4 -->
+- [x] P1b: rewb-wasm crate (hello world, then lzma/xz/bzip2 for fmt_codec) <!-- t:2ulw -->
+- [ ] P1b: producers (ui.producer feeds), eval() with workspace.* (ws, wss, POST /state) <!-- t:rd76 -->
+- [ ] D11 on the page: the page reduces in-flight actions with store.js natively (reduceAll in web/src/app/store.ts), so a script's reducer runs as plain page JavaScript; decide whether the page should reduce in QuickJS too (found by cosplay-C) <!-- t:roml -->
+- [x] Cosplay round 2: harder tasks whose answer is not in the brief (workspace.* in eval, OPFS, producers, a first P2 op); the brief assigns each cell its diary number <!-- t:c2gj -->
+- [ ] D15: design the local runner (protocol, pairing token + Origin check, allow/read/write config, op routing for debug/oracle/print/install, tests); then build it wrapping debug.py/epson.py <!-- t:8a3o -->
+- [ ] Page: the Script drawer follows the script after actions (it shows the cached run's script until Run/Save; ScriptPanel.tsx:9; found by user-D) <!-- t:c1rz -->
+- [ ] Page: a producer that cannot start says so (state bench 'Start' hangs at 'starting · 0 items'; producers are not ported yet; found by user-D) <!-- t:6ok9 -->
+- [ ] Worker: refused reads say what is readable in the browser (ui.fixture, the bundle) instead of the server's --allow-read advice (found by user-D) <!-- t:0xzt -->
+- [ ] Upstream notes for the original (imports/ is read-only): explore.checksum's doc for a negative at with size > 1; near-miss counts when one sample fails; clearer errors for .of(fn), .as() on a source, .issues().as(), a misspelt field (users A, B) <!-- t:75y7 -->
+- [ ] Cosplay briefs: a rule for processes (stop only what you started, by PID; never pkill/killall), after user-A's pkill -f vite <!-- t:xfs7 -->
+- [x] Done: workspace.* and workspaces.* in eval, App.mutate, POST ws/<name>/state (merged from cosplay-r2 cell D, 7187932); producers still to do (rd76) <!-- t:4va2 -->
+- [x] Done (P2, part): bin.open/sections/bytes and row ops live on the demo binaries, ELF in Rust (merged from cosplay-r2 cell F, 67a8133); the seeded sections bench stays replayed for /usr/bin/ls <!-- t:5m4g -->
+- [ ] Page: a tile group's other tabs are hard to find when the strip overflows (app.css:50-51 from the original hides the strip's scrollbar, tabs up to 340 px; at 1280x720 the dsp 'rename' tab is off-screen); override in the port's CSS or show an overflow indicator (judge-u fix 3, users C and D) <!-- t:akbd -->
+- [ ] Docs: list the decode handle's methods (leaves()/check, tree(), stats(), ok(), is()) and the byte-order step in agent.md, and comment fmt.js:1390-1398 (upstream, imports/ is read-only: note for the original; judge-u fix 4) <!-- t:3dyj -->
+- [ ] Page: check against the original page whether the controls widget follows params changed by another client (dispatch from a second client id updated the tiles but the dsp controls kept 'Graduation'/7; through the page's own inputs they follow). Seen while taking screenshots, 2026-12-05 <!-- t:j7ld -->
+- [ ] Page: the tree widget draws a row over its hex column in the 'unknown' preset ('The grammar so far': 'rest' overlaps 'bytes'); the widget is the original's (legacy bridge); check whether the original page shows the same <!-- t:kvr0 -->

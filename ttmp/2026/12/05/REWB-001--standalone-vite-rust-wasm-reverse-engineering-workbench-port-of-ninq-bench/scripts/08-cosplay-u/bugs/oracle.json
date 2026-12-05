@@ -1,0 +1,59 @@
+{
+ "S": [
+  {
+   "name": "bug-a3",
+   "source": "import { ui } from 'ninq/ui'\nimport { src, decode, bytes, struct, str, u16 } from 'ninq/fmt'\nconst file = src.file(ui.fixture('formats/logger-dump.bin'))\nconst F = struct('F', { magic: str(4, 'latin1'), version: u16 }).endian('le')\nexport default ui.bench('a3', { n: ui.table({ title: 'x' }).of(() => [decode(file, F).run()]) })\n",
+   "problem": "A plain function can't go here. Use live(fn), or pass the function to a method that records it.\n  at bug-a3.js:5",
+   "title": "bug-a3",
+   "tiles": {}
+  },
+  {
+   "name": "bug-a5",
+   "source": "import { ui } from 'ninq/ui'\nimport { src, decode, bytes, struct, str, u16 } from 'ninq/fmt'\nconst file = src.file(ui.fixture('formats/logger-dump.bin'))\nconst F = struct('F', { magic: str(4, 'latin1'), version: u16 }).endian('le')\nexport default ui.bench('a5', { ok: s => ui.json({ title: 'v' }).of(decode(file, F).run().version), typo: s => decode(file, F).run().verson })\n",
+   "problem": null,
+   "title": "a5",
+   "tiles": {
+    "ok": {
+     "kind": "json",
+     "title": "v",
+     "value": 3,
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "3a64949a2d905d98"
+    },
+    "typo": {
+     "kind": "auto",
+     "title": "typo",
+     "value": null,
+     "error": "Tile 'typo' is undefined. Is it declared above the bench?",
+     "evidence": null,
+     "status": "done",
+     "hash": "ed4871687d467ef2"
+    }
+   }
+  },
+  {
+   "name": "bug-b1",
+   "source": "import { ui } from 'ninq/ui'\nimport { src, decode, bytes, struct, str, u16 } from 'ninq/fmt'\nconst file = src.file(ui.fixture('formats/logger-dump.bin'))\nconst F = struct('F', { magic: str(4, 'latin1'), version: u16 }).endian('le')\nexport default ui.bench('b1', { t: file.as(ui.hex()) })\n",
+   "problem": "The source <state>/ui/fixtures/formats/logger-dump.bin has no as. It has: desc, name, stream, data, size, from, slice, hex, length, decode, toJSON, toString.",
+   "title": "bug-b1",
+   "tiles": {}
+  },
+  {
+   "name": "bug-b2",
+   "source": "import { ui } from 'ninq/ui'\nimport { src, decode, bytes, struct, str, u16 } from 'ninq/fmt'\nconst file = src.file(ui.fixture('formats/logger-dump.bin'))\nconst F = struct('F', { magic: str(4, 'latin1'), version: u16 }).endian('le')\nexport default ui.bench('b2', { t: decode(file, F).issues().as(ui.table()) })\n",
+   "problem": "not a function\n  at bug-b2.js:5",
+   "title": "bug-b2",
+   "tiles": {}
+  }
+ ],
+ "W": [],
+ "M": []
+}

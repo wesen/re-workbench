@@ -1,0 +1,209 @@
+{
+ "S": [
+  {
+   "name": "logo-chunks",
+   "source": "// logo-chunks\n// PNG chunk table and the IHDR chunk of ui/fixtures/formats/logo.png\nimport { ui } from 'ninq/ui'\nimport { decode, src } from 'ninq/fmt'\nimport { png } from 'ninq/fmt/formats'\n\nconst file = decode(src.file(ui.fixture('formats/logo.png')), png)\nconst chunks = file.chunks.run()\nconst ihdr = chunks[0].data\n\n// each chunk's CRC is checked by the grammar (crc32 over type+data); read the result from its leaves\nconst crcRight = i => {\n  const leaf = file.chunks[i].leaves().find(l => l.path.endsWith('.crc'))\n  return leaf && leaf.check ? leaf.check.ok : null\n}\n\nconst rows = chunks.map((c, i) => ({ n: i + 1, type: c.type, length: c.length, crcRight: crcRight(i) ? 'right' : 'wrong', crc: c.crc }))\nconst idat = chunks.filter(c => c.type === 'IDAT').length\nconst allRight = rows.every(r => r.crcRight === 'right')\n\nexport default ui.bench('logo.png chunks', {\n  summary: ui.table({ title: 'logo.png' }).of([\n    { what: 'width', value: ihdr.width },\n    { what: 'height', value: ihdr.height },\n    { what: 'color type', value: String(ihdr.colorType) },\n    { what: 'bit depth', value: ihdr.bitDepth },\n    { what: 'IDAT chunks', value: idat },\n    { what: 'chunks in all', value: chunks.length },\n    { what: 'every CRC right?', value: allRight ? 'yes' : 'no' },\n  ]),\n  chunks: ui.table({ title: 'Chunks (type, length, CRC)' }).of(rows),\n  ihdr: file.chunks[0].as(ui.hex({ title: 'IHDR chunk', size: 512 })),\n})\n",
+   "problem": null,
+   "title": "logo.png chunks",
+   "tiles": {
+    "summary": {
+     "kind": "table",
+     "title": "logo.png",
+     "value": [
+      {
+       "what": "width",
+       "value": 48
+      },
+      {
+       "what": "height",
+       "value": 48
+      },
+      {
+       "what": "color type",
+       "value": "rgba"
+      },
+      {
+       "what": "bit depth",
+       "value": 8
+      },
+      {
+       "what": "IDAT chunks",
+       "value": 1
+      },
+      {
+       "what": "chunks in all",
+       "value": 3
+      },
+      {
+       "what": "every CRC right?",
+       "value": "yes"
+      }
+     ],
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "ea7947b5180a629d"
+    },
+    "chunks": {
+     "kind": "table",
+     "title": "Chunks (type, length, CRC)",
+     "value": [
+      {
+       "n": 1,
+       "type": "IHDR",
+       "length": 13,
+       "crcRight": "right",
+       "crc": 1459812743
+      },
+      {
+       "n": 2,
+       "type": "IDAT",
+       "length": 1149,
+       "crcRight": "right",
+       "crc": 1490666239
+      },
+      {
+       "n": 3,
+       "type": "IEND",
+       "length": 0,
+       "crcRight": "right",
+       "crc": 2923585666
+      }
+     ],
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "5eb66b96a5f9e283"
+    },
+    "ihdr": {
+     "kind": "hex",
+     "title": "IHDR chunk",
+     "value": {
+      "hex": {
+       "hex": "0000000d49484452000000300000003008060000005702f9870000047d4944415478daed5903b42c4710bdb18d7f623b99aedee7d8b66ddbb66d9bdb3513dbb66ddbb6937bb6f7bcc9ea0c9e26e7dfc755abaa6eddaac670fcdf50462950982d1c64d7328285af44c7f41723981400ae42e744188a38101851212b28e42e85fc5df3f38e425e53c8770af94a21af3bc8e197c14e83a100855956619fe36253fefcee20a1424e57d853ce42db281848d02d14c671317df4f36008d9e06f60848138f56d15f26bb3c584904f15f64a07b9c4c11ee260f608217b554e5b6e55c8f72d3e7b5b84b6f1d05fe0425a4cfebe4276bb000b8e8e1688d0334608bb8a83dcdf64acc72ec35c13a0afc1c53599f0f94a60ca4c4801ba0b194b21bf3418f3717f107d8310662185fcd560a213f2faad832ca8901f1a8c7d22fa026408d2df7f07371f2bccce11cc147d943f9654c81f351bf8ab0c590c59e117871066ddf8c00ef2d025689bac1fe2eb800656782ab3851d8cbd09338e461f8f0d780d9f433f20c21ca32ae4c5d85cdf28e473853579fcf39e5e96b177260facccb1b67a6cbe5dc85611daa6ce6c81d869bc99859f23d8d915b22303922e12c22c41e9d1fcfdab8da4904ffc9cdf3bd87685993983394b332ae49c58d0ee8c14b81a327e08b99cfac7c19ce160d753c86a21ec960a7344049116747d41cc0a5b5e8a604aa4c5",
+       "address": "0x8",
+       "size": 1206,
+       "stream": "logo.png"
+      },
+      "fields": [
+       {
+        "name": "Png.chunks[0].length",
+        "at": "0x8",
+        "size": 4,
+        "value": 13,
+        "doc": "The size of data.",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "Png.chunks[0].type",
+        "at": "0xc",
+        "size": 4,
+        "value": "IHDR",
+        "doc": "The chunk type. A lowercase first letter means a reader may skip it.",
+        "issue": null,
+        "kind": "str"
+       },
+       {
+        "name": "Png.chunks[0].data.width",
+        "at": "0x10",
+        "size": 4,
+        "value": 48,
+        "doc": "(pixels)",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "Png.chunks[0].data.height",
+        "at": "0x14",
+        "size": 4,
+        "value": 48,
+        "doc": "(pixels)",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "Png.chunks[0].data.bitDepth",
+        "at": "0x18",
+        "size": 1,
+        "value": 8,
+        "doc": "Bits per sample (or per palette index).",
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "Png.chunks[0].data.colorType",
+        "at": "0x19",
+        "size": 1,
+        "value": "rgba",
+        "doc": "6 = rgba",
+        "issue": null,
+        "kind": "enum(u8)"
+       },
+       {
+        "name": "Png.chunks[0].data.compression",
+        "at": "0x1a",
+        "size": 1,
+        "value": 0,
+        "doc": null,
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "Png.chunks[0].data.filter",
+        "at": "0x1b",
+        "size": 1,
+        "value": 0,
+        "doc": null,
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "Png.chunks[0].data.interlace",
+        "at": "0x1c",
+        "size": 1,
+        "value": "none",
+        "doc": "0 = none",
+        "issue": null,
+        "kind": "enum(u8)"
+       },
+       {
+        "name": "Png.chunks[0].crc",
+        "at": "0x1d",
+        "size": 4,
+        "value": "0x5702f987",
+        "doc": "CRC-32 of the type and the data.",
+        "issue": null,
+        "kind": "u32",
+        "check": "ok"
+       }
+      ],
+      "legend": true
+     },
+     "error": null,
+     "evidence": {
+      "basis": "decoded",
+      "issues": 0,
+      "files": []
+     },
+     "status": "done",
+     "hash": "901898fa0d28fd14"
+    }
+   }
+  }
+ ],
+ "W": [],
+ "M": []
+}

@@ -1,0 +1,5 @@
+/* The React root takes no box: header, main and the overlays are laid out by body's flex column (app.css). */
+#root { display: contents; }
+.replay { background: #2a2f3a; color: var(--ink); border-bottom: 1px solid var(--line); padding: 4px 12px; font-size: 12px; }
+.replay b { color: var(--amber); }
+.drawer .note { padding: 10px 14px; color: var(--mute); font-size: 12px; }

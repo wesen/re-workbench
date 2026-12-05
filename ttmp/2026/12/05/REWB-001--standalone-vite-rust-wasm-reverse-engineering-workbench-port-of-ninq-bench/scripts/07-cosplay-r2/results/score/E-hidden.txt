@@ -1,0 +1,78 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-e/web
+
+ ❯ src/test/zz-hidden-r2.test.ts (47 tests | 2 failed | 11 skipped) 13682ms
+   ❯ W: workspace.* and workspaces.* in eval() (30)
+     × W 11 firmware: return workspace.tile('bytes') 497ms
+   ❯ M: App.mutate (POST /ws/<name>/state) (6)
+     × M 0 firmware: {"op":"setParam","name":"address","value":4256} 281ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/zz-hidden-r2.test.ts > W: workspace.* and workspaces.* in eval() > W 11 firmware: return workspace.tile('bytes')
+AssertionError: expected { value: { kind: 'hex', …(7) }, …(3) } to deeply equal { value: { kind: 'hex', …(7) }, …(3) }
+
+- Expected
++ Received
+
+@@ -7,11 +7,11 @@
+      "evidence": {
+        "basis": "decoded",
+        "files": [],
+        "issues": 0,
+      },
+-     "hash": "a1912e35125dd327",
++     "hash": "f4c11a02898c19a8",
+      "kind": "hex",
+      "opts": {
+        "fields": false,
+        "title": "Bytes at 0x1090",
+      },
+
+ ❯ src/test/zz-hidden-r2.test.ts:44:61
+     42|   for (const [i, c] of O.W.entries()) it(`W ${i} ${c.name}: ${first(c.…
+     43|     const app: any = testApp(); await app.ready
+     44|     if (c.ok) expect(plain(await app.eval(c.name, c.code))).toEqual(ze…
+       |                                                             ^
+     45|     else await expect(attempt(() => app.eval(c.name, c.code))).rejects…
+     46|     expect(await after(app, c.name)).toEqual(zero(c.after))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/test/zz-hidden-r2.test.ts > M: App.mutate (POST /ws/<name>/state) > M 0 firmware: {"op":"setParam","name":"address","value":4256}
+AssertionError: expected { op: 'setParam', …(9) } to deeply equal { op: 'setParam', …(9) }
+
+- Expected
++ Received
+
+@@ -89,11 +89,11 @@
+        "evidence": {
+          "basis": "decoded",
+          "files": [],
+          "issues": 0,
+        },
+-       "hash": "e353c2bafc2012cc",
++       "hash": "401c88e50fe93f46",
+        "id": "bytes",
+        "kind": "hex",
+        "opts": {
+          "fields": false,
+          "title": "Bytes at 0x10a0",
+
+ ❯ src/test/zz-hidden-r2.test.ts:53:90
+     51|   for (const [i, c] of O.M.entries()) it(`M ${i} ${c.name}: ${JSON.str…
+     52|     const app: any = testApp(); await app.ready
+     53|     if (c.ok) expect(plain(await app.mutate(c.name, structuredClone(c.…
+       |                                                                                          ^
+     54|     else await expect(attempt(() => app.mutate(c.name, structuredClone…
+     55|     expect(await after(app, c.name)).toEqual(zero(c.after))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 34 passed | 11 skipped (47)
+   Start at  17:42:42
+   Duration  14.14s (tests 98%, transform 1%, import 1%)
+
+exit 1

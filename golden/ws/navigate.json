@@ -1,0 +1,2734 @@
+{
+ "name": "navigate",
+ "ms": 80,
+ "full": {
+  "name": "navigate",
+  "title": "Following one cursor: demo:proto",
+  "script": "// Following one cursor, with bookmarks\n// The bench's state is a store: actions, and pure reducers that run in the page and on the server. Every tile here\n// follows the cursor (sync). The bookmarks are a slice of this script's own: press b to bookmark the cursor and\n// Shift+B to clear them. Alt+← / Alt+→ go back and forward; Ctrl+Z undoes any of it. Open Script to watch .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'rx_byte' })            // where the bench's cursor starts\n\n// a slice of your own: its state, and reducers (pure: they get the state and the action, and use nothing else)\nconst marks = ui.slice('marks', {\n  initial: [],\n  reducers: {\n    toggle: (list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20),\n    clear: () => [],\n  },\n})\n\n// keys: recorded once, filled with the state when pressed\nui.keys({\n  b: s => marks.toggle({ fn: s.nav.fn, address: s.nav.address }),\n  'Shift+B': () => marks.clear(),\n})\n\n// an effect runs on the server before the reducers, and may ask questions: a byte in the hex view → its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// each tile is built alone from the state (s => tile), and built again only when what it read changes: moving\n// within a function changes nav.address, which no builder reads (the page marks it), so nothing is worked out again\nconst fnOf = s => proto.fn(s.nav.fn)\nexport default ui.bench('Following one cursor: demo:proto', {\n  calls: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (click a function)', dir: 'LR', sync: true })),\n  code: s => fnOf(s).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  asm: s => fnOf(s).il('asm').as(ui.listing({ title: `${s.nav.fn}: asm`, sync: true, marks: ui.bind('marks') })),\n  flow: s => fnOf(s).cfg().as(ui.graph({ title: `${s.nav.fn}: blocks`, dir: 'TB', sync: true })),\n  bytes: s => {\n    const info = fnOf(s).info()\n    return proto.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${s.nav.fn}: bytes`, sync: true }))\n  },\n  // drawn by the page from the state: no request, no run\n  marks: ui.table({ title: 'Bookmarks (b, Shift+B)', sync: true }).of(ui.bind('marks')),\n  cursor: ui.json({ title: 'The cursor (state.nav)' }).of(ui.bind('nav')),\n}).state({\n  layout: {\n    split: 'row', sizes: [30, 40, 30],\n    children: [\n      { split: 'col', sizes: [55, 25, 20], children: [{ tabs: ['calls'], active: 'calls' }, { tabs: ['marks'], active: 'marks' }, { tabs: ['cursor'], active: 'cursor' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['code', 'flow'], active: 'code' }, { tabs: ['bytes'], active: 'bytes' }] },\n      { tabs: ['asm'], active: 'asm' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     30,
+     40,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       25,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "calls"
+        ],
+        "active": "calls"
+       },
+       {
+        "tabs": [
+         "marks"
+        ],
+        "active": "marks"
+       },
+       {
+        "tabs": [
+         "cursor"
+        ],
+        "active": "cursor"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "code",
+         "flow"
+        ],
+        "active": "code"
+       },
+       {
+        "tabs": [
+         "bytes"
+        ],
+        "active": "bytes"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm"
+      ],
+      "active": "asm"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": "rx_byte",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "marks": []
+  },
+  "tiles": {
+   "calls": {
+    "id": "calls",
+    "kind": "graph",
+    "title": "Call graph (click a function)",
+    "opts": {
+     "title": "Call graph (click a function)",
+     "dir": "LR",
+     "sync": true
+    },
+    "value": [
+     {
+      "from": "frame_done",
+      "to": "crc16",
+      "at": "0x1349",
+      "kind": "direct"
+     },
+     {
+      "from": "frame_done",
+      "to": "dispatch",
+      "at": "0x138c",
+      "kind": "direct"
+     },
+     {
+      "from": "rx_byte",
+      "to": "frame_done",
+      "at": "0x146d",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "rx_byte",
+      "at": "0x147d",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "d0fb4869c7e3a432",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "rx_byte()",
+    "opts": {
+     "title": "rx_byte()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 17,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "84aaedb3f058e194",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "rx_byte: asm",
+    "opts": {
+     "title": "rx_byte: asm",
+     "sync": true,
+     "marks": {
+      "__bind": "marks"
+     }
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "bytes": "8b05a22c0000",
+      "text": "mov eax, dword ptr [rip + 0x2ca2]"
+     },
+     {
+      "address": "0x139e",
+      "bytes": "85c0",
+      "text": "test eax, eax"
+     },
+     {
+      "address": "0x13a0",
+      "bytes": "7512",
+      "text": "jne 0x13b4"
+     },
+     {
+      "address": "0x13a2",
+      "bytes": "4080ff7e",
+      "text": "cmp dil, 0x7e"
+     },
+     {
+      "address": "0x13a6",
+      "bytes": "7401",
+      "text": "je 0x13a9"
+     },
+     {
+      "address": "0x13a8",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13a9",
+      "bytes": "c7058d2c000001000000",
+      "text": "mov dword ptr [rip + 0x2c8d], 1"
+     },
+     {
+      "address": "0x13b3",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13b4",
+      "bytes": "83f801",
+      "text": "cmp eax, 1"
+     },
+     {
+      "address": "0x13b7",
+      "bytes": "7428",
+      "text": "je 0x13e1"
+     },
+     {
+      "address": "0x13b9",
+      "bytes": "83f802",
+      "text": "cmp eax, 2"
+     },
+     {
+      "address": "0x13bc",
+      "bytes": "7444",
+      "text": "je 0x1402"
+     },
+     {
+      "address": "0x13be",
+      "bytes": "83f803",
+      "text": "cmp eax, 3"
+     },
+     {
+      "address": "0x13c1",
+      "bytes": "745c",
+      "text": "je 0x141f"
+     },
+     {
+      "address": "0x13c3",
+      "bytes": "83f804",
+      "text": "cmp eax, 4"
+     },
+     {
+      "address": "0x13c6",
+      "bytes": "0f8588000000",
+      "text": "jne 0x1454"
+     },
+     {
+      "address": "0x13cc",
+      "bytes": "c1e708",
+      "text": "shl edi, 8"
+     },
+     {
+      "address": "0x13cf",
+      "bytes": "66893d7e2c0000",
+      "text": "mov word ptr [rip + 0x2c7e], di"
+     },
+     {
+      "address": "0x13d6",
+      "bytes": "c705602c000005000000",
+      "text": "mov dword ptr [rip + 0x2c60], 5"
+     },
+     {
+      "address": "0x13e0",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13e1",
+      "bytes": "40883dba2c0000",
+      "text": "mov byte ptr [rip + 0x2cba], dil"
+     },
+     {
+      "address": "0x13e8",
+      "bytes": "c605b12c000000",
+      "text": "mov byte ptr [rip + 0x2cb1], 0"
+     },
+     {
+      "address": "0x13ef",
+      "bytes": "4080ff40",
+      "text": "cmp dil, 0x40"
+     },
+     {
+      "address": "0x13f3",
+      "bytes": "0f96c0",
+      "text": "setbe al"
+     },
+     {
+      "address": "0x13f6",
+      "bytes": "0fb6c0",
+      "text": "movzx eax, al"
+     },
+     {
+      "address": "0x13f9",
+      "bytes": "01c0",
+      "text": "add eax, eax"
+     },
+     {
+      "address": "0x13fb",
+      "bytes": "89053f2c0000",
+      "text": "mov dword ptr [rip + 0x2c3f], eax"
+     },
+     {
+      "address": "0x1401",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1402",
+      "bytes": "40883d982c0000",
+      "text": "mov byte ptr [rip + 0x2c98], dil"
+     },
+     {
+      "address": "0x1409",
+      "bytes": "803d922c000001",
+      "text": "cmp byte ptr [rip + 0x2c92], 1"
+     },
+     {
+      "address": "0x1410",
+      "bytes": "b803000000",
+      "text": "mov eax, 3"
+     },
+     {
+      "address": "0x1415",
+      "bytes": "83d000",
+      "text": "adc eax, 0"
+     },
+     {
+      "address": "0x1418",
+      "bytes": "8905222c0000",
+      "text": "mov dword ptr [rip + 0x2c22], eax"
+     },
+     {
+      "address": "0x141e",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x141f",
+      "bytes": "0fb6057a2c0000",
+      "text": "movzx eax, byte ptr [rip + 0x2c7a]"
+     },
+     {
+      "address": "0x1426",
+      "bytes": "8d5001",
+      "text": "lea edx, [rax + 1]"
+     },
+     {
+      "address": "0x1429",
+      "bytes": "8815712c0000",
+      "text": "mov byte ptr [rip + 0x2c71], dl"
+     },
+     {
+      "address": "0x142f",
+      "bytes": "0fb6c0",
+      "text": "movzx eax, al"
+     },
+     {
+      "address": "0x1432",
+      "bytes": "488d0d272c0000",
+      "text": "lea rcx, [rip + 0x2c27]"
+     },
+     {
+      "address": "0x1439",
+      "bytes": "40883c01",
+      "text": "mov byte ptr [rcx + rax], dil"
+     },
+     {
+      "address": "0x143d",
+      "bytes": "3a155f2c0000",
+      "text": "cmp dl, byte ptr [rip + 0x2c5f]"
+     },
+     {
+      "address": "0x1443",
+      "bytes": "0f855fffffff",
+      "text": "jne 0x13a8"
+     },
+     {
+      "address": "0x1449",
+      "bytes": "c705ed2b000004000000",
+      "text": "mov dword ptr [rip + 0x2bed], 4"
+     },
+     {
+      "address": "0x1453",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1454",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x1455",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x1458",
+      "bytes": "400fb6ff",
+      "text": "movzx edi, dil"
+     },
+     {
+      "address": "0x145c",
+      "bytes": "66093df12b0000",
+      "text": "or word ptr [rip + 0x2bf1], di"
+     },
+     {
+      "address": "0x1463",
+      "bytes": "c705d32b000000000000",
+      "text": "mov dword ptr [rip + 0x2bd3], 0"
+     },
+     {
+      "address": "0x146d",
+      "bytes": "e888feffff",
+      "text": "call 0x12fa"
+     },
+     {
+      "address": "0x1472",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1473",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "5784c6c18a0e09be",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "flow": {
+    "id": "flow",
+    "kind": "graph",
+    "title": "rx_byte: blocks",
+    "opts": {
+     "title": "rx_byte: blocks",
+     "dir": "TB",
+     "sync": true
+    },
+    "value": {
+     "function": "rx_byte",
+     "nodes": [
+      {
+       "id": "0x1398",
+       "end": "0x13a2",
+       "label": "0x1398  rx_byte",
+       "lines": [],
+       "asm": [
+        "mov eax, dword ptr [rip + 0x2ca2]",
+        "test eax, eax",
+        "jne 0x13b4"
+       ],
+       "insns": 3
+      },
+      {
+       "id": "0x13a2",
+       "end": "0x13a8",
+       "label": "0x13a2",
+       "lines": [],
+       "asm": [
+        "cmp dil, 0x7e",
+        "je 0x13a9"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13a8",
+       "end": "0x13a9",
+       "label": "0x13a8",
+       "lines": [
+        "return one of(load32(0x4040), load8(0x40a0))"
+       ],
+       "asm": [
+        "ret"
+       ],
+       "insns": 1
+      },
+      {
+       "id": "0x13a9",
+       "end": "0x13b4",
+       "label": "0x13a9",
+       "lines": [
+        "*(int32_t *)(0x4040) = 1",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2c8d], 1",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b4",
+       "end": "0x13b9",
+       "label": "0x13b4",
+       "lines": [],
+       "asm": [
+        "cmp eax, 1",
+        "je 0x13e1"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b9",
+       "end": "0x13be",
+       "label": "0x13b9",
+       "lines": [],
+       "asm": [
+        "cmp eax, 2",
+        "je 0x1402"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13be",
+       "end": "0x13c3",
+       "label": "0x13be",
+       "lines": [],
+       "asm": [
+        "cmp eax, 3",
+        "je 0x141f"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13c3",
+       "end": "0x13cc",
+       "label": "0x13c3",
+       "lines": [],
+       "asm": [
+        "cmp eax, 4",
+        "jne 0x1454"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13cc",
+       "end": "0x13e1",
+       "label": "0x13cc",
+       "lines": [
+        "*(int16_t *)(0x4054) = low16(arg0) << 8",
+        "*(int32_t *)(0x4040) = 5",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "shl edi, 8",
+        "mov word ptr [rip + 0x2c7e], di",
+        "mov dword ptr [rip + 0x2c60], 5",
+        "ret"
+       ],
+       "insns": 4
+      },
+      {
+       "id": "0x13e1",
+       "end": "0x1402",
+       "label": "0x13e1",
+       "lines": [
+        "*(int8_t *)(0x40a2) = low8(arg0)",
+        "*(int8_t *)(0x40a0) = 0",
+        "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+        "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2cba], dil",
+        "mov byte ptr [rip + 0x2cb1], 0",
+        "cmp dil, 0x40",
+        "setbe al",
+        "movzx eax, al",
+        "add eax, eax",
+        "mov dword ptr [rip + 0x2c3f], eax",
+        "ret"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1402",
+       "end": "0x141f",
+       "label": "0x1402",
+       "lines": [
+        "*(int8_t *)(0x40a1) = low8(arg0)",
+        "*(int32_t *)(0x4040) = low32(unknown(adc))",
+        "return unknown(adc)"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2c98], dil",
+        "cmp byte ptr [rip + 0x2c92], 1",
+        "mov eax, 3",
+        "adc eax, 0",
+        "mov dword ptr [rip + 0x2c22], eax",
+        "ret"
+       ],
+       "insns": 6
+      },
+      {
+       "id": "0x141f",
+       "end": "0x1449",
+       "label": "0x141f",
+       "lines": [
+        "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+        "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+       ],
+       "asm": [
+        "movzx eax, byte ptr [rip + 0x2c7a]",
+        "lea edx, [rax + 1]",
+        "mov byte ptr [rip + 0x2c71], dl",
+        "movzx eax, al",
+        "lea rcx, [rip + 0x2c27]",
+        "mov byte ptr [rcx + rax], dil",
+        "cmp dl, byte ptr [rip + 0x2c5f]",
+        "jne 0x13a8"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1449",
+       "end": "0x1454",
+       "label": "0x1449",
+       "lines": [
+        "*(int32_t *)(0x4040) = 4",
+        "return load8(0x40a0)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2bed], 4",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x1454",
+       "end": "0x1474",
+       "label": "0x1454",
+       "lines": [
+        "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+        "*(int32_t *)(0x4040) = 0",
+        "frame_done()",
+        "return result(frame_done())"
+       ],
+       "asm": [
+        "push rbp",
+        "mov rbp, rsp",
+        "movzx edi, dil",
+        "or word ptr [rip + 0x2bf1], di",
+        "mov dword ptr [rip + 0x2bd3], 0",
+        "call 0x12fa",
+        "pop rbp",
+        "ret"
+       ],
+       "insns": 8
+      }
+     ],
+     "edges": [
+      {
+       "from": "0x1398",
+       "to": "0x13b4",
+       "label": "load32(0x4040) != 0"
+      },
+      {
+       "from": "0x1398",
+       "to": "0x13a2",
+       "label": "load32(0x4040) == 0"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a9",
+       "label": "low8(arg0) == 126"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a8",
+       "label": "low8(arg0) != 126"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13e1",
+       "label": "load32(0x4040) == 1"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13b9",
+       "label": "load32(0x4040) != 1"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x1402",
+       "label": "load32(0x4040) == 2"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x13be",
+       "label": "load32(0x4040) != 2"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x141f",
+       "label": "load32(0x4040) == 3"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x13c3",
+       "label": "load32(0x4040) != 3"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x1454",
+       "label": "load32(0x4040) != 4"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x13cc",
+       "label": "load32(0x4040) == 4"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x13a8",
+       "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x1449",
+       "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+      }
+     ],
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "3df539ce21f8e901",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "rx_byte: bytes",
+    "opts": {
+     "title": "rx_byte: bytes",
+     "sync": true
+    },
+    "value": {
+     "address": "0x1398",
+     "size": 220,
+     "hex": "8b05a22c000085c075124080ff7e7401c3c7058d2c000001000000c383f801742883f802744483f803745c83f8040f8588000000c1e70866893d7e2c0000c705602c000005000000c340883dba2c0000c605b12c0000004080ff400f96c00fb6c001c089053f2c0000c340883d982c0000803d922c000001b80300000083d0008905222c0000c30fb6057a2c00008d50018815712c00000fb6c0488d0d272c000040883c013a155f2c00000f855fffffffc705ed2b000004000000c3554889e5400fb6ff66093df12b0000c705d32b000000000000e888feffff5dc3",
+     "entropy": 4.916
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c5a52b7bad8e143c",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "marks": {
+    "id": "marks",
+    "kind": "table",
+    "title": "Bookmarks (b, Shift+B)",
+    "opts": {
+     "title": "Bookmarks (b, Shift+B)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "marks",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "622ec15d7c057737",
+    "builder": false
+   },
+   "cursor": {
+    "id": "cursor",
+    "kind": "json",
+    "title": "The cursor (state.nav)",
+    "opts": {
+     "title": "The cursor (state.nav)"
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "nav",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "cf1bc2eb17ba3c41",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "marks",
+   "nav"
+  ],
+  "slices": {
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "rx_byte",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   },
+   "marks": {
+    "initial": [],
+    "reducers": {
+     "toggle": "(list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20)",
+     "clear": "() => []"
+    },
+    "persist": true
+   }
+  },
+  "keys": {
+   "b": [
+    {
+     "fn": {
+      "__state": "nav.fn"
+     },
+     "address": {
+      "__state": "nav.address"
+     },
+     "type": "marks/toggle"
+    }
+   ],
+   "Shift+B": [
+    {
+     "type": "marks/clear"
+    }
+   ]
+  },
+  "effects": [
+   "nav/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "calls",
+   "code",
+   "asm",
+   "flow",
+   "bytes",
+   "marks",
+   "cursor"
+  ],
+  "body": "// Following one cursor, with bookmarks\n// The bench's state is a store: actions, and pure reducers that run in the page and on the server. Every tile here\n// follows the cursor (sync). The bookmarks are a slice of this script's own: press b to bookmark the cursor and\n// Shift+B to clear them. Alt+← / Alt+→ go back and forward; Ctrl+Z undoes any of it. Open Script to watch .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'rx_byte' })            // where the bench's cursor starts\n\n// a slice of your own: its state, and reducers (pure: they get the state and the action, and use nothing else)\nconst marks = ui.slice('marks', {\n  initial: [],\n  reducers: {\n    toggle: (list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20),\n    clear: () => [],\n  },\n})\n\n// keys: recorded once, filled with the state when pressed\nui.keys({\n  b: s => marks.toggle({ fn: s.nav.fn, address: s.nav.address }),\n  'Shift+B': () => marks.clear(),\n})\n\n// an effect runs on the server before the reducers, and may ask questions: a byte in the hex view → its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// each tile is built alone from the state (s => tile), and built again only when what it read changes: moving\n// within a function changes nav.address, which no builder reads (the page marks it), so nothing is worked out again\nconst fnOf = s => proto.fn(s.nav.fn)\nexport default ui.bench('Following one cursor: demo:proto', {\n  calls: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (click a function)', dir: 'LR', sync: true })),\n  code: s => fnOf(s).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  asm: s => fnOf(s).il('asm').as(ui.listing({ title: `${s.nav.fn}: asm`, sync: true, marks: ui.bind('marks') })),\n  flow: s => fnOf(s).cfg().as(ui.graph({ title: `${s.nav.fn}: blocks`, dir: 'TB', sync: true })),\n  bytes: s => {\n    const info = fnOf(s).info()\n    return proto.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${s.nav.fn}: bytes`, sync: true }))\n  },\n  // drawn by the page from the state: no request, no run\n  marks: ui.table({ title: 'Bookmarks (b, Shift+B)', sync: true }).of(ui.bind('marks')),\n  cursor: ui.json({ title: 'The cursor (state.nav)' }).of(ui.bind('nav')),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "marks": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "toggle"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "nav/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {
+    "b": {
+     "runs": "page (recorded templates)"
+    },
+    "Shift+B": {
+     "runs": "page (recorded templates)"
+    }
+   },
+   "tiles": {
+    "calls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "flow": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "marks": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "cursor": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "navigate",
+  "title": "Following one cursor: demo:proto",
+  "script": "// Following one cursor, with bookmarks\n// The bench's state is a store: actions, and pure reducers that run in the page and on the server. Every tile here\n// follows the cursor (sync). The bookmarks are a slice of this script's own: press b to bookmark the cursor and\n// Shift+B to clear them. Alt+← / Alt+→ go back and forward; Ctrl+Z undoes any of it. Open Script to watch .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'rx_byte' })            // where the bench's cursor starts\n\n// a slice of your own: its state, and reducers (pure: they get the state and the action, and use nothing else)\nconst marks = ui.slice('marks', {\n  initial: [],\n  reducers: {\n    toggle: (list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20),\n    clear: () => [],\n  },\n})\n\n// keys: recorded once, filled with the state when pressed\nui.keys({\n  b: s => marks.toggle({ fn: s.nav.fn, address: s.nav.address }),\n  'Shift+B': () => marks.clear(),\n})\n\n// an effect runs on the server before the reducers, and may ask questions: a byte in the hex view → its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// each tile is built alone from the state (s => tile), and built again only when what it read changes: moving\n// within a function changes nav.address, which no builder reads (the page marks it), so nothing is worked out again\nconst fnOf = s => proto.fn(s.nav.fn)\nexport default ui.bench('Following one cursor: demo:proto', {\n  calls: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (click a function)', dir: 'LR', sync: true })),\n  code: s => fnOf(s).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  asm: s => fnOf(s).il('asm').as(ui.listing({ title: `${s.nav.fn}: asm`, sync: true, marks: ui.bind('marks') })),\n  flow: s => fnOf(s).cfg().as(ui.graph({ title: `${s.nav.fn}: blocks`, dir: 'TB', sync: true })),\n  bytes: s => {\n    const info = fnOf(s).info()\n    return proto.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${s.nav.fn}: bytes`, sync: true }))\n  },\n  // drawn by the page from the state: no request, no run\n  marks: ui.table({ title: 'Bookmarks (b, Shift+B)', sync: true }).of(ui.bind('marks')),\n  cursor: ui.json({ title: 'The cursor (state.nav)' }).of(ui.bind('nav')),\n}).state({\n  layout: {\n    split: 'row', sizes: [30, 40, 30],\n    children: [\n      { split: 'col', sizes: [55, 25, 20], children: [{ tabs: ['calls'], active: 'calls' }, { tabs: ['marks'], active: 'marks' }, { tabs: ['cursor'], active: 'cursor' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['code', 'flow'], active: 'code' }, { tabs: ['bytes'], active: 'bytes' }] },\n      { tabs: ['asm'], active: 'asm' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     30,
+     40,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       25,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "calls"
+        ],
+        "active": "calls"
+       },
+       {
+        "tabs": [
+         "marks"
+        ],
+        "active": "marks"
+       },
+       {
+        "tabs": [
+         "cursor"
+        ],
+        "active": "cursor"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "code",
+         "flow"
+        ],
+        "active": "code"
+       },
+       {
+        "tabs": [
+         "bytes"
+        ],
+        "active": "bytes"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm"
+      ],
+      "active": "asm"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": "rx_byte",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "marks": []
+  },
+  "tiles": {
+   "calls": {
+    "id": "calls",
+    "kind": "graph",
+    "title": "Call graph (click a function)",
+    "opts": {
+     "title": "Call graph (click a function)",
+     "dir": "LR",
+     "sync": true
+    },
+    "value": [
+     {
+      "from": "frame_done",
+      "to": "crc16",
+      "at": "0x1349",
+      "kind": "direct"
+     },
+     {
+      "from": "frame_done",
+      "to": "dispatch",
+      "at": "0x138c",
+      "kind": "direct"
+     },
+     {
+      "from": "rx_byte",
+      "to": "frame_done",
+      "at": "0x146d",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "rx_byte",
+      "at": "0x147d",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "d0fb4869c7e3a432",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "rx_byte()",
+    "opts": {
+     "title": "rx_byte()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 17,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "84aaedb3f058e194",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "rx_byte: asm",
+    "opts": {
+     "title": "rx_byte: asm",
+     "sync": true,
+     "marks": {
+      "__bind": "marks"
+     }
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "bytes": "8b05a22c0000",
+      "text": "mov eax, dword ptr [rip + 0x2ca2]"
+     },
+     {
+      "address": "0x139e",
+      "bytes": "85c0",
+      "text": "test eax, eax"
+     },
+     {
+      "address": "0x13a0",
+      "bytes": "7512",
+      "text": "jne 0x13b4"
+     },
+     {
+      "address": "0x13a2",
+      "bytes": "4080ff7e",
+      "text": "cmp dil, 0x7e"
+     },
+     {
+      "address": "0x13a6",
+      "bytes": "7401",
+      "text": "je 0x13a9"
+     },
+     {
+      "address": "0x13a8",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13a9",
+      "bytes": "c7058d2c000001000000",
+      "text": "mov dword ptr [rip + 0x2c8d], 1"
+     },
+     {
+      "address": "0x13b3",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13b4",
+      "bytes": "83f801",
+      "text": "cmp eax, 1"
+     },
+     {
+      "address": "0x13b7",
+      "bytes": "7428",
+      "text": "je 0x13e1"
+     },
+     {
+      "address": "0x13b9",
+      "bytes": "83f802",
+      "text": "cmp eax, 2"
+     },
+     {
+      "address": "0x13bc",
+      "bytes": "7444",
+      "text": "je 0x1402"
+     },
+     {
+      "address": "0x13be",
+      "bytes": "83f803",
+      "text": "cmp eax, 3"
+     },
+     {
+      "address": "0x13c1",
+      "bytes": "745c",
+      "text": "je 0x141f"
+     },
+     {
+      "address": "0x13c3",
+      "bytes": "83f804",
+      "text": "cmp eax, 4"
+     },
+     {
+      "address": "0x13c6",
+      "bytes": "0f8588000000",
+      "text": "jne 0x1454"
+     },
+     {
+      "address": "0x13cc",
+      "bytes": "c1e708",
+      "text": "shl edi, 8"
+     },
+     {
+      "address": "0x13cf",
+      "bytes": "66893d7e2c0000",
+      "text": "mov word ptr [rip + 0x2c7e], di"
+     },
+     {
+      "address": "0x13d6",
+      "bytes": "c705602c000005000000",
+      "text": "mov dword ptr [rip + 0x2c60], 5"
+     },
+     {
+      "address": "0x13e0",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x13e1",
+      "bytes": "40883dba2c0000",
+      "text": "mov byte ptr [rip + 0x2cba], dil"
+     },
+     {
+      "address": "0x13e8",
+      "bytes": "c605b12c000000",
+      "text": "mov byte ptr [rip + 0x2cb1], 0"
+     },
+     {
+      "address": "0x13ef",
+      "bytes": "4080ff40",
+      "text": "cmp dil, 0x40"
+     },
+     {
+      "address": "0x13f3",
+      "bytes": "0f96c0",
+      "text": "setbe al"
+     },
+     {
+      "address": "0x13f6",
+      "bytes": "0fb6c0",
+      "text": "movzx eax, al"
+     },
+     {
+      "address": "0x13f9",
+      "bytes": "01c0",
+      "text": "add eax, eax"
+     },
+     {
+      "address": "0x13fb",
+      "bytes": "89053f2c0000",
+      "text": "mov dword ptr [rip + 0x2c3f], eax"
+     },
+     {
+      "address": "0x1401",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1402",
+      "bytes": "40883d982c0000",
+      "text": "mov byte ptr [rip + 0x2c98], dil"
+     },
+     {
+      "address": "0x1409",
+      "bytes": "803d922c000001",
+      "text": "cmp byte ptr [rip + 0x2c92], 1"
+     },
+     {
+      "address": "0x1410",
+      "bytes": "b803000000",
+      "text": "mov eax, 3"
+     },
+     {
+      "address": "0x1415",
+      "bytes": "83d000",
+      "text": "adc eax, 0"
+     },
+     {
+      "address": "0x1418",
+      "bytes": "8905222c0000",
+      "text": "mov dword ptr [rip + 0x2c22], eax"
+     },
+     {
+      "address": "0x141e",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x141f",
+      "bytes": "0fb6057a2c0000",
+      "text": "movzx eax, byte ptr [rip + 0x2c7a]"
+     },
+     {
+      "address": "0x1426",
+      "bytes": "8d5001",
+      "text": "lea edx, [rax + 1]"
+     },
+     {
+      "address": "0x1429",
+      "bytes": "8815712c0000",
+      "text": "mov byte ptr [rip + 0x2c71], dl"
+     },
+     {
+      "address": "0x142f",
+      "bytes": "0fb6c0",
+      "text": "movzx eax, al"
+     },
+     {
+      "address": "0x1432",
+      "bytes": "488d0d272c0000",
+      "text": "lea rcx, [rip + 0x2c27]"
+     },
+     {
+      "address": "0x1439",
+      "bytes": "40883c01",
+      "text": "mov byte ptr [rcx + rax], dil"
+     },
+     {
+      "address": "0x143d",
+      "bytes": "3a155f2c0000",
+      "text": "cmp dl, byte ptr [rip + 0x2c5f]"
+     },
+     {
+      "address": "0x1443",
+      "bytes": "0f855fffffff",
+      "text": "jne 0x13a8"
+     },
+     {
+      "address": "0x1449",
+      "bytes": "c705ed2b000004000000",
+      "text": "mov dword ptr [rip + 0x2bed], 4"
+     },
+     {
+      "address": "0x1453",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1454",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x1455",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x1458",
+      "bytes": "400fb6ff",
+      "text": "movzx edi, dil"
+     },
+     {
+      "address": "0x145c",
+      "bytes": "66093df12b0000",
+      "text": "or word ptr [rip + 0x2bf1], di"
+     },
+     {
+      "address": "0x1463",
+      "bytes": "c705d32b000000000000",
+      "text": "mov dword ptr [rip + 0x2bd3], 0"
+     },
+     {
+      "address": "0x146d",
+      "bytes": "e888feffff",
+      "text": "call 0x12fa"
+     },
+     {
+      "address": "0x1472",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1473",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "5784c6c18a0e09be",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "flow": {
+    "id": "flow",
+    "kind": "graph",
+    "title": "rx_byte: blocks",
+    "opts": {
+     "title": "rx_byte: blocks",
+     "dir": "TB",
+     "sync": true
+    },
+    "value": {
+     "function": "rx_byte",
+     "nodes": [
+      {
+       "id": "0x1398",
+       "end": "0x13a2",
+       "label": "0x1398  rx_byte",
+       "lines": [],
+       "asm": [
+        "mov eax, dword ptr [rip + 0x2ca2]",
+        "test eax, eax",
+        "jne 0x13b4"
+       ],
+       "insns": 3
+      },
+      {
+       "id": "0x13a2",
+       "end": "0x13a8",
+       "label": "0x13a2",
+       "lines": [],
+       "asm": [
+        "cmp dil, 0x7e",
+        "je 0x13a9"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13a8",
+       "end": "0x13a9",
+       "label": "0x13a8",
+       "lines": [
+        "return one of(load32(0x4040), load8(0x40a0))"
+       ],
+       "asm": [
+        "ret"
+       ],
+       "insns": 1
+      },
+      {
+       "id": "0x13a9",
+       "end": "0x13b4",
+       "label": "0x13a9",
+       "lines": [
+        "*(int32_t *)(0x4040) = 1",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2c8d], 1",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b4",
+       "end": "0x13b9",
+       "label": "0x13b4",
+       "lines": [],
+       "asm": [
+        "cmp eax, 1",
+        "je 0x13e1"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b9",
+       "end": "0x13be",
+       "label": "0x13b9",
+       "lines": [],
+       "asm": [
+        "cmp eax, 2",
+        "je 0x1402"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13be",
+       "end": "0x13c3",
+       "label": "0x13be",
+       "lines": [],
+       "asm": [
+        "cmp eax, 3",
+        "je 0x141f"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13c3",
+       "end": "0x13cc",
+       "label": "0x13c3",
+       "lines": [],
+       "asm": [
+        "cmp eax, 4",
+        "jne 0x1454"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13cc",
+       "end": "0x13e1",
+       "label": "0x13cc",
+       "lines": [
+        "*(int16_t *)(0x4054) = low16(arg0) << 8",
+        "*(int32_t *)(0x4040) = 5",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "shl edi, 8",
+        "mov word ptr [rip + 0x2c7e], di",
+        "mov dword ptr [rip + 0x2c60], 5",
+        "ret"
+       ],
+       "insns": 4
+      },
+      {
+       "id": "0x13e1",
+       "end": "0x1402",
+       "label": "0x13e1",
+       "lines": [
+        "*(int8_t *)(0x40a2) = low8(arg0)",
+        "*(int8_t *)(0x40a0) = 0",
+        "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+        "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2cba], dil",
+        "mov byte ptr [rip + 0x2cb1], 0",
+        "cmp dil, 0x40",
+        "setbe al",
+        "movzx eax, al",
+        "add eax, eax",
+        "mov dword ptr [rip + 0x2c3f], eax",
+        "ret"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1402",
+       "end": "0x141f",
+       "label": "0x1402",
+       "lines": [
+        "*(int8_t *)(0x40a1) = low8(arg0)",
+        "*(int32_t *)(0x4040) = low32(unknown(adc))",
+        "return unknown(adc)"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2c98], dil",
+        "cmp byte ptr [rip + 0x2c92], 1",
+        "mov eax, 3",
+        "adc eax, 0",
+        "mov dword ptr [rip + 0x2c22], eax",
+        "ret"
+       ],
+       "insns": 6
+      },
+      {
+       "id": "0x141f",
+       "end": "0x1449",
+       "label": "0x141f",
+       "lines": [
+        "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+        "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+       ],
+       "asm": [
+        "movzx eax, byte ptr [rip + 0x2c7a]",
+        "lea edx, [rax + 1]",
+        "mov byte ptr [rip + 0x2c71], dl",
+        "movzx eax, al",
+        "lea rcx, [rip + 0x2c27]",
+        "mov byte ptr [rcx + rax], dil",
+        "cmp dl, byte ptr [rip + 0x2c5f]",
+        "jne 0x13a8"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1449",
+       "end": "0x1454",
+       "label": "0x1449",
+       "lines": [
+        "*(int32_t *)(0x4040) = 4",
+        "return load8(0x40a0)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2bed], 4",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x1454",
+       "end": "0x1474",
+       "label": "0x1454",
+       "lines": [
+        "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+        "*(int32_t *)(0x4040) = 0",
+        "frame_done()",
+        "return result(frame_done())"
+       ],
+       "asm": [
+        "push rbp",
+        "mov rbp, rsp",
+        "movzx edi, dil",
+        "or word ptr [rip + 0x2bf1], di",
+        "mov dword ptr [rip + 0x2bd3], 0",
+        "call 0x12fa",
+        "pop rbp",
+        "ret"
+       ],
+       "insns": 8
+      }
+     ],
+     "edges": [
+      {
+       "from": "0x1398",
+       "to": "0x13b4",
+       "label": "load32(0x4040) != 0"
+      },
+      {
+       "from": "0x1398",
+       "to": "0x13a2",
+       "label": "load32(0x4040) == 0"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a9",
+       "label": "low8(arg0) == 126"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a8",
+       "label": "low8(arg0) != 126"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13e1",
+       "label": "load32(0x4040) == 1"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13b9",
+       "label": "load32(0x4040) != 1"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x1402",
+       "label": "load32(0x4040) == 2"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x13be",
+       "label": "load32(0x4040) != 2"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x141f",
+       "label": "load32(0x4040) == 3"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x13c3",
+       "label": "load32(0x4040) != 3"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x1454",
+       "label": "load32(0x4040) != 4"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x13cc",
+       "label": "load32(0x4040) == 4"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x13a8",
+       "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x1449",
+       "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+      }
+     ],
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "3df539ce21f8e901",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "rx_byte: bytes",
+    "opts": {
+     "title": "rx_byte: bytes",
+     "sync": true
+    },
+    "value": {
+     "address": "0x1398",
+     "size": 220,
+     "hex": "8b05a22c000085c075124080ff7e7401c3c7058d2c000001000000c383f801742883f802744483f803745c83f8040f8588000000c1e70866893d7e2c0000c705602c000005000000c340883dba2c0000c605b12c0000004080ff400f96c00fb6c001c089053f2c0000c340883d982c0000803d922c000001b80300000083d0008905222c0000c30fb6057a2c00008d50018815712c00000fb6c0488d0d272c000040883c013a155f2c00000f855fffffffc705ed2b000004000000c3554889e5400fb6ff66093df12b0000c705d32b000000000000e888feffff5dc3",
+     "entropy": 4.916
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c5a52b7bad8e143c",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   },
+   "marks": {
+    "id": "marks",
+    "kind": "table",
+    "title": "Bookmarks (b, Shift+B)",
+    "opts": {
+     "title": "Bookmarks (b, Shift+B)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "marks",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "622ec15d7c057737",
+    "builder": false
+   },
+   "cursor": {
+    "id": "cursor",
+    "kind": "json",
+    "title": "The cursor (state.nav)",
+    "opts": {
+     "title": "The cursor (state.nav)"
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "nav",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "cf1bc2eb17ba3c41",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "marks",
+   "nav"
+  ],
+  "slices": {
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "rx_byte",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   },
+   "marks": {
+    "initial": [],
+    "reducers": {
+     "toggle": "(list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20)",
+     "clear": "() => []"
+    },
+    "persist": true
+   }
+  },
+  "keys": {
+   "b": [
+    {
+     "fn": {
+      "__state": "nav.fn"
+     },
+     "address": {
+      "__state": "nav.address"
+     },
+     "type": "marks/toggle"
+    }
+   ],
+   "Shift+B": [
+    {
+     "type": "marks/clear"
+    }
+   ]
+  },
+  "effects": [
+   "nav/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "calls",
+   "code",
+   "asm",
+   "flow",
+   "bytes",
+   "marks",
+   "cursor"
+  ],
+  "body": "// Following one cursor, with bookmarks\n// The bench's state is a store: actions, and pure reducers that run in the page and on the server. Every tile here\n// follows the cursor (sync). The bookmarks are a slice of this script's own: press b to bookmark the cursor and\n// Shift+B to clear them. Alt+← / Alt+→ go back and forward; Ctrl+Z undoes any of it. Open Script to watch .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nui.cursor('nav', { fn: 'rx_byte' })            // where the bench's cursor starts\n\n// a slice of your own: its state, and reducers (pure: they get the state and the action, and use nothing else)\nconst marks = ui.slice('marks', {\n  initial: [],\n  reducers: {\n    toggle: (list, a) => !a.address ? list\n      : list.some(m => m.address === a.address) ? list.filter(m => m.address !== a.address)\n      : [...list, { fn: a.fn, address: a.address }].slice(-20),\n    clear: () => [],\n  },\n})\n\n// keys: recorded once, filled with the state when pressed\nui.keys({\n  b: s => marks.toggle({ fn: s.nav.fn, address: s.nav.address }),\n  'Shift+B': () => marks.clear(),\n})\n\n// an effect runs on the server before the reducers, and may ask questions: a byte in the hex view → its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// each tile is built alone from the state (s => tile), and built again only when what it read changes: moving\n// within a function changes nav.address, which no builder reads (the page marks it), so nothing is worked out again\nconst fnOf = s => proto.fn(s.nav.fn)\nexport default ui.bench('Following one cursor: demo:proto', {\n  calls: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (click a function)', dir: 'LR', sync: true })),\n  code: s => fnOf(s).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n  asm: s => fnOf(s).il('asm').as(ui.listing({ title: `${s.nav.fn}: asm`, sync: true, marks: ui.bind('marks') })),\n  flow: s => fnOf(s).cfg().as(ui.graph({ title: `${s.nav.fn}: blocks`, dir: 'TB', sync: true })),\n  bytes: s => {\n    const info = fnOf(s).info()\n    return proto.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${s.nav.fn}: bytes`, sync: true }))\n  },\n  // drawn by the page from the state: no request, no run\n  marks: ui.table({ title: 'Bookmarks (b, Shift+B)', sync: true }).of(ui.bind('marks')),\n  cursor: ui.json({ title: 'The cursor (state.nav)' }).of(ui.bind('nav')),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "marks": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "toggle"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "nav/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {
+    "b": {
+     "runs": "page (recorded templates)"
+    },
+    "Shift+B": {
+     "runs": "page (recorded templates)"
+    }
+   },
+   "tiles": {
+    "calls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "flow": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "marks": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "cursor": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Following one cursor: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Following one cursor: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "calls",
+      "anchor": "Tiles.calls",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "asm",
+      "anchor": "Tiles.asm",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "flow",
+      "anchor": "Tiles.flow",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "bytes",
+      "anchor": "Tiles.bytes",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "marks",
+      "anchor": "Tiles.marks",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "marks"
+      ],
+      "details": "drawn by the page from the state"
+     },
+     {
+      "name": "cursor",
+      "anchor": "Tiles.cursor",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "drawn by the page from the state"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.calls",
+     "Tiles.code",
+     "Tiles.asm",
+     "Tiles.flow",
+     "Tiles.bytes",
+     "Tiles.marks",
+     "Tiles.cursor"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "marks",
+    "kind": "slice",
+    "summary": "A slice of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.marks"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "marks/clear",
+      "anchor": "marks.marks/clear",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": [
+       "Shift+B"
+      ]
+     },
+     {
+      "name": "marks/toggle",
+      "anchor": "marks.marks/toggle",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": [
+       "b"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Keys",
+    "kind": "keys",
+    "summary": "Keyboard shortcuts of this bench.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "b",
+      "anchor": "Keys.b",
+      "type": "key",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "marks"
+      ]
+     },
+     {
+      "name": "Shift+B",
+      "anchor": "Keys.Shift+B",
+      "type": "key",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "marks"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "marks",
+    "anchor": "marks",
+    "kind": "slice"
+   },
+   {
+    "term": "Keys",
+    "anchor": "Keys",
+    "kind": "keys"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

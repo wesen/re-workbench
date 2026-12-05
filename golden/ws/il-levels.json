@@ -1,0 +1,1810 @@
+{
+ "name": "il-levels",
+ "ms": 60,
+ "full": {
+  "name": "il-levels",
+  "title": "One function, four levels",
+  "script": "// One function, four levels\n// The same function as instructions (asm), effects (llil), events (mlil: calls, stores, branches) and pseudo-C (hlil),\n// in tabs. Choose the function in Controls; with NINQ_BACKEND=binja the last three are Binary Ninja's own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['crc16', 'rx_byte', 'frame_done', 'dispatch', 'cmd_set_speed', 'main'], { value: 'crc16' })\nconst fn = proto.fn(which.value)\n\nexport default ui.bench('One function, four levels', {\n  controls: ui.controls({ title: 'Controls' }),\n  asm: fn.il('asm').as(ui.listing({ title: 'asm' })),\n  llil: fn.il('llil').select(r => ({ address: r.address, text: r.insn, effects: r.effects })).as(ui.listing({ title: 'llil' })),\n  mlil: fn.il('mlil').as(ui.listing({ title: 'mlil' })),\n  hlil: fn.il('hlil').as(ui.listing({ title: 'hlil' })),\n  info: fn.info().as(ui.json({ title: 'Function' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [22, 78],\n    children: [\n      { split: 'col', sizes: [35, 65], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['info'], active: 'info' }] },\n      { split: 'row', sizes: [50, 50], children: [{ tabs: ['asm', 'llil'], active: 'asm' }, { tabs: ['hlil', 'mlil'], active: 'hlil' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     22,
+     39,
+     39
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       65
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "info"
+        ],
+        "active": "info"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm",
+       "llil"
+      ],
+      "active": "asm"
+     },
+     {
+      "tabs": [
+       "hlil",
+       "mlil"
+      ],
+      "active": "hlil"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "function",
+      "kind": "choice",
+      "choices": [
+       "crc16",
+       "rx_byte",
+       "frame_done",
+       "dispatch",
+       "cmd_set_speed",
+       "main"
+      ],
+      "value": "crc16"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "78decf76ce350e27",
+    "builder": false
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "asm",
+    "opts": {
+     "title": "asm"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "bytes": "85f6",
+      "text": "test esi, esi"
+     },
+     {
+      "address": "0x1242",
+      "bytes": "7e42",
+      "text": "jle 0x1286"
+     },
+     {
+      "address": "0x1244",
+      "bytes": "4989f8",
+      "text": "mov r8, rdi"
+     },
+     {
+      "address": "0x1247",
+      "bytes": "4863f6",
+      "text": "movsxd rsi, esi"
+     },
+     {
+      "address": "0x124a",
+      "bytes": "4801f7",
+      "text": "add rdi, rsi"
+     },
+     {
+      "address": "0x124d",
+      "bytes": "b8ffffffff",
+      "text": "mov eax, 0xffffffff"
+     },
+     {
+      "address": "0x1252",
+      "bytes": "eb09",
+      "text": "jmp 0x125d"
+     },
+     {
+      "address": "0x1254",
+      "bytes": "4983c001",
+      "text": "add r8, 1"
+     },
+     {
+      "address": "0x1258",
+      "bytes": "4939f8",
+      "text": "cmp r8, rdi"
+     },
+     {
+      "address": "0x125b",
+      "bytes": "7428",
+      "text": "je 0x1285"
+     },
+     {
+      "address": "0x125d",
+      "bytes": "410fb610",
+      "text": "movzx edx, byte ptr [r8]"
+     },
+     {
+      "address": "0x1261",
+      "bytes": "c1e208",
+      "text": "shl edx, 8"
+     },
+     {
+      "address": "0x1264",
+      "bytes": "31d0",
+      "text": "xor eax, edx"
+     },
+     {
+      "address": "0x1266",
+      "bytes": "b908000000",
+      "text": "mov ecx, 8"
+     },
+     {
+      "address": "0x126b",
+      "bytes": "8d1400",
+      "text": "lea edx, [rax + rax]"
+     },
+     {
+      "address": "0x126e",
+      "bytes": "6681f22110",
+      "text": "xor dx, 0x1021"
+     },
+     {
+      "address": "0x1273",
+      "bytes": "8d3400",
+      "text": "lea esi, [rax + rax]"
+     },
+     {
+      "address": "0x1276",
+      "bytes": "6685c0",
+      "text": "test ax, ax"
+     },
+     {
+      "address": "0x1279",
+      "bytes": "89d0",
+      "text": "mov eax, edx"
+     },
+     {
+      "address": "0x127b",
+      "bytes": "0f49c6",
+      "text": "cmovns eax, esi"
+     },
+     {
+      "address": "0x127e",
+      "bytes": "83e901",
+      "text": "sub ecx, 1"
+     },
+     {
+      "address": "0x1281",
+      "bytes": "75e8",
+      "text": "jne 0x126b"
+     },
+     {
+      "address": "0x1283",
+      "bytes": "ebcf",
+      "text": "jmp 0x1254"
+     },
+     {
+      "address": "0x1285",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1286",
+      "bytes": "b8ffffffff",
+      "text": "mov eax, 0xffffffff"
+     },
+     {
+      "address": "0x128b",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "01b72c4e6b4da063",
+    "builder": false
+   },
+   "llil": {
+    "id": "llil",
+    "kind": "listing",
+    "title": "llil",
+    "opts": {
+     "title": "llil"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "test esi, esi",
+      "effects": []
+     },
+     {
+      "address": "0x1242",
+      "text": "jle 0x1286",
+      "effects": [
+       "if (0 >= low32(arg1)) goto 0x1286"
+      ]
+     },
+     {
+      "address": "0x1244",
+      "text": "mov r8, rdi",
+      "effects": [
+       "r8 = arg0"
+      ]
+     },
+     {
+      "address": "0x1247",
+      "text": "movsxd rsi, esi",
+      "effects": [
+       "rsi = signed(low32(arg1))"
+      ]
+     },
+     {
+      "address": "0x124a",
+      "text": "add rdi, rsi",
+      "effects": [
+       "rdi = arg0 + signed(low32(arg1))"
+      ]
+     },
+     {
+      "address": "0x124d",
+      "text": "mov eax, 0xffffffff",
+      "effects": [
+       "rax = 0xffffffff"
+      ]
+     },
+     {
+      "address": "0x1252",
+      "text": "jmp 0x125d",
+      "effects": [
+       "goto 0x125d"
+      ]
+     },
+     {
+      "address": "0x125d",
+      "text": "movzx edx, byte ptr [r8]",
+      "effects": [
+       "rdx = load8(one of((one of(...) + 1), arg0))"
+      ]
+     },
+     {
+      "address": "0x1261",
+      "text": "shl edx, 8",
+      "effects": [
+       "rdx = (load8(one of(...)) << 8)"
+      ]
+     },
+     {
+      "address": "0x1264",
+      "text": "xor eax, edx",
+      "effects": [
+       "rax = ((load8(one of(...)) << 8) ^ low32(one of(0xffffffff, ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x1266",
+      "text": "mov ecx, 8",
+      "effects": [
+       "rcx = 8"
+      ]
+     },
+     {
+      "address": "0x126b",
+      "text": "lea edx, [rax + rax]",
+      "effects": [
+       "rdx = (low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))) + low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x126e",
+      "text": "xor dx, 0x1021",
+      "effects": [
+       "rdx = ((low32(one of(...)) + low32(one of(...))) & 0xffffffffffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)"
+      ]
+     },
+     {
+      "address": "0x1273",
+      "text": "lea esi, [rax + rax]",
+      "effects": [
+       "rsi = (low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))) + low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x1276",
+      "text": "test ax, ax",
+      "effects": []
+     },
+     {
+      "address": "0x1279",
+      "text": "mov eax, edx",
+      "effects": [
+       "rax = (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))"
+      ]
+     },
+     {
+      "address": "0x127b",
+      "text": "cmovns eax, esi",
+      "effects": [
+       "rax = ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+      ]
+     },
+     {
+      "address": "0x127e",
+      "text": "sub ecx, 1",
+      "effects": [
+       "rcx = (low32(one of((low32(one of(...)) - 1), 8)) - 1)"
+      ]
+     },
+     {
+      "address": "0x1281",
+      "text": "jne 0x126b",
+      "effects": [
+       "if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto 0x126b"
+      ]
+     },
+     {
+      "address": "0x1283",
+      "text": "jmp 0x1254",
+      "effects": [
+       "goto 0x1254"
+      ]
+     },
+     {
+      "address": "0x1254",
+      "text": "add r8, 1",
+      "effects": [
+       "r8 = one of(one of((one of(...) + 1), arg0)) + 1"
+      ]
+     },
+     {
+      "address": "0x1258",
+      "text": "cmp r8, rdi",
+      "effects": []
+     },
+     {
+      "address": "0x125b",
+      "text": "je 0x1285",
+      "effects": [
+       "if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto 0x1285"
+      ]
+     },
+     {
+      "address": "0x1285",
+      "text": "ret",
+      "effects": [
+       "return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+      ]
+     },
+     {
+      "address": "0x1286",
+      "text": "mov eax, 0xffffffff",
+      "effects": [
+       "rax = 0xffffffff"
+      ]
+     },
+     {
+      "address": "0x128b",
+      "text": "ret",
+      "effects": [
+       "return 0xffffffff"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "0e99c4d15f64197f",
+    "builder": false
+   },
+   "mlil": {
+    "id": "mlil",
+    "kind": "listing",
+    "title": "mlil",
+    "opts": {
+     "title": "mlil"
+    },
+    "value": [
+     {
+      "address": "0x1242",
+      "kind": "branch",
+      "text": "branch on 0 >= low32(arg1)"
+     },
+     {
+      "address": "0x1281",
+      "kind": "branch",
+      "text": "branch on low32(one of((low32(one of(...)) - 1), 8)) != 1"
+     },
+     {
+      "address": "0x125b",
+      "kind": "branch",
+      "text": "branch on (arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)"
+     },
+     {
+      "address": "0x1285",
+      "kind": "ret",
+      "text": "return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+     },
+     {
+      "address": "0x128b",
+      "kind": "ret",
+      "text": "return 0xffffffff"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "400b7d01d7426fec",
+    "builder": false
+   },
+   "hlil": {
+    "id": "hlil",
+    "kind": "listing",
+    "title": "hlil",
+    "opts": {
+     "title": "hlil"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "crc16"
+     },
+     {
+      "address": "0x1240",
+      "text": "{"
+     },
+     {
+      "address": "0x1242",
+      "text": "    if (0 >= low32(arg1)) goto L_1286;"
+     },
+     {
+      "address": "0x1252",
+      "text": "    goto L_125d;"
+     },
+     {
+      "address": "0x1254",
+      "text": "L_1254:"
+     },
+     {
+      "address": "0x125b",
+      "text": "    if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto L_1285;"
+     },
+     {
+      "address": "0x125d",
+      "text": "L_125d:"
+     },
+     {
+      "address": "0x126b",
+      "text": "L_126b:"
+     },
+     {
+      "address": "0x1281",
+      "text": "    if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto L_126b;"
+     },
+     {
+      "address": "0x1283",
+      "text": "    goto L_1254;"
+     },
+     {
+      "address": "0x1285",
+      "text": "L_1285:"
+     },
+     {
+      "address": "0x1285",
+      "text": "    return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)));"
+     },
+     {
+      "address": "0x1286",
+      "text": "L_1286:"
+     },
+     {
+      "address": "0x128b",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x128c",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "17d945236f604dc0",
+    "builder": false
+   },
+   "info": {
+    "id": "info",
+    "kind": "json",
+    "title": "Function",
+    "opts": {
+     "title": "Function"
+    },
+    "value": {
+     "name": "crc16",
+     "address": "0x1240",
+     "size": 76,
+     "blocks": 8,
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "ba2e6040d6f96615",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "function",
+    "kind": "choice",
+    "choices": [
+     "crc16",
+     "rx_byte",
+     "frame_done",
+     "dispatch",
+     "cmd_set_speed",
+     "main"
+    ],
+    "value": "crc16"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 40,
+  "hasBench": true,
+  "reads": [
+   "params.function"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "asm",
+   "llil",
+   "mlil",
+   "hlil",
+   "info"
+  ],
+  "body": "// One function, four levels\n// The same function as instructions (asm), effects (llil), events (mlil: calls, stores, branches) and pseudo-C (hlil),\n// in tabs. Choose the function in Controls; with NINQ_BACKEND=binja the last three are Binary Ninja's own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['crc16', 'rx_byte', 'frame_done', 'dispatch', 'cmd_set_speed', 'main'], { value: 'crc16' })\nconst fn = proto.fn(which.value)\n\nexport default ui.bench('One function, four levels', {\n  controls: ui.controls({ title: 'Controls' }),\n  asm: fn.il('asm').as(ui.listing({ title: 'asm' })),\n  llil: fn.il('llil').select(r => ({ address: r.address, text: r.insn, effects: r.effects })).as(ui.listing({ title: 'llil' })),\n  mlil: fn.il('mlil').as(ui.listing({ title: 'mlil' })),\n  hlil: fn.il('hlil').as(ui.listing({ title: 'hlil' })),\n  info: fn.info().as(ui.json({ title: 'Function' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.function"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "asm": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "llil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "mlil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "hlil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "info": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "il-levels",
+  "title": "One function, four levels",
+  "script": "// One function, four levels\n// The same function as instructions (asm), effects (llil), events (mlil: calls, stores, branches) and pseudo-C (hlil),\n// in tabs. Choose the function in Controls; with NINQ_BACKEND=binja the last three are Binary Ninja's own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['crc16', 'rx_byte', 'frame_done', 'dispatch', 'cmd_set_speed', 'main'], { value: 'crc16' })\nconst fn = proto.fn(which.value)\n\nexport default ui.bench('One function, four levels', {\n  controls: ui.controls({ title: 'Controls' }),\n  asm: fn.il('asm').as(ui.listing({ title: 'asm' })),\n  llil: fn.il('llil').select(r => ({ address: r.address, text: r.insn, effects: r.effects })).as(ui.listing({ title: 'llil' })),\n  mlil: fn.il('mlil').as(ui.listing({ title: 'mlil' })),\n  hlil: fn.il('hlil').as(ui.listing({ title: 'hlil' })),\n  info: fn.info().as(ui.json({ title: 'Function' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [22, 78],\n    children: [\n      { split: 'col', sizes: [35, 65], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['info'], active: 'info' }] },\n      { split: 'row', sizes: [50, 50], children: [{ tabs: ['asm', 'llil'], active: 'asm' }, { tabs: ['hlil', 'mlil'], active: 'hlil' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     22,
+     39,
+     39
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       65
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "info"
+        ],
+        "active": "info"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "asm",
+       "llil"
+      ],
+      "active": "asm"
+     },
+     {
+      "tabs": [
+       "hlil",
+       "mlil"
+      ],
+      "active": "hlil"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "function",
+      "kind": "choice",
+      "choices": [
+       "crc16",
+       "rx_byte",
+       "frame_done",
+       "dispatch",
+       "cmd_set_speed",
+       "main"
+      ],
+      "value": "crc16"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "78decf76ce350e27",
+    "builder": false
+   },
+   "asm": {
+    "id": "asm",
+    "kind": "listing",
+    "title": "asm",
+    "opts": {
+     "title": "asm"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "bytes": "85f6",
+      "text": "test esi, esi"
+     },
+     {
+      "address": "0x1242",
+      "bytes": "7e42",
+      "text": "jle 0x1286"
+     },
+     {
+      "address": "0x1244",
+      "bytes": "4989f8",
+      "text": "mov r8, rdi"
+     },
+     {
+      "address": "0x1247",
+      "bytes": "4863f6",
+      "text": "movsxd rsi, esi"
+     },
+     {
+      "address": "0x124a",
+      "bytes": "4801f7",
+      "text": "add rdi, rsi"
+     },
+     {
+      "address": "0x124d",
+      "bytes": "b8ffffffff",
+      "text": "mov eax, 0xffffffff"
+     },
+     {
+      "address": "0x1252",
+      "bytes": "eb09",
+      "text": "jmp 0x125d"
+     },
+     {
+      "address": "0x1254",
+      "bytes": "4983c001",
+      "text": "add r8, 1"
+     },
+     {
+      "address": "0x1258",
+      "bytes": "4939f8",
+      "text": "cmp r8, rdi"
+     },
+     {
+      "address": "0x125b",
+      "bytes": "7428",
+      "text": "je 0x1285"
+     },
+     {
+      "address": "0x125d",
+      "bytes": "410fb610",
+      "text": "movzx edx, byte ptr [r8]"
+     },
+     {
+      "address": "0x1261",
+      "bytes": "c1e208",
+      "text": "shl edx, 8"
+     },
+     {
+      "address": "0x1264",
+      "bytes": "31d0",
+      "text": "xor eax, edx"
+     },
+     {
+      "address": "0x1266",
+      "bytes": "b908000000",
+      "text": "mov ecx, 8"
+     },
+     {
+      "address": "0x126b",
+      "bytes": "8d1400",
+      "text": "lea edx, [rax + rax]"
+     },
+     {
+      "address": "0x126e",
+      "bytes": "6681f22110",
+      "text": "xor dx, 0x1021"
+     },
+     {
+      "address": "0x1273",
+      "bytes": "8d3400",
+      "text": "lea esi, [rax + rax]"
+     },
+     {
+      "address": "0x1276",
+      "bytes": "6685c0",
+      "text": "test ax, ax"
+     },
+     {
+      "address": "0x1279",
+      "bytes": "89d0",
+      "text": "mov eax, edx"
+     },
+     {
+      "address": "0x127b",
+      "bytes": "0f49c6",
+      "text": "cmovns eax, esi"
+     },
+     {
+      "address": "0x127e",
+      "bytes": "83e901",
+      "text": "sub ecx, 1"
+     },
+     {
+      "address": "0x1281",
+      "bytes": "75e8",
+      "text": "jne 0x126b"
+     },
+     {
+      "address": "0x1283",
+      "bytes": "ebcf",
+      "text": "jmp 0x1254"
+     },
+     {
+      "address": "0x1285",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1286",
+      "bytes": "b8ffffffff",
+      "text": "mov eax, 0xffffffff"
+     },
+     {
+      "address": "0x128b",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "01b72c4e6b4da063",
+    "builder": false
+   },
+   "llil": {
+    "id": "llil",
+    "kind": "listing",
+    "title": "llil",
+    "opts": {
+     "title": "llil"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "test esi, esi",
+      "effects": []
+     },
+     {
+      "address": "0x1242",
+      "text": "jle 0x1286",
+      "effects": [
+       "if (0 >= low32(arg1)) goto 0x1286"
+      ]
+     },
+     {
+      "address": "0x1244",
+      "text": "mov r8, rdi",
+      "effects": [
+       "r8 = arg0"
+      ]
+     },
+     {
+      "address": "0x1247",
+      "text": "movsxd rsi, esi",
+      "effects": [
+       "rsi = signed(low32(arg1))"
+      ]
+     },
+     {
+      "address": "0x124a",
+      "text": "add rdi, rsi",
+      "effects": [
+       "rdi = arg0 + signed(low32(arg1))"
+      ]
+     },
+     {
+      "address": "0x124d",
+      "text": "mov eax, 0xffffffff",
+      "effects": [
+       "rax = 0xffffffff"
+      ]
+     },
+     {
+      "address": "0x1252",
+      "text": "jmp 0x125d",
+      "effects": [
+       "goto 0x125d"
+      ]
+     },
+     {
+      "address": "0x125d",
+      "text": "movzx edx, byte ptr [r8]",
+      "effects": [
+       "rdx = load8(one of((one of(...) + 1), arg0))"
+      ]
+     },
+     {
+      "address": "0x1261",
+      "text": "shl edx, 8",
+      "effects": [
+       "rdx = (load8(one of(...)) << 8)"
+      ]
+     },
+     {
+      "address": "0x1264",
+      "text": "xor eax, edx",
+      "effects": [
+       "rax = ((load8(one of(...)) << 8) ^ low32(one of(0xffffffff, ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x1266",
+      "text": "mov ecx, 8",
+      "effects": [
+       "rcx = 8"
+      ]
+     },
+     {
+      "address": "0x126b",
+      "text": "lea edx, [rax + rax]",
+      "effects": [
+       "rdx = (low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))) + low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x126e",
+      "text": "xor dx, 0x1021",
+      "effects": [
+       "rdx = ((low32(one of(...)) + low32(one of(...))) & 0xffffffffffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)"
+      ]
+     },
+     {
+      "address": "0x1273",
+      "text": "lea esi, [rax + rax]",
+      "effects": [
+       "rsi = (low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))) + low32(one of(((load8(one of(...)) << 8) ^ low32(one of(...))), ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))))))"
+      ]
+     },
+     {
+      "address": "0x1276",
+      "text": "test ax, ax",
+      "effects": []
+     },
+     {
+      "address": "0x1279",
+      "text": "mov eax, edx",
+      "effects": [
+       "rax = (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021))"
+      ]
+     },
+     {
+      "address": "0x127b",
+      "text": "cmovns eax, esi",
+      "effects": [
+       "rax = ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+      ]
+     },
+     {
+      "address": "0x127e",
+      "text": "sub ecx, 1",
+      "effects": [
+       "rcx = (low32(one of((low32(one of(...)) - 1), 8)) - 1)"
+      ]
+     },
+     {
+      "address": "0x1281",
+      "text": "jne 0x126b",
+      "effects": [
+       "if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto 0x126b"
+      ]
+     },
+     {
+      "address": "0x1283",
+      "text": "jmp 0x1254",
+      "effects": [
+       "goto 0x1254"
+      ]
+     },
+     {
+      "address": "0x1254",
+      "text": "add r8, 1",
+      "effects": [
+       "r8 = one of(one of((one of(...) + 1), arg0)) + 1"
+      ]
+     },
+     {
+      "address": "0x1258",
+      "text": "cmp r8, rdi",
+      "effects": []
+     },
+     {
+      "address": "0x125b",
+      "text": "je 0x1285",
+      "effects": [
+       "if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto 0x1285"
+      ]
+     },
+     {
+      "address": "0x1285",
+      "text": "ret",
+      "effects": [
+       "return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+      ]
+     },
+     {
+      "address": "0x1286",
+      "text": "mov eax, 0xffffffff",
+      "effects": [
+       "rax = 0xffffffff"
+      ]
+     },
+     {
+      "address": "0x128b",
+      "text": "ret",
+      "effects": [
+       "return 0xffffffff"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "0e99c4d15f64197f",
+    "builder": false
+   },
+   "mlil": {
+    "id": "mlil",
+    "kind": "listing",
+    "title": "mlil",
+    "opts": {
+     "title": "mlil"
+    },
+    "value": [
+     {
+      "address": "0x1242",
+      "kind": "branch",
+      "text": "branch on 0 >= low32(arg1)"
+     },
+     {
+      "address": "0x1281",
+      "kind": "branch",
+      "text": "branch on low32(one of((low32(one of(...)) - 1), 8)) != 1"
+     },
+     {
+      "address": "0x125b",
+      "kind": "branch",
+      "text": "branch on (arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)"
+     },
+     {
+      "address": "0x1285",
+      "kind": "ret",
+      "text": "return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)))"
+     },
+     {
+      "address": "0x128b",
+      "kind": "ret",
+      "text": "return 0xffffffff"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "400b7d01d7426fec",
+    "builder": false
+   },
+   "hlil": {
+    "id": "hlil",
+    "kind": "listing",
+    "title": "hlil",
+    "opts": {
+     "title": "hlil"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "crc16"
+     },
+     {
+      "address": "0x1240",
+      "text": "{"
+     },
+     {
+      "address": "0x1242",
+      "text": "    if (0 >= low32(arg1)) goto L_1286;"
+     },
+     {
+      "address": "0x1252",
+      "text": "    goto L_125d;"
+     },
+     {
+      "address": "0x1254",
+      "text": "L_1254:"
+     },
+     {
+      "address": "0x125b",
+      "text": "    if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto L_1285;"
+     },
+     {
+      "address": "0x125d",
+      "text": "L_125d:"
+     },
+     {
+      "address": "0x126b",
+      "text": "L_126b:"
+     },
+     {
+      "address": "0x1281",
+      "text": "    if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto L_126b;"
+     },
+     {
+      "address": "0x1283",
+      "text": "    goto L_1254;"
+     },
+     {
+      "address": "0x1285",
+      "text": "L_1285:"
+     },
+     {
+      "address": "0x1285",
+      "text": "    return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)));"
+     },
+     {
+      "address": "0x1286",
+      "text": "L_1286:"
+     },
+     {
+      "address": "0x128b",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x128c",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "17d945236f604dc0",
+    "builder": false
+   },
+   "info": {
+    "id": "info",
+    "kind": "json",
+    "title": "Function",
+    "opts": {
+     "title": "Function"
+    },
+    "value": {
+     "name": "crc16",
+     "address": "0x1240",
+     "size": 76,
+     "blocks": 8,
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "ba2e6040d6f96615",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "function",
+    "kind": "choice",
+    "choices": [
+     "crc16",
+     "rx_byte",
+     "frame_done",
+     "dispatch",
+     "cmd_set_speed",
+     "main"
+    ],
+    "value": "crc16"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 40,
+  "hasBench": true,
+  "reads": [
+   "params.function"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "asm",
+   "llil",
+   "mlil",
+   "hlil",
+   "info"
+  ],
+  "body": "// One function, four levels\n// The same function as instructions (asm), effects (llil), events (mlil: calls, stores, branches) and pseudo-C (hlil),\n// in tabs. Choose the function in Controls; with NINQ_BACKEND=binja the last three are Binary Ninja's own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['crc16', 'rx_byte', 'frame_done', 'dispatch', 'cmd_set_speed', 'main'], { value: 'crc16' })\nconst fn = proto.fn(which.value)\n\nexport default ui.bench('One function, four levels', {\n  controls: ui.controls({ title: 'Controls' }),\n  asm: fn.il('asm').as(ui.listing({ title: 'asm' })),\n  llil: fn.il('llil').select(r => ({ address: r.address, text: r.insn, effects: r.effects })).as(ui.listing({ title: 'llil' })),\n  mlil: fn.il('mlil').as(ui.listing({ title: 'mlil' })),\n  hlil: fn.il('hlil').as(ui.listing({ title: 'hlil' })),\n  info: fn.info().as(ui.json({ title: 'Function' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.function"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "asm": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "llil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "mlil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "hlil": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "info": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "One function, four levels",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of One function, four levels.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "asm",
+      "anchor": "Tiles.asm",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "llil",
+      "anchor": "Tiles.llil",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "mlil",
+      "anchor": "Tiles.mlil",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hlil",
+      "anchor": "Tiles.hlil",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "info",
+      "anchor": "Tiles.info",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "function",
+      "anchor": "Parameters.function",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "crc16",
+        "value": "crc16"
+       },
+       {
+        "name": "rx_byte",
+        "value": "rx_byte"
+       },
+       {
+        "name": "frame_done",
+        "value": "frame_done"
+       },
+       {
+        "name": "dispatch",
+        "value": "dispatch"
+       },
+       {
+        "name": "cmd_set_speed",
+        "value": "cmd_set_speed"
+       },
+       {
+        "name": "main",
+        "value": "main"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

@@ -1,0 +1,3223 @@
+{
+ "name": "struct",
+ "ms": 95,
+ "full": {
+  "name": "struct",
+  "title": "Recovering struct Actor",
+  "script": "// Recovering a struct from its uses\n// demo:shapes passes an Actor* as the first argument to its Actor_* functions. The script reads each function's\n// events, collects the offsets and widths used on the object, and proposes a struct; the heat map shows who uses\n// which field. The source has 11 members; see how many the uses find.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst declare = param.toggle('declare', { value: true, label: 'Declare the guessed struct' })\nconst names = ['Actor_SetState', 'Actor_UpdateHealth', 'Actor_Heal', 'Actor_Move', 'Actor_Seek', 'Soldier_Update',\n  'Turret_Update', 'Actor_Draw', 'Actor_New', 'World_Step']\n\n// plain JavaScript over the listings (immediate mode: .run() works the query out now).\n// The object is arg0, or what calloc() returned in the constructor.\nconst BASE = String.raw`(?:arg0|result\\(calloc\\(\\)\\))`\nconst READ = new RegExp(String.raw`load(8|16|32|64)\\(\\(?${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst WRITE = new RegExp(String.raw`\\*\\(u?int(8|16|32|64)_t \\*\\)\\(${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst TEXT = new RegExp(String.raw`strncpy\\(${BASE} \\+ (\\d+), [^,]+, (\\d+)\\)`, 'g')\nconst uses = []\nfor (const fn of names) {\n  for (const line of shapes.fn(fn).il('mlil').run()) {\n    for (const m of line.text.matchAll(READ)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'read', at: line.address })\n    for (const m of line.text.matchAll(WRITE)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'write', at: line.address })\n    for (const m of line.text.matchAll(TEXT)) uses.push({ fn, offset: Number(m[1]), bits: 8 * (Number(m[2]) + 1), how: 'text', at: line.address })\n  }\n}\nconst offsets = [...new Set(uses.map(u => u.offset))].sort((a, b) => a - b)\nconst fields = offsets.map(off => {\n  const here = uses.filter(u => u.offset === off)\n  const bits = Math.max(...here.map(u => u.bits))\n  const text = here.some(u => u.how === 'text')\n  return {\n    offset: off, size: bits / 8, name: text ? `text_${off.toString(16)}` : `f_${off.toString(16)}`,\n    type: text ? `char[${bits / 8}]` : bits === 64 ? 'void *' : `int${bits}_t`,\n    readers: [...new Set(here.filter(u => u.how === 'read').map(u => u.fn))].length,\n    writers: [...new Set(here.filter(u => u.how === 'write').map(u => u.fn))].length,\n  }\n})\nconst lead = fields.length && fields[0].offset > 0 ? `  char gap_0[${fields[0].offset}];\\n` : ''\nconst c = 'struct Actor {\\n' + lead + fields.map((f, i) => {\n  const next = fields[i + 1]\n  const gap = next ? next.offset - (f.offset + f.size) : 0\n  const decl = f.type.startsWith('char[') ? `char ${f.name}${f.type.slice(4)}` : `${f.type} ${f.name}`\n  return `  ${decl};` + (gap > 0 ? `\\n  char gap_${(f.offset + f.size).toString(16)}[${gap}];` : '')\n}).join('\\n') + '\\n};'\n\nconst tiles = {\n  heat: ui.heat({ title: 'Function × field (uses)', rows: 'fn', cols: 'field', value: 'n' }).of(\n    names.flatMap(fn => offsets.map(off => ({ fn, field: `+0x${off.toString(16)}`, n: uses.filter(u => u.fn === fn && u.offset === off).length || null })))),\n  fields: ui.table({ title: 'Offsets used on arg0' }).of(fields),\n  c: ui.code({ title: 'Guessed C' }).of(c),\n  uses: ui.table({ title: 'Every use', columns: ['fn', 'offset', 'bits', 'how', 'at'] }).of(uses),\n}\nif (declare.value) {\n  const decl = shapes.types.declare(c, { by: 'wesen', why: 'offsets and widths used on arg0 in the Actor_* functions', confidence: 0.6 })\n  tiles.layout = shapes.types.get('Actor').as(ui.struct({ title: 'struct Actor (declared)' }))\n  tiles.hp = shapes.fn(ui.selected('heat', { row: 'Actor_Heal' }).row).il('hlil').as(ui.listing({ title: 'Pseudo-C with the struct' }))\n  tiles.keep = ui.tray({ title: 'Keep the declaration' }).of(decl)\n}\ntiles.controls = ui.controls({ title: 'Controls' })\n\nexport default ui.bench('Recovering struct Actor', tiles).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['heat'], active: 'heat' }, { tabs: ['fields', 'uses'], active: 'fields' }] },\n      { split: 'col', sizes: [45, 35, 20], children: [{ tabs: ['layout', 'c'], active: 'layout' }, { tabs: ['hp'], active: 'hp' }, { tabs: ['controls', 'keep'], active: 'controls' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "heat"
+        ],
+        "active": "heat"
+       },
+       {
+        "tabs": [
+         "fields",
+         "uses"
+        ],
+        "active": "fields"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       45,
+       35,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "layout",
+         "c"
+        ],
+        "active": "layout"
+       },
+       {
+        "tabs": [
+         "hp"
+        ],
+        "active": "hp"
+       },
+       {
+        "tabs": [
+         "controls",
+         "keep"
+        ],
+        "active": "controls"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "heat": {
+    "id": "heat",
+    "kind": "heat",
+    "title": "Function × field (uses)",
+    "opts": {
+     "title": "Function × field (uses)",
+     "rows": "fn",
+     "cols": "field",
+     "value": "n"
+    },
+    "value": [
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0xc",
+      "n": 5
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0xc",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x10",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x14",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x18",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x1c",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x20",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x14",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x18",
+      "n": 6
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x1c",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x20",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x38",
+      "n": 10
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0xa",
+      "n": 1
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x38",
+      "n": 4
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x0",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0xa",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0xc",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x10",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x24",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x38",
+      "n": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [],
+    "tags": [],
+    "hash": "7559b07fa5a358f9",
+    "builder": false
+   },
+   "fields": {
+    "id": "fields",
+    "kind": "table",
+    "title": "Offsets used on arg0",
+    "opts": {
+     "title": "Offsets used on arg0"
+    },
+    "value": [
+     {
+      "offset": 0,
+      "size": 8,
+      "name": "f_0",
+      "type": "void *",
+      "readers": 0,
+      "writers": 1
+     },
+     {
+      "offset": 8,
+      "size": 2,
+      "name": "f_8",
+      "type": "int16_t",
+      "readers": 1,
+      "writers": 2
+     },
+     {
+      "offset": 10,
+      "size": 2,
+      "name": "f_a",
+      "type": "int16_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 12,
+      "size": 4,
+      "name": "f_c",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 3
+     },
+     {
+      "offset": 16,
+      "size": 4,
+      "name": "f_10",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 20,
+      "size": 4,
+      "name": "f_14",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 1
+     },
+     {
+      "offset": 24,
+      "size": 4,
+      "name": "f_18",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 1
+     },
+     {
+      "offset": 28,
+      "size": 4,
+      "name": "f_1c",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 32,
+      "size": 4,
+      "name": "f_20",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 36,
+      "size": 16,
+      "name": "text_24",
+      "type": "char[16]",
+      "readers": 0,
+      "writers": 0
+     },
+     {
+      "offset": 56,
+      "size": 8,
+      "name": "f_38",
+      "type": "void *",
+      "readers": 2,
+      "writers": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "db3aca206af239e1",
+    "builder": false
+   },
+   "c": {
+    "id": "c",
+    "kind": "code",
+    "title": "Guessed C",
+    "opts": {
+     "title": "Guessed C"
+    },
+    "value": "struct Actor {\n  void * f_0;\n  int16_t f_8;\n  int16_t f_a;\n  int32_t f_c;\n  int32_t f_10;\n  int32_t f_14;\n  int32_t f_18;\n  int32_t f_1c;\n  int32_t f_20;\n  char text_24[16];\n  char gap_34[4];\n  void * f_38;\n};",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2bcb1b2d5343e584",
+    "builder": false
+   },
+   "uses": {
+    "id": "uses",
+    "kind": "table",
+    "title": "Every use",
+    "opts": {
+     "title": "Every use",
+     "columns": [
+      "fn",
+      "offset",
+      "bits",
+      "how",
+      "at"
+     ]
+    },
+    "value": [
+     {
+      "fn": "Actor_SetState",
+      "offset": 8,
+      "bits": 16,
+      "how": "write",
+      "at": "0x11a2"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b9"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 8,
+      "bits": 16,
+      "how": "read",
+      "at": "0x11c0"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11c2"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1208"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 28,
+      "bits": 32,
+      "how": "read",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 20,
+      "bits": 32,
+      "how": "write",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 32,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 24,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 28,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1219"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1221"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 28,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 32,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11da"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 10,
+      "bits": 16,
+      "how": "read",
+      "at": "0x11e4"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11e4"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11f3"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11e6"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 0,
+      "bits": 64,
+      "how": "write",
+      "at": "0x1299"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 36,
+      "bits": 128,
+      "how": "text",
+      "at": "0x12a8"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 10,
+      "bits": 16,
+      "how": "write",
+      "at": "0x12ad"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 16,
+      "bits": 32,
+      "how": "write",
+      "at": "0x12b2"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x12b6"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 8,
+      "bits": 16,
+      "how": "write",
+      "at": "0x12ba"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "76eda68d133bd555",
+    "builder": false
+   },
+   "layout": {
+    "id": "layout",
+    "kind": "struct",
+    "title": "struct Actor (declared)",
+    "opts": {
+     "title": "struct Actor (declared)"
+    },
+    "value": {
+     "name": "Actor",
+     "size": 64,
+     "fields": [
+      {
+       "name": "f_0",
+       "offset": 0,
+       "size": 8,
+       "type": "void *"
+      },
+      {
+       "name": "f_8",
+       "offset": 8,
+       "size": 2,
+       "type": "int16_t"
+      },
+      {
+       "name": "f_a",
+       "offset": 10,
+       "size": 2,
+       "type": "int16_t"
+      },
+      {
+       "name": "f_c",
+       "offset": 12,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_10",
+       "offset": 16,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_14",
+       "offset": 20,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_18",
+       "offset": 24,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_1c",
+       "offset": 28,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_20",
+       "offset": 32,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "text_24",
+       "offset": 36,
+       "size": 16,
+       "type": "char[16]"
+      },
+      {
+       "name": "gap_34",
+       "offset": 52,
+       "size": 4,
+       "type": "char[4]"
+      },
+      {
+       "name": "f_38",
+       "offset": 56,
+       "size": 8,
+       "type": "void *"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "086a5fd2922c4664",
+    "builder": false
+   },
+   "hp": {
+    "id": "hp",
+    "kind": "listing",
+    "title": "Pseudo-C with the struct",
+    "opts": {
+     "title": "Pseudo-C with the struct"
+    },
+    "value": [
+     {
+      "address": "0x11fa",
+      "text": "Actor_Heal"
+     },
+     {
+      "address": "0x11fa",
+      "text": "{"
+     },
+     {
+      "address": "0x1205",
+      "text": "    *(int32_t *)(arg0 + 12) = ite(load32((arg0 + 16)) < (low32(arg1) + load32((arg0 + 12))), load32((arg0 + 16)), (low32(arg1) + load32((arg0 + 12))));"
+     },
+     {
+      "address": "0x1208",
+      "text": "    return load32((arg0 + 16));"
+     },
+     {
+      "address": "0x1209",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "Actor_Heal",
+     "address": "0x11fa",
+     "calls": []
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "5e0203a8f6031b03",
+    "builder": false
+   },
+   "keep": {
+    "id": "keep",
+    "kind": "tray",
+    "title": "Keep the declaration",
+    "opts": {
+     "title": "Keep the declaration"
+    },
+    "value": [
+     {
+      "value": [
+       {
+        "change": "types",
+        "binary": "shapes",
+        "by": "wesen",
+        "why": "offsets and widths used on arg0 in the Actor_* functions",
+        "confidence": 0.6,
+        "status": "proposed"
+       }
+      ]
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1505f100ae14126d",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "declare",
+      "kind": "toggle",
+      "value": true,
+      "label": "Declare the guessed struct"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3800ae5443fcb940",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "declare",
+    "kind": "toggle",
+    "value": true,
+    "label": "Declare the guessed struct"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 77,
+  "hasBench": true,
+  "reads": [
+   "params.declare",
+   "selection.heat"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "heat",
+   "fields",
+   "c",
+   "uses",
+   "layout",
+   "hp",
+   "keep",
+   "controls"
+  ],
+  "body": "// Recovering a struct from its uses\n// demo:shapes passes an Actor* as the first argument to its Actor_* functions. The script reads each function's\n// events, collects the offsets and widths used on the object, and proposes a struct; the heat map shows who uses\n// which field. The source has 11 members; see how many the uses find.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst declare = param.toggle('declare', { value: true, label: 'Declare the guessed struct' })\nconst names = ['Actor_SetState', 'Actor_UpdateHealth', 'Actor_Heal', 'Actor_Move', 'Actor_Seek', 'Soldier_Update',\n  'Turret_Update', 'Actor_Draw', 'Actor_New', 'World_Step']\n\n// plain JavaScript over the listings (immediate mode: .run() works the query out now).\n// The object is arg0, or what calloc() returned in the constructor.\nconst BASE = String.raw`(?:arg0|result\\(calloc\\(\\)\\))`\nconst READ = new RegExp(String.raw`load(8|16|32|64)\\(\\(?${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst WRITE = new RegExp(String.raw`\\*\\(u?int(8|16|32|64)_t \\*\\)\\(${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst TEXT = new RegExp(String.raw`strncpy\\(${BASE} \\+ (\\d+), [^,]+, (\\d+)\\)`, 'g')\nconst uses = []\nfor (const fn of names) {\n  for (const line of shapes.fn(fn).il('mlil').run()) {\n    for (const m of line.text.matchAll(READ)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'read', at: line.address })\n    for (const m of line.text.matchAll(WRITE)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'write', at: line.address })\n    for (const m of line.text.matchAll(TEXT)) uses.push({ fn, offset: Number(m[1]), bits: 8 * (Number(m[2]) + 1), how: 'text', at: line.address })\n  }\n}\nconst offsets = [...new Set(uses.map(u => u.offset))].sort((a, b) => a - b)\nconst fields = offsets.map(off => {\n  const here = uses.filter(u => u.offset === off)\n  const bits = Math.max(...here.map(u => u.bits))\n  const text = here.some(u => u.how === 'text')\n  return {\n    offset: off, size: bits / 8, name: text ? `text_${off.toString(16)}` : `f_${off.toString(16)}`,\n    type: text ? `char[${bits / 8}]` : bits === 64 ? 'void *' : `int${bits}_t`,\n    readers: [...new Set(here.filter(u => u.how === 'read').map(u => u.fn))].length,\n    writers: [...new Set(here.filter(u => u.how === 'write').map(u => u.fn))].length,\n  }\n})\nconst lead = fields.length && fields[0].offset > 0 ? `  char gap_0[${fields[0].offset}];\\n` : ''\nconst c = 'struct Actor {\\n' + lead + fields.map((f, i) => {\n  const next = fields[i + 1]\n  const gap = next ? next.offset - (f.offset + f.size) : 0\n  const decl = f.type.startsWith('char[') ? `char ${f.name}${f.type.slice(4)}` : `${f.type} ${f.name}`\n  return `  ${decl};` + (gap > 0 ? `\\n  char gap_${(f.offset + f.size).toString(16)}[${gap}];` : '')\n}).join('\\n') + '\\n};'\n\nconst tiles = {\n  heat: ui.heat({ title: 'Function × field (uses)', rows: 'fn', cols: 'field', value: 'n' }).of(\n    names.flatMap(fn => offsets.map(off => ({ fn, field: `+0x${off.toString(16)}`, n: uses.filter(u => u.fn === fn && u.offset === off).length || null })))),\n  fields: ui.table({ title: 'Offsets used on arg0' }).of(fields),\n  c: ui.code({ title: 'Guessed C' }).of(c),\n  uses: ui.table({ title: 'Every use', columns: ['fn', 'offset', 'bits', 'how', 'at'] }).of(uses),\n}\nif (declare.value) {\n  const decl = shapes.types.declare(c, { by: 'wesen', why: 'offsets and widths used on arg0 in the Actor_* functions', confidence: 0.6 })\n  tiles.layout = shapes.types.get('Actor').as(ui.struct({ title: 'struct Actor (declared)' }))\n  tiles.hp = shapes.fn(ui.selected('heat', { row: 'Actor_Heal' }).row).il('hlil').as(ui.listing({ title: 'Pseudo-C with the struct' }))\n  tiles.keep = ui.tray({ title: 'Keep the declaration' }).of(decl)\n}\ntiles.controls = ui.controls({ title: 'Controls' })\n\nexport default ui.bench('Recovering struct Actor', tiles)\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.declare",
+     "selection.heat"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "heat": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "fields": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "c": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "uses": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "layout": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "hp": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "keep": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "struct",
+  "title": "Recovering struct Actor",
+  "script": "// Recovering a struct from its uses\n// demo:shapes passes an Actor* as the first argument to its Actor_* functions. The script reads each function's\n// events, collects the offsets and widths used on the object, and proposes a struct; the heat map shows who uses\n// which field. The source has 11 members; see how many the uses find.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst declare = param.toggle('declare', { value: true, label: 'Declare the guessed struct' })\nconst names = ['Actor_SetState', 'Actor_UpdateHealth', 'Actor_Heal', 'Actor_Move', 'Actor_Seek', 'Soldier_Update',\n  'Turret_Update', 'Actor_Draw', 'Actor_New', 'World_Step']\n\n// plain JavaScript over the listings (immediate mode: .run() works the query out now).\n// The object is arg0, or what calloc() returned in the constructor.\nconst BASE = String.raw`(?:arg0|result\\(calloc\\(\\)\\))`\nconst READ = new RegExp(String.raw`load(8|16|32|64)\\(\\(?${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst WRITE = new RegExp(String.raw`\\*\\(u?int(8|16|32|64)_t \\*\\)\\(${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst TEXT = new RegExp(String.raw`strncpy\\(${BASE} \\+ (\\d+), [^,]+, (\\d+)\\)`, 'g')\nconst uses = []\nfor (const fn of names) {\n  for (const line of shapes.fn(fn).il('mlil').run()) {\n    for (const m of line.text.matchAll(READ)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'read', at: line.address })\n    for (const m of line.text.matchAll(WRITE)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'write', at: line.address })\n    for (const m of line.text.matchAll(TEXT)) uses.push({ fn, offset: Number(m[1]), bits: 8 * (Number(m[2]) + 1), how: 'text', at: line.address })\n  }\n}\nconst offsets = [...new Set(uses.map(u => u.offset))].sort((a, b) => a - b)\nconst fields = offsets.map(off => {\n  const here = uses.filter(u => u.offset === off)\n  const bits = Math.max(...here.map(u => u.bits))\n  const text = here.some(u => u.how === 'text')\n  return {\n    offset: off, size: bits / 8, name: text ? `text_${off.toString(16)}` : `f_${off.toString(16)}`,\n    type: text ? `char[${bits / 8}]` : bits === 64 ? 'void *' : `int${bits}_t`,\n    readers: [...new Set(here.filter(u => u.how === 'read').map(u => u.fn))].length,\n    writers: [...new Set(here.filter(u => u.how === 'write').map(u => u.fn))].length,\n  }\n})\nconst lead = fields.length && fields[0].offset > 0 ? `  char gap_0[${fields[0].offset}];\\n` : ''\nconst c = 'struct Actor {\\n' + lead + fields.map((f, i) => {\n  const next = fields[i + 1]\n  const gap = next ? next.offset - (f.offset + f.size) : 0\n  const decl = f.type.startsWith('char[') ? `char ${f.name}${f.type.slice(4)}` : `${f.type} ${f.name}`\n  return `  ${decl};` + (gap > 0 ? `\\n  char gap_${(f.offset + f.size).toString(16)}[${gap}];` : '')\n}).join('\\n') + '\\n};'\n\nconst tiles = {\n  heat: ui.heat({ title: 'Function × field (uses)', rows: 'fn', cols: 'field', value: 'n' }).of(\n    names.flatMap(fn => offsets.map(off => ({ fn, field: `+0x${off.toString(16)}`, n: uses.filter(u => u.fn === fn && u.offset === off).length || null })))),\n  fields: ui.table({ title: 'Offsets used on arg0' }).of(fields),\n  c: ui.code({ title: 'Guessed C' }).of(c),\n  uses: ui.table({ title: 'Every use', columns: ['fn', 'offset', 'bits', 'how', 'at'] }).of(uses),\n}\nif (declare.value) {\n  const decl = shapes.types.declare(c, { by: 'wesen', why: 'offsets and widths used on arg0 in the Actor_* functions', confidence: 0.6 })\n  tiles.layout = shapes.types.get('Actor').as(ui.struct({ title: 'struct Actor (declared)' }))\n  tiles.hp = shapes.fn(ui.selected('heat', { row: 'Actor_Heal' }).row).il('hlil').as(ui.listing({ title: 'Pseudo-C with the struct' }))\n  tiles.keep = ui.tray({ title: 'Keep the declaration' }).of(decl)\n}\ntiles.controls = ui.controls({ title: 'Controls' })\n\nexport default ui.bench('Recovering struct Actor', tiles).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['heat'], active: 'heat' }, { tabs: ['fields', 'uses'], active: 'fields' }] },\n      { split: 'col', sizes: [45, 35, 20], children: [{ tabs: ['layout', 'c'], active: 'layout' }, { tabs: ['hp'], active: 'hp' }, { tabs: ['controls', 'keep'], active: 'controls' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "heat"
+        ],
+        "active": "heat"
+       },
+       {
+        "tabs": [
+         "fields",
+         "uses"
+        ],
+        "active": "fields"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       45,
+       35,
+       20
+      ],
+      "children": [
+       {
+        "tabs": [
+         "layout",
+         "c"
+        ],
+        "active": "layout"
+       },
+       {
+        "tabs": [
+         "hp"
+        ],
+        "active": "hp"
+       },
+       {
+        "tabs": [
+         "controls",
+         "keep"
+        ],
+        "active": "controls"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "heat": {
+    "id": "heat",
+    "kind": "heat",
+    "title": "Function × field (uses)",
+    "opts": {
+     "title": "Function × field (uses)",
+     "rows": "fn",
+     "cols": "field",
+     "value": "n"
+    },
+    "value": [
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_SetState",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0xc",
+      "n": 5
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0xc",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x10",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Heal",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x14",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x18",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x1c",
+      "n": 2
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x20",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Move",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x14",
+      "n": 3
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x18",
+      "n": 6
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x1c",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x20",
+      "n": 1
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Seek",
+      "field": "+0x38",
+      "n": 10
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Soldier_Update",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0xa",
+      "n": 1
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Turret_Update",
+      "field": "+0x38",
+      "n": 4
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "Actor_Draw",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x0",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x8",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0xa",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0xc",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x10",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x24",
+      "n": 1
+     },
+     {
+      "fn": "Actor_New",
+      "field": "+0x38",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x0",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x8",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0xa",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0xc",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x10",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x14",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x18",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x1c",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x20",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x24",
+      "n": null
+     },
+     {
+      "fn": "World_Step",
+      "field": "+0x38",
+      "n": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [],
+    "tags": [],
+    "hash": "7559b07fa5a358f9",
+    "builder": false
+   },
+   "fields": {
+    "id": "fields",
+    "kind": "table",
+    "title": "Offsets used on arg0",
+    "opts": {
+     "title": "Offsets used on arg0"
+    },
+    "value": [
+     {
+      "offset": 0,
+      "size": 8,
+      "name": "f_0",
+      "type": "void *",
+      "readers": 0,
+      "writers": 1
+     },
+     {
+      "offset": 8,
+      "size": 2,
+      "name": "f_8",
+      "type": "int16_t",
+      "readers": 1,
+      "writers": 2
+     },
+     {
+      "offset": 10,
+      "size": 2,
+      "name": "f_a",
+      "type": "int16_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 12,
+      "size": 4,
+      "name": "f_c",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 3
+     },
+     {
+      "offset": 16,
+      "size": 4,
+      "name": "f_10",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 20,
+      "size": 4,
+      "name": "f_14",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 1
+     },
+     {
+      "offset": 24,
+      "size": 4,
+      "name": "f_18",
+      "type": "int32_t",
+      "readers": 2,
+      "writers": 1
+     },
+     {
+      "offset": 28,
+      "size": 4,
+      "name": "f_1c",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 32,
+      "size": 4,
+      "name": "f_20",
+      "type": "int32_t",
+      "readers": 1,
+      "writers": 1
+     },
+     {
+      "offset": 36,
+      "size": 16,
+      "name": "text_24",
+      "type": "char[16]",
+      "readers": 0,
+      "writers": 0
+     },
+     {
+      "offset": 56,
+      "size": 8,
+      "name": "f_38",
+      "type": "void *",
+      "readers": 2,
+      "writers": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "db3aca206af239e1",
+    "builder": false
+   },
+   "c": {
+    "id": "c",
+    "kind": "code",
+    "title": "Guessed C",
+    "opts": {
+     "title": "Guessed C"
+    },
+    "value": "struct Actor {\n  void * f_0;\n  int16_t f_8;\n  int16_t f_a;\n  int32_t f_c;\n  int32_t f_10;\n  int32_t f_14;\n  int32_t f_18;\n  int32_t f_1c;\n  int32_t f_20;\n  char text_24[16];\n  char gap_34[4];\n  void * f_38;\n};",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2bcb1b2d5343e584",
+    "builder": false
+   },
+   "uses": {
+    "id": "uses",
+    "kind": "table",
+    "title": "Every use",
+    "opts": {
+     "title": "Every use",
+     "columns": [
+      "fn",
+      "offset",
+      "bits",
+      "how",
+      "at"
+     ]
+    },
+    "value": [
+     {
+      "fn": "Actor_SetState",
+      "offset": 8,
+      "bits": 16,
+      "how": "write",
+      "at": "0x11a2"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x11b6"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11b9"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 8,
+      "bits": 16,
+      "how": "read",
+      "at": "0x11c0"
+     },
+     {
+      "fn": "Actor_UpdateHealth",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x11c2"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1205"
+     },
+     {
+      "fn": "Actor_Heal",
+      "offset": 16,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1208"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 28,
+      "bits": 32,
+      "how": "read",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 20,
+      "bits": 32,
+      "how": "write",
+      "at": "0x120f"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 32,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 24,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1216"
+     },
+     {
+      "fn": "Actor_Move",
+      "offset": 28,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1219"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1221"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 20,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 28,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1232"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 32,
+      "bits": 32,
+      "how": "write",
+      "at": "0x1244"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Actor_Seek",
+      "offset": 24,
+      "bits": 32,
+      "how": "read",
+      "at": "0x1247"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11da"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 10,
+      "bits": 16,
+      "how": "read",
+      "at": "0x11e4"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11e4"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11f3"
+     },
+     {
+      "fn": "Turret_Update",
+      "offset": 56,
+      "bits": 64,
+      "how": "read",
+      "at": "0x11e6"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 0,
+      "bits": 64,
+      "how": "write",
+      "at": "0x1299"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 36,
+      "bits": 128,
+      "how": "text",
+      "at": "0x12a8"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 10,
+      "bits": 16,
+      "how": "write",
+      "at": "0x12ad"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 16,
+      "bits": 32,
+      "how": "write",
+      "at": "0x12b2"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 12,
+      "bits": 32,
+      "how": "write",
+      "at": "0x12b6"
+     },
+     {
+      "fn": "Actor_New",
+      "offset": 8,
+      "bits": 16,
+      "how": "write",
+      "at": "0x12ba"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "76eda68d133bd555",
+    "builder": false
+   },
+   "layout": {
+    "id": "layout",
+    "kind": "struct",
+    "title": "struct Actor (declared)",
+    "opts": {
+     "title": "struct Actor (declared)"
+    },
+    "value": {
+     "name": "Actor",
+     "size": 64,
+     "fields": [
+      {
+       "name": "f_0",
+       "offset": 0,
+       "size": 8,
+       "type": "void *"
+      },
+      {
+       "name": "f_8",
+       "offset": 8,
+       "size": 2,
+       "type": "int16_t"
+      },
+      {
+       "name": "f_a",
+       "offset": 10,
+       "size": 2,
+       "type": "int16_t"
+      },
+      {
+       "name": "f_c",
+       "offset": 12,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_10",
+       "offset": 16,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_14",
+       "offset": 20,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_18",
+       "offset": 24,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_1c",
+       "offset": 28,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "f_20",
+       "offset": 32,
+       "size": 4,
+       "type": "int32_t"
+      },
+      {
+       "name": "text_24",
+       "offset": 36,
+       "size": 16,
+       "type": "char[16]"
+      },
+      {
+       "name": "gap_34",
+       "offset": 52,
+       "size": 4,
+       "type": "char[4]"
+      },
+      {
+       "name": "f_38",
+       "offset": 56,
+       "size": 8,
+       "type": "void *"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "086a5fd2922c4664",
+    "builder": false
+   },
+   "hp": {
+    "id": "hp",
+    "kind": "listing",
+    "title": "Pseudo-C with the struct",
+    "opts": {
+     "title": "Pseudo-C with the struct"
+    },
+    "value": [
+     {
+      "address": "0x11fa",
+      "text": "Actor_Heal"
+     },
+     {
+      "address": "0x11fa",
+      "text": "{"
+     },
+     {
+      "address": "0x1205",
+      "text": "    *(int32_t *)(arg0 + 12) = ite(load32((arg0 + 16)) < (low32(arg1) + load32((arg0 + 12))), load32((arg0 + 16)), (low32(arg1) + load32((arg0 + 12))));"
+     },
+     {
+      "address": "0x1208",
+      "text": "    return load32((arg0 + 16));"
+     },
+     {
+      "address": "0x1209",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "shapes"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "Actor_Heal",
+     "address": "0x11fa",
+     "calls": []
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/shapes"
+    ],
+    "tags": [
+     "file:shapes"
+    ],
+    "hash": "5e0203a8f6031b03",
+    "builder": false
+   },
+   "keep": {
+    "id": "keep",
+    "kind": "tray",
+    "title": "Keep the declaration",
+    "opts": {
+     "title": "Keep the declaration"
+    },
+    "value": [
+     {
+      "value": [
+       {
+        "change": "types",
+        "binary": "shapes",
+        "by": "wesen",
+        "why": "offsets and widths used on arg0 in the Actor_* functions",
+        "confidence": 0.6,
+        "status": "proposed"
+       }
+      ]
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1505f100ae14126d",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "declare",
+      "kind": "toggle",
+      "value": true,
+      "label": "Declare the guessed struct"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "3800ae5443fcb940",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "declare",
+    "kind": "toggle",
+    "value": true,
+    "label": "Declare the guessed struct"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 77,
+  "hasBench": true,
+  "reads": [
+   "params.declare",
+   "selection.heat"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "heat",
+   "fields",
+   "c",
+   "uses",
+   "layout",
+   "hp",
+   "keep",
+   "controls"
+  ],
+  "body": "// Recovering a struct from its uses\n// demo:shapes passes an Actor* as the first argument to its Actor_* functions. The script reads each function's\n// events, collects the offsets and widths used on the object, and proposes a struct; the heat map shows who uses\n// which field. The source has 11 members; see how many the uses find.\nimport { ui } from 'ninq/ui'\n\nconst shapes = bin('demo:shapes')\nconst declare = param.toggle('declare', { value: true, label: 'Declare the guessed struct' })\nconst names = ['Actor_SetState', 'Actor_UpdateHealth', 'Actor_Heal', 'Actor_Move', 'Actor_Seek', 'Soldier_Update',\n  'Turret_Update', 'Actor_Draw', 'Actor_New', 'World_Step']\n\n// plain JavaScript over the listings (immediate mode: .run() works the query out now).\n// The object is arg0, or what calloc() returned in the constructor.\nconst BASE = String.raw`(?:arg0|result\\(calloc\\(\\)\\))`\nconst READ = new RegExp(String.raw`load(8|16|32|64)\\(\\(?${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst WRITE = new RegExp(String.raw`\\*\\(u?int(8|16|32|64)_t \\*\\)\\(${BASE}(?: \\+ (\\d+))?\\)`, 'g')\nconst TEXT = new RegExp(String.raw`strncpy\\(${BASE} \\+ (\\d+), [^,]+, (\\d+)\\)`, 'g')\nconst uses = []\nfor (const fn of names) {\n  for (const line of shapes.fn(fn).il('mlil').run()) {\n    for (const m of line.text.matchAll(READ)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'read', at: line.address })\n    for (const m of line.text.matchAll(WRITE)) uses.push({ fn, offset: Number(m[2] || 0), bits: Number(m[1]), how: 'write', at: line.address })\n    for (const m of line.text.matchAll(TEXT)) uses.push({ fn, offset: Number(m[1]), bits: 8 * (Number(m[2]) + 1), how: 'text', at: line.address })\n  }\n}\nconst offsets = [...new Set(uses.map(u => u.offset))].sort((a, b) => a - b)\nconst fields = offsets.map(off => {\n  const here = uses.filter(u => u.offset === off)\n  const bits = Math.max(...here.map(u => u.bits))\n  const text = here.some(u => u.how === 'text')\n  return {\n    offset: off, size: bits / 8, name: text ? `text_${off.toString(16)}` : `f_${off.toString(16)}`,\n    type: text ? `char[${bits / 8}]` : bits === 64 ? 'void *' : `int${bits}_t`,\n    readers: [...new Set(here.filter(u => u.how === 'read').map(u => u.fn))].length,\n    writers: [...new Set(here.filter(u => u.how === 'write').map(u => u.fn))].length,\n  }\n})\nconst lead = fields.length && fields[0].offset > 0 ? `  char gap_0[${fields[0].offset}];\\n` : ''\nconst c = 'struct Actor {\\n' + lead + fields.map((f, i) => {\n  const next = fields[i + 1]\n  const gap = next ? next.offset - (f.offset + f.size) : 0\n  const decl = f.type.startsWith('char[') ? `char ${f.name}${f.type.slice(4)}` : `${f.type} ${f.name}`\n  return `  ${decl};` + (gap > 0 ? `\\n  char gap_${(f.offset + f.size).toString(16)}[${gap}];` : '')\n}).join('\\n') + '\\n};'\n\nconst tiles = {\n  heat: ui.heat({ title: 'Function × field (uses)', rows: 'fn', cols: 'field', value: 'n' }).of(\n    names.flatMap(fn => offsets.map(off => ({ fn, field: `+0x${off.toString(16)}`, n: uses.filter(u => u.fn === fn && u.offset === off).length || null })))),\n  fields: ui.table({ title: 'Offsets used on arg0' }).of(fields),\n  c: ui.code({ title: 'Guessed C' }).of(c),\n  uses: ui.table({ title: 'Every use', columns: ['fn', 'offset', 'bits', 'how', 'at'] }).of(uses),\n}\nif (declare.value) {\n  const decl = shapes.types.declare(c, { by: 'wesen', why: 'offsets and widths used on arg0 in the Actor_* functions', confidence: 0.6 })\n  tiles.layout = shapes.types.get('Actor').as(ui.struct({ title: 'struct Actor (declared)' }))\n  tiles.hp = shapes.fn(ui.selected('heat', { row: 'Actor_Heal' }).row).il('hlil').as(ui.listing({ title: 'Pseudo-C with the struct' }))\n  tiles.keep = ui.tray({ title: 'Keep the declaration' }).of(decl)\n}\ntiles.controls = ui.controls({ title: 'Controls' })\n\nexport default ui.bench('Recovering struct Actor', tiles)\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.declare",
+     "selection.heat"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "heat": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "fields": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "c": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "uses": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "layout": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "hp": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:shapes"
+     ]
+    },
+    "keep": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Recovering struct Actor",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Recovering struct Actor.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "heat",
+      "anchor": "Tiles.heat",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "fields",
+      "anchor": "Tiles.fields",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "c",
+      "anchor": "Tiles.c",
+      "type": "ui.code",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "uses",
+      "anchor": "Tiles.uses",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "layout",
+      "anchor": "Tiles.layout",
+      "type": "ui.struct",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hp",
+      "anchor": "Tiles.hp",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "keep",
+      "anchor": "Tiles.keep",
+      "type": "ui.tray",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "declare",
+      "anchor": "Parameters.declare",
+      "type": "toggle",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

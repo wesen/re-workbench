@@ -1,0 +1,105 @@
+// RTK Query over the worker protocol. The cache holds what the worker sent (a bench per workspace); events from the
+// worker (tiles finished, state changed elsewhere) are folded into the cache entry while it is subscribed.
+import { createApi, type BaseQueryFn } from '@reduxjs/toolkit/query/react'
+import type { Method } from '../worker/protocol'
+import type { Action } from '../shared/ninq'
+import { client, CLIENT } from './client'
+import { acceptInto, mergeTiles, showInto } from './bench'
+import { page } from './pageSlice'
+
+type Args = { method?: Method; path: string; body?: unknown }
+type Err = { status: number; error: string }
+
+const workerBaseQuery: BaseQueryFn<Args | string, unknown, Err> = async (args) => {
+  const a = typeof args === 'string' ? { path: args } : args
+  try {
+    return { data: await client.request(a.method ?? 'GET', a.path, a.body) }
+  } catch (e: any) {
+    return { error: { status: e.status ?? 500, error: e.message } }
+  }
+}
+
+const enc = encodeURIComponent
+
+export const benchApi = createApi({
+  reducerPath: 'bench',
+  baseQuery: workerBaseQuery,
+  tagTypes: ['Info', 'History', 'Blame'],
+  endpoints: b => ({
+    info: b.query<any, void>({ query: () => 'info', providesTags: ['Info'] }),
+
+    // GET ws/<name>: the bench, kept up to date by the worker's events
+    bench: b.query<any, string>({
+      query: name => `ws/${enc(name)}`,
+      async onCacheEntryAdded(name, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch }) {
+        await cacheDataLoaded.catch(() => {})
+        const off = client.onEvent(e => {
+          if (e.name !== name) return
+          if (e.type === 'tiles') updateCachedData(d => { mergeTiles(d, e.tiles as any, e.gen as number) })
+          if (e.type === 'state' && e.client !== CLIENT) {
+            updateCachedData(d => {
+              if (e.rev === undefined || (e.rev as number) > (d.rev ?? 0)) { d.state = e.state; d.rev = e.rev }
+              mergeTiles(d, e.tiles as any, e.gen as number)
+            })
+            dispatch(page.actions.note(`${e.by} changed ${[...new Set((e.changed as string[]).map(x => x.split('.')[0]))].join(', ')}`))
+          }
+        })
+        await cacheEntryRemoved
+        off()
+      },
+    }),
+
+    // run the script again from scratch (the Run button)
+    rerun: b.mutation<any, string>({
+      query: name => `ws/${enc(name)}?force=1`,
+      async onQueryStarted(name, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled
+        dispatch(benchApi.util.updateQueryData('bench', name, d => showInto(d, data)))
+      },
+    }),
+
+    // POST ws/<name>/dispatch: the page already applied the actions (pageSlice.inflight); this is the answer
+    dispatch: b.mutation<any, { name: string; actions: Action[] }>({
+      query: ({ name, actions }) => ({ method: 'POST', path: `ws/${enc(name)}/dispatch`, body: { actions, client: CLIENT } }),
+      invalidatesTags: ['History', 'Blame'],
+    }),
+    undo: b.mutation<any, { name: string; redo: boolean }>({
+      query: ({ name, redo }) => ({ method: 'POST', path: `ws/${enc(name)}/${redo ? 'redo' : 'undo'}`, body: { client: CLIENT } }),
+      invalidatesTags: ['History', 'Blame'],
+    }),
+    restore: b.mutation<any, { name: string; n: number }>({
+      query: ({ name, n }) => ({ method: 'POST', path: `ws/${enc(name)}/restore`, body: { n, client: CLIENT } }),
+      invalidatesTags: ['History', 'Blame'],
+    }),
+    // PUT ws/<name>/script: the person's edit; the answer is the bench run again
+    saveScript: b.mutation<any, { name: string; source: string }>({
+      query: ({ name, source }) => ({ method: 'PUT', path: `ws/${enc(name)}/script`, body: { source } }),
+      invalidatesTags: ['History', 'Info'],
+      async onQueryStarted({ name }, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled
+        dispatch(benchApi.util.updateQueryData('bench', name, d => showInto(d, data)))
+      },
+    }),
+    // POST workspaces: a new workspace from a preset (or blank)
+    create: b.mutation<{ name: string }, { name: string; preset?: string | null }>({
+      query: body => ({ method: 'POST', path: 'workspaces', body }),
+      invalidatesTags: ['Info'],
+    }),
+    refresh: b.mutation<any, { name: string; ids: string[] }>({
+      query: ({ name, ids }) => ({ method: 'POST', path: `ws/${enc(name)}/refresh`, body: { ids } }),
+    }),
+    prefetch: b.mutation<any, { name: string; actions: Action[] }>({
+      query: ({ name, actions }) => ({ method: 'POST', path: `ws/${enc(name)}/prefetch`, body: { actions } }),
+    }),
+
+    history: b.query<any, string>({ query: name => `ws/${enc(name)}/history?limit=40`, providesTags: ['History'], keepUnusedDataFor: 0 }),
+    blame: b.query<any, string>({ query: name => `ws/${enc(name)}/blame`, providesTags: ['Blame'], keepUnusedDataFor: 0 }),
+  }),
+})
+
+/** After a dispatch/undo/restore answer: the cache takes the server's state (if newer) and any tiles. */
+export function acceptAnswer(name: string, out: any) {
+  return benchApi.util.updateQueryData('bench', name, d => acceptInto(d, out))
+}
+
+export const { useInfoQuery, useBenchQuery, useHistoryQuery, useBlameQuery } = benchApi

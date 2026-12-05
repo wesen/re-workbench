@@ -1,0 +1,13 @@
+Report written, no code changed, both files committed.
+
+## The four answers, in short
+
+**1. Why they passed / what my tests covered.** The nine ops came from the original's own plans (the Step 1 probe), not from reading the preset — `rewrite.js` turns `>` and `===` into `value.gt`/`value.eq` — and my recordings compare exactly the fields the task fixes (kind, title, value, error, evidence, status, hash). My eight recorded workspaces already covered `sections-dwx`, `sections-libtlv`, `all-proto`, `code-stripped`, `first-empty`, `bss-and-big`, `text-bytes`' reads on dwx/proto, and a `sections` preset switched to `demo:dwx` by a dispatch (a test written for the review's `App.choose` question). Not covered by mine: `dense-shapes` (`s.entropy > 5` — worked because `plain()` unwraps `PyFloat`), `bad-column` (`There is no 'nmae' here` — worked because only the message reaches a tile, the dropped hint did not matter), `no-file` (`No demo file is called 'nope'`, from `vfs.resolve`, before any op), and `.text` bytes of `libtlv@2.4.0` (my libtlv tiles only recorded its refusals).
+
+**2. Still fragile (all in the Report with lines).** `ops_ui.ts:26-28` `roundPy` agrees on every recorded entropy but could differ within an ulp of a tie; `ops_ui.ts:43` a non-file value answers `Expected a file, found …` where the original raises an `AttributeError`; `ops_ui.ts:69` a function address is `NotPorted`; `engine.ts:118-119` evidence keeps no sha256 (so `fingerprint` cannot sit on it) and there is no memo (a plan naming `bin.sections` twice parses twice); `elf.rs:46-54` only x86_64/arm64, invented machine names, ELF32 refused; `elf.rs:127-131` section addresses as JSON numbers (exact below 2^53); `lib.rs:92` an unknown handle answers `OUTSIDE`; `app.ts:219` a forced run of a replayed bench now runs its script first. Not ported: `bin.info`, the other `rows.*`/`value.*`, `live()` lambdas, Mach-O.
+
+**3. Which review item mattered.** The float marker. Without `PyFloat`, `pyjson.pyNumber` writes an entropy as `0`/`-0`, so every ribbon/entropy tile, `dense-shapes` and `bss-and-big` would hash differently (libtlv's `.eh_frame` is `-0.0`). The other two must-changes also mattered: the `json()` guard, and no `bigint` in rows (`28n === 28` is false, which would have broken `===`/`>` over `size`).
+
+**4. What cost the most time.** Learning how a preset becomes a plan — `record()`, `rewrite.js`, `bound` nodes, and that `sections`/`bytes` live in `ninq/ui`, not `binq`'s prelude — plus the Python recording loop (in-process `App`, `<state>` placeholders, a read-only state copy).
+
+Commit: `91ddd39` — `REWB-001 cosplay-B: report on the hidden acceptance suite (11/11) and the gaps it does not cover`

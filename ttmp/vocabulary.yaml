@@ -5,6 +5,20 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: frontend
+      description: Browser UI, React/Vite, widgets
+    - slug: wasm
+      description: WebAssembly modules and toolchains
+    - slug: rust
+      description: Rust crates and code
+    - slug: reverse-engineering
+      description: Binary analysis, disassembly, format reverse engineering
+    - slug: binary-formats
+      description: Object/file formats (ELF, Mach-O, PE, PNG, pcap, ...)
+    - slug: architecture
+      description: System architecture and design
+    - slug: vite
+      description: Vite build and packaging
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
@@ -16,6 +30,8 @@ docTypes:
       description: Ticket landing page
     - slug: skill
       description: Skill documentation (what it's for and when to use it)
+    - slug: diary
+      description: Chronological implementation/investigation diary
 intent:
     - slug: long-term
       description: Likely to persist

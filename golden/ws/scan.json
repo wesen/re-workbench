@@ -1,0 +1,3587 @@
+{
+ "name": "scan",
+ "ms": 177,
+ "full": {
+  "name": "scan",
+  "title": "What's inside a blob",
+  "script": "// What's inside a blob\n// A file made by joining real files (an Epson job, a PNG, a gzip file, a ZIP, the start of an ELF executable) on\n// 512-byte boundaries, as firmware images often are. scan() finds what it knows by its magic number and checks each\n// find with its grammar (ok means it decodes with no issues). Click a find to decode it.\nimport { ui } from 'ninq/ui'\nimport { src, scan, explore, decode } from 'ninq/fmt'\n\nconst blob = src.file(ui.fixture('formats/blob.bin'))\nconst found = scan(blob)\n\nexport default ui.bench(\"What's inside a blob\", {\n  found: found.as(ui.table({ title: 'Found', doc: 'Every known signature, checked with its grammar.' })),\n  part: s => {\n    const row = s.selection.found\n    const parts = found.where(p => p.ok).run()\n    const part = (row && parts.find(p => p.at === row.at)) || parts[0]\n    return part.decode().as(ui.tree({ title: `${part.kind} at 0x${part.at.toString(16)}`, open: 2 }))\n  },\n  entropy: explore(blob).entropy({ window: 512 }).as(ui.heat({ title: 'Entropy (0 to 1), 512-byte windows' })),\n  signatures: ui.table({ title: 'Signatures scan() knows' }).of(scan.signatures ? scan.signatures() : []),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 35, 25],\n    children: [\n      { tabs: ['found', 'signatures'], active: 'found' },\n      { tabs: ['part'], active: 'part' },\n      { tabs: ['entropy'], active: 'entropy' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     35,
+     25
+    ],
+    "children": [
+     {
+      "tabs": [
+       "found",
+       "signatures"
+      ],
+      "active": "found"
+     },
+     {
+      "tabs": [
+       "part"
+      ],
+      "active": "part"
+     },
+     {
+      "tabs": [
+       "entropy"
+      ],
+      "active": "entropy"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "found": {
+    "id": "found",
+    "kind": "table",
+    "title": "Found",
+    "opts": {
+     "title": "Found",
+     "doc": {
+      "summary": "Every known signature, checked with its grammar."
+     }
+    },
+    "value": [
+     {
+      "at": 0,
+      "kind": "escpr job",
+      "issues": 0,
+      "size": 269,
+      "ok": true
+     },
+     {
+      "at": 512,
+      "kind": "png",
+      "issues": 0,
+      "size": 1206,
+      "ok": true
+     },
+     {
+      "at": 2048,
+      "kind": "gzip",
+      "issues": 0,
+      "size": 7212,
+      "ok": true
+     },
+     {
+      "at": 9728,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 1164,
+      "ok": true
+     },
+     {
+      "at": 10892,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 975,
+      "ok": true
+     },
+     {
+      "at": 11867,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 260,
+      "ok": true
+     },
+     {
+      "at": 12127,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 36,
+      "ok": true
+     },
+     {
+      "at": 12457,
+      "kind": "zip end",
+      "issues": 0,
+      "size": 22,
+      "ok": true
+     },
+     {
+      "at": 12800,
+      "kind": "elf",
+      "issues": 0,
+      "size": 16792,
+      "ok": true
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "526b75c30126a341",
+    "builder": false
+   },
+   "part": {
+    "id": "part",
+    "kind": "tree",
+    "title": "escpr job at 0x0",
+    "opts": {
+     "title": "escpr job at 0x0",
+     "open": 2,
+     "doc": "An ESC/P-R print job as Epson's driver writes it: the 1284.4 exit and EJL, remote-mode commands, then ESC/P-R commands until endj."
+    },
+    "value": {
+     "name": "EscprJob",
+     "path": "EscprJob",
+     "kind": "EscprJob",
+     "start": 0,
+     "end": 269,
+     "doc": "An ESC/P-R print job as Epson's driver writes it: the 1284.4 exit and EJL, remote-mode commands, then ESC/P-R commands until endj.",
+     "children": [
+      {
+       "name": "items",
+       "path": "EscprJob.items",
+       "kind": "array",
+       "start": 0,
+       "end": 269,
+       "children": [
+        {
+         "name": "0",
+         "path": "EscprJob.items[0]",
+         "kind": "choice",
+         "start": 0,
+         "end": 17,
+         "case": "exit1284",
+         "children": [
+          {
+           "name": "prefix",
+           "path": "EscprJob.items[0].prefix",
+           "kind": "magic",
+           "start": 0,
+           "end": 5,
+           "value": "00 00 00 1b 01"
+          },
+          {
+           "name": "line",
+           "path": "EscprJob.items[0].line",
+           "kind": "str",
+           "start": 5,
+           "end": 17,
+           "value": "@EJL 1284.4"
+          }
+         ]
+        },
+        {
+         "name": "1",
+         "path": "EscprJob.items[1]",
+         "kind": "choice",
+         "start": 17,
+         "end": 27,
+         "case": "ejl",
+         "children": [
+          {
+           "name": "line",
+           "path": "EscprJob.items[1].line",
+           "kind": "str",
+           "start": 17,
+           "end": 27,
+           "value": "@EJL     "
+          }
+         ]
+        },
+        {
+         "name": "2",
+         "path": "EscprJob.items[2]",
+         "kind": "choice",
+         "start": 27,
+         "end": 29,
+         "case": "reset",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[2].esc",
+           "kind": "magic",
+           "start": 27,
+           "end": 29,
+           "value": "1b 40"
+          }
+         ]
+        },
+        {
+         "name": "3",
+         "path": "EscprJob.items[3]",
+         "kind": "choice",
+         "start": 29,
+         "end": 42,
+         "case": "mode",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[3].esc",
+           "kind": "magic",
+           "start": 29,
+           "end": 32,
+           "doc": "ESC ( R",
+           "value": "1b 28 52"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[3].len",
+           "kind": "u16",
+           "start": 32,
+           "end": 34,
+           "value": 8
+          },
+          {
+           "name": "zero",
+           "path": "EscprJob.items[3].zero",
+           "kind": "u8",
+           "start": 34,
+           "end": 35,
+           "value": 0
+          },
+          {
+           "name": "mode",
+           "path": "EscprJob.items[3].mode",
+           "kind": "str",
+           "start": 35,
+           "end": 42,
+           "doc": "REMOTE1 (remote mode) or ESCPR (raster mode).",
+           "value": "REMOTE1"
+          }
+         ]
+        },
+        {
+         "name": "4",
+         "path": "EscprJob.items[4]",
+         "kind": "choice",
+         "start": 42,
+         "end": 54,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[4].name",
+           "kind": "str",
+           "start": 42,
+           "end": 44,
+           "doc": "Two capital letters.",
+           "value": "TI"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[4].len",
+           "kind": "u16",
+           "start": 44,
+           "end": 46,
+           "value": 8
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[4].params",
+           "kind": "choice",
+           "start": 46,
+           "end": 54,
+           "case": "TI",
+           "children": [
+            {
+             "name": "zero",
+             "path": "EscprJob.items[4].params.zero",
+             "kind": "u8",
+             "start": 46,
+             "end": 47,
+             "value": 0
+            },
+            {
+             "name": "year",
+             "path": "EscprJob.items[4].params.year",
+             "kind": "u16",
+             "start": 47,
+             "end": 49,
+             "value": 1900
+            },
+            {
+             "name": "month",
+             "path": "EscprJob.items[4].params.month",
+             "kind": "u8",
+             "start": 49,
+             "end": 50,
+             "value": 1
+            },
+            {
+             "name": "day",
+             "path": "EscprJob.items[4].params.day",
+             "kind": "u8",
+             "start": 50,
+             "end": 51,
+             "value": 1
+            },
+            {
+             "name": "hour",
+             "path": "EscprJob.items[4].params.hour",
+             "kind": "u8",
+             "start": 51,
+             "end": 52,
+             "value": 1
+            },
+            {
+             "name": "minute",
+             "path": "EscprJob.items[4].params.minute",
+             "kind": "u8",
+             "start": 52,
+             "end": 53,
+             "value": 1
+            },
+            {
+             "name": "second",
+             "path": "EscprJob.items[4].params.second",
+             "kind": "u8",
+             "start": 53,
+             "end": 54,
+             "value": 1
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "5",
+         "path": "EscprJob.items[5]",
+         "kind": "choice",
+         "start": 54,
+         "end": 62,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[5].name",
+           "kind": "str",
+           "start": 54,
+           "end": 56,
+           "doc": "Two capital letters.",
+           "value": "JS"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[5].len",
+           "kind": "u16",
+           "start": 56,
+           "end": 58,
+           "value": 4
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[5].params",
+           "kind": "choice",
+           "start": 58,
+           "end": 62,
+           "case": "JS",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[5].params",
+             "kind": "bytes",
+             "start": 58,
+             "end": 62,
+             "doc": "JS: job start.",
+             "value": "00 00 00 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "6",
+         "path": "EscprJob.items[6]",
+         "kind": "choice",
+         "start": 62,
+         "end": 80,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[6].name",
+           "kind": "str",
+           "start": 62,
+           "end": 64,
+           "doc": "Two capital letters.",
+           "value": "JH"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[6].len",
+           "kind": "u16",
+           "start": 64,
+           "end": 66,
+           "value": 14
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[6].params",
+           "kind": "choice",
+           "start": 66,
+           "end": 80,
+           "case": "JH",
+           "children": [
+            {
+             "name": "reserved",
+             "path": "EscprJob.items[6].params.reserved",
+             "kind": "bytes",
+             "start": 66,
+             "end": 72,
+             "value": "00 00 00 00 00 00"
+            },
+            {
+             "name": "producer",
+             "path": "EscprJob.items[6].params.producer",
+             "kind": "str",
+             "start": 72,
+             "end": 80,
+             "value": "ESCPRLib"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "7",
+         "path": "EscprJob.items[7]",
+         "kind": "choice",
+         "start": 80,
+         "end": 87,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[7].name",
+           "kind": "str",
+           "start": 80,
+           "end": 82,
+           "doc": "Two capital letters.",
+           "value": "HD"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[7].len",
+           "kind": "u16",
+           "start": 82,
+           "end": 84,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[7].params",
+           "kind": "choice",
+           "start": 84,
+           "end": 87,
+           "case": "HD",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[7].params",
+             "kind": "bytes",
+             "start": 84,
+             "end": 87,
+             "doc": "HD: unknown (seen as 00 03 04).",
+             "value": "00 03 04"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "8",
+         "path": "EscprJob.items[8]",
+         "kind": "choice",
+         "start": 87,
+         "end": 94,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[8].name",
+           "kind": "str",
+           "start": 87,
+           "end": 89,
+           "doc": "Two capital letters.",
+           "value": "PP"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[8].len",
+           "kind": "u16",
+           "start": 89,
+           "end": 91,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[8].params",
+           "kind": "choice",
+           "start": 91,
+           "end": 94,
+           "case": "PP",
+           "children": [
+            {
+             "name": "zero",
+             "path": "EscprJob.items[8].params.zero",
+             "kind": "u8",
+             "start": 91,
+             "end": 92,
+             "value": 0
+            },
+            {
+             "name": "source",
+             "path": "EscprJob.items[8].params.source",
+             "kind": "u8",
+             "start": 92,
+             "end": 93,
+             "value": 1
+            },
+            {
+             "name": "path",
+             "path": "EscprJob.items[8].params.path",
+             "kind": "u8",
+             "start": 93,
+             "end": 94,
+             "value": 2
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "9",
+         "path": "EscprJob.items[9]",
+         "kind": "choice",
+         "start": 94,
+         "end": 101,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[9].name",
+           "kind": "str",
+           "start": 94,
+           "end": 96,
+           "doc": "Two capital letters.",
+           "value": "US"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[9].len",
+           "kind": "u16",
+           "start": 96,
+           "end": 98,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[9].params",
+           "kind": "choice",
+           "start": 98,
+           "end": 101,
+           "case": "US",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[9].params",
+             "kind": "bytes",
+             "start": 98,
+             "end": 101,
+             "doc": "US: unknown (seen as 00 05 00).",
+             "value": "00 05 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "10",
+         "path": "EscprJob.items[10]",
+         "kind": "choice",
+         "start": 101,
+         "end": 105,
+         "case": "exitRemote",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[10].esc",
+           "kind": "magic",
+           "start": 101,
+           "end": 105,
+           "value": "1b 00 00 00"
+          }
+         ]
+        },
+        {
+         "name": "11",
+         "path": "EscprJob.items[11]",
+         "kind": "choice",
+         "start": 105,
+         "end": 116,
+         "case": "mode",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[11].esc",
+           "kind": "magic",
+           "start": 105,
+           "end": 108,
+           "doc": "ESC ( R",
+           "value": "1b 28 52"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[11].len",
+           "kind": "u16",
+           "start": 108,
+           "end": 110,
+           "value": 6
+          },
+          {
+           "name": "zero",
+           "path": "EscprJob.items[11].zero",
+           "kind": "u8",
+           "start": 110,
+           "end": 111,
+           "value": 0
+          },
+          {
+           "name": "mode",
+           "path": "EscprJob.items[11].mode",
+           "kind": "str",
+           "start": 111,
+           "end": 116,
+           "doc": "REMOTE1 (remote mode) or ESCPR (raster mode).",
+           "value": "ESCPR"
+          }
+         ]
+        },
+        {
+         "name": "12",
+         "path": "EscprJob.items[12]",
+         "kind": "choice",
+         "start": 116,
+         "end": 135,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[12].esc",
+           "kind": "magic",
+           "start": 116,
+           "end": 117,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[12].cls",
+           "kind": "str",
+           "start": 117,
+           "end": 118,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "q"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[12].len",
+           "kind": "u32",
+           "start": 118,
+           "end": 122,
+           "doc": "The size of the parameters.",
+           "value": 9
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[12].name",
+           "kind": "str",
+           "start": 122,
+           "end": 126,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setq"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[12].params",
+           "kind": "choice",
+           "start": 126,
+           "end": 135,
+           "case": "q.setq",
+           "children": [
+            {
+             "name": "media",
+             "path": "EscprJob.items[12].params.media",
+             "kind": "u8",
+             "start": 126,
+             "end": 127,
+             "doc": "Media type id.",
+             "value": 0
+            },
+            {
+             "name": "quality",
+             "path": "EscprJob.items[12].params.quality",
+             "kind": "u8",
+             "start": 127,
+             "end": 128,
+             "doc": "Print quality.",
+             "value": 1
+            },
+            {
+             "name": "colorMono",
+             "path": "EscprJob.items[12].params.colorMono",
+             "kind": "u8",
+             "start": 128,
+             "end": 129,
+             "value": 0
+            },
+            {
+             "name": "brightness",
+             "path": "EscprJob.items[12].params.brightness",
+             "kind": "i8",
+             "start": 129,
+             "end": 130,
+             "value": 0
+            },
+            {
+             "name": "contrast",
+             "path": "EscprJob.items[12].params.contrast",
+             "kind": "i8",
+             "start": 130,
+             "end": 131,
+             "value": 0
+            },
+            {
+             "name": "saturation",
+             "path": "EscprJob.items[12].params.saturation",
+             "kind": "i8",
+             "start": 131,
+             "end": 132,
+             "value": 0
+            },
+            {
+             "name": "colorPlane",
+             "path": "EscprJob.items[12].params.colorPlane",
+             "kind": "u8",
+             "start": 132,
+             "end": 133,
+             "value": 3
+            },
+            {
+             "name": "paletteSize",
+             "path": "EscprJob.items[12].params.paletteSize",
+             "kind": "u16",
+             "start": 133,
+             "end": 135,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "13",
+         "path": "EscprJob.items[13]",
+         "kind": "choice",
+         "start": 135,
+         "end": 155,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[13].esc",
+           "kind": "magic",
+           "start": 135,
+           "end": 136,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[13].cls",
+           "kind": "str",
+           "start": 136,
+           "end": 137,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "q"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[13].len",
+           "kind": "u32",
+           "start": 137,
+           "end": 141,
+           "doc": "The size of the parameters.",
+           "value": 10
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[13].name",
+           "kind": "str",
+           "start": 141,
+           "end": 145,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "seti"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[13].params",
+           "kind": "choice",
+           "start": 145,
+           "end": 155,
+           "case": "q.seti",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[13].params",
+             "kind": "bytes",
+             "start": 145,
+             "end": 155,
+             "doc": "q seti: unknown (10 bytes in the captures).",
+             "value": "01 00 00 00 00 00 00 00 00 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "14",
+         "path": "EscprJob.items[14]",
+         "kind": "choice",
+         "start": 155,
+         "end": 187,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[14].esc",
+           "kind": "magic",
+           "start": 155,
+           "end": 156,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[14].cls",
+           "kind": "str",
+           "start": 156,
+           "end": 157,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "j"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[14].len",
+           "kind": "u32",
+           "start": 157,
+           "end": 161,
+           "doc": "The size of the parameters.",
+           "value": 22
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[14].name",
+           "kind": "str",
+           "start": 161,
+           "end": 165,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setj"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[14].params",
+           "kind": "choice",
+           "start": 165,
+           "end": 187,
+           "case": "j.setj",
+           "children": [
+            {
+             "name": "paperWidth",
+             "path": "EscprJob.items[14].params.paperWidth",
+             "kind": "u32",
+             "start": 165,
+             "end": 169,
+             "doc": "(1/360 in)",
+             "value": 3060
+            },
+            {
+             "name": "paperLength",
+             "path": "EscprJob.items[14].params.paperLength",
+             "kind": "u32",
+             "start": 169,
+             "end": 173,
+             "doc": "(1/360 in)",
+             "value": 3960
+            },
+            {
+             "name": "topMargin",
+             "path": "EscprJob.items[14].params.topMargin",
+             "kind": "i16",
+             "start": 173,
+             "end": 175,
+             "doc": "(1/360 in)",
+             "value": 42
+            },
+            {
+             "name": "leftMargin",
+             "path": "EscprJob.items[14].params.leftMargin",
+             "kind": "i16",
+             "start": 175,
+             "end": 177,
+             "doc": "(1/360 in)",
+             "value": 42
+            },
+            {
+             "name": "printableWidth",
+             "path": "EscprJob.items[14].params.printableWidth",
+             "kind": "u32",
+             "start": 177,
+             "end": 181,
+             "doc": "(1/360 in)",
+             "value": 2976
+            },
+            {
+             "name": "printableLength",
+             "path": "EscprJob.items[14].params.printableLength",
+             "kind": "u32",
+             "start": 181,
+             "end": 185,
+             "doc": "(1/360 in)",
+             "value": 3876
+            },
+            {
+             "name": "direction",
+             "path": "EscprJob.items[14].params.direction",
+             "kind": "u8",
+             "start": 185,
+             "end": 186,
+             "value": 0
+            },
+            {
+             "name": "reserved",
+             "path": "EscprJob.items[14].params.reserved",
+             "kind": "u8",
+             "start": 186,
+             "end": 187,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "15",
+         "path": "EscprJob.items[15]",
+         "kind": "choice",
+         "start": 187,
+         "end": 197,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[15].esc",
+           "kind": "magic",
+           "start": 187,
+           "end": 188,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[15].cls",
+           "kind": "str",
+           "start": 188,
+           "end": 189,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[15].len",
+           "kind": "u32",
+           "start": 189,
+           "end": 193,
+           "doc": "The size of the parameters.",
+           "value": 0
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[15].name",
+           "kind": "str",
+           "start": 193,
+           "end": 197,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "sttp"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[15].params",
+           "kind": "choice",
+           "start": 197,
+           "end": 197,
+           "case": "p.sttp",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[15].params",
+             "kind": "bytes",
+             "start": 197,
+             "end": 197,
+             "doc": "p sttp: start of a page.",
+             "value": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "16",
+         "path": "EscprJob.items[16]",
+         "kind": "choice",
+         "start": 197,
+         "end": 219,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[16].esc",
+           "kind": "magic",
+           "start": 197,
+           "end": 198,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[16].cls",
+           "kind": "str",
+           "start": 198,
+           "end": 199,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[16].len",
+           "kind": "u32",
+           "start": 199,
+           "end": 203,
+           "doc": "The size of the parameters.",
+           "value": 12
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[16].name",
+           "kind": "str",
+           "start": 203,
+           "end": 207,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setq"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[16].params",
+           "kind": "choice",
+           "start": 207,
+           "end": 219,
+           "case": "p.setq",
+           "children": [
+            {
+             "name": "colorMono",
+             "path": "EscprJob.items[16].params.colorMono",
+             "kind": "u8",
+             "start": 207,
+             "end": 208,
+             "value": 0
+            },
+            {
+             "name": "colorPlane",
+             "path": "EscprJob.items[16].params.colorPlane",
+             "kind": "u8",
+             "start": 208,
+             "end": 209,
+             "value": 3
+            },
+            {
+             "name": "lut",
+             "path": "EscprJob.items[16].params.lut",
+             "kind": "u8",
+             "start": 209,
+             "end": 210,
+             "value": 7
+            },
+            {
+             "name": "gammaCorrect",
+             "path": "EscprJob.items[16].params.gammaCorrect",
+             "kind": "u16",
+             "start": 210,
+             "end": 212,
+             "value": 220
+            },
+            {
+             "name": "printDuty",
+             "path": "EscprJob.items[16].params.printDuty",
+             "kind": "i8",
+             "start": 212,
+             "end": 213,
+             "value": 0
+            },
+            {
+             "name": "brightness",
+             "path": "EscprJob.items[16].params.brightness",
+             "kind": "i8",
+             "start": 213,
+             "end": 214,
+             "value": 0
+            },
+            {
+             "name": "contrast",
+             "path": "EscprJob.items[16].params.contrast",
+             "kind": "i8",
+             "start": 214,
+             "end": 215,
+             "value": 0
+            },
+            {
+             "name": "saturation",
+             "path": "EscprJob.items[16].params.saturation",
+             "kind": "i8",
+             "start": 215,
+             "end": 216,
+             "value": 0
+            },
+            {
+             "name": "r",
+             "path": "EscprJob.items[16].params.r",
+             "kind": "u8",
+             "start": 216,
+             "end": 217,
+             "value": 0
+            },
+            {
+             "name": "g",
+             "path": "EscprJob.items[16].params.g",
+             "kind": "u8",
+             "start": 217,
+             "end": 218,
+             "value": 0
+            },
+            {
+             "name": "b",
+             "path": "EscprJob.items[16].params.b",
+             "kind": "u8",
+             "start": 218,
+             "end": 219,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "17",
+         "path": "EscprJob.items[17]",
+         "kind": "choice",
+         "start": 219,
+         "end": 230,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[17].esc",
+           "kind": "magic",
+           "start": 219,
+           "end": 220,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[17].cls",
+           "kind": "str",
+           "start": 220,
+           "end": 221,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[17].len",
+           "kind": "u32",
+           "start": 221,
+           "end": 225,
+           "doc": "The size of the parameters.",
+           "value": 1
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[17].name",
+           "kind": "str",
+           "start": 225,
+           "end": 229,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setn"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[17].params",
+           "kind": "choice",
+           "start": 229,
+           "end": 230,
+           "case": "p.setn",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[17].params",
+             "kind": "u8",
+             "start": 229,
+             "end": 230,
+             "doc": "p setn: the page number, or a page flag.",
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "18",
+         "path": "EscprJob.items[18]",
+         "kind": "choice",
+         "start": 230,
+         "end": 248,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[18].esc",
+           "kind": "magic",
+           "start": 230,
+           "end": 231,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[18].cls",
+           "kind": "str",
+           "start": 231,
+           "end": 232,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "d"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[18].len",
+           "kind": "u32",
+           "start": 232,
+           "end": 236,
+           "doc": "The size of the parameters.",
+           "value": 8
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[18].name",
+           "kind": "str",
+           "start": 236,
+           "end": 240,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "bsnd"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[18].params",
+           "kind": "choice",
+           "start": 240,
+           "end": 248,
+           "case": "d.bsnd",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[18].params",
+             "kind": "bytes",
+             "start": 240,
+             "end": 248,
+             "doc": "d bsnd: band data: the raster of a band.",
+             "value": "00 01 02 03 04 05 06 07"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "19",
+         "path": "EscprJob.items[19]",
+         "kind": "choice",
+         "start": 248,
+         "end": 259,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[19].esc",
+           "kind": "magic",
+           "start": 248,
+           "end": 249,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[19].cls",
+           "kind": "str",
+           "start": 249,
+           "end": 250,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[19].len",
+           "kind": "u32",
+           "start": 250,
+           "end": 254,
+           "doc": "The size of the parameters.",
+           "value": 1
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[19].name",
+           "kind": "str",
+           "start": 254,
+           "end": 258,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "endp"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[19].params",
+           "kind": "choice",
+           "start": 258,
+           "end": 259,
+           "case": "p.endp",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[19].params",
+             "kind": "u8",
+             "start": 258,
+             "end": 259,
+             "doc": "p endp: end of the page.",
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "20",
+         "path": "EscprJob.items[20]",
+         "kind": "choice",
+         "start": 259,
+         "end": 269,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[20].esc",
+           "kind": "magic",
+           "start": 259,
+           "end": 260,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[20].cls",
+           "kind": "str",
+           "start": 260,
+           "end": 261,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "j"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[20].len",
+           "kind": "u32",
+           "start": 261,
+           "end": 265,
+           "doc": "The size of the parameters.",
+           "value": 0
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[20].name",
+           "kind": "str",
+           "start": 265,
+           "end": 269,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "endj"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[20].params",
+           "kind": "choice",
+           "start": 269,
+           "end": 269,
+           "case": "j.endj",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[20].params",
+             "kind": "bytes",
+             "start": 269,
+             "end": 269,
+             "doc": "j endj: end of the job.",
+             "value": ""
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "value": "[21]"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f7fbbdbde3694f50",
+    "builder": true,
+    "reads": [
+     "selection.found"
+    ]
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy (0 to 1), 512-byte windows",
+    "opts": {
+     "title": "Entropy (0 to 1), 512-byte windows"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.34,
+      "+200": 0.93,
+      "+400": 0.94,
+      "+600": 0.41,
+      "+800": 0.95,
+      "+a00": 0.95,
+      "+c00": 0.95,
+      "+e00": 0.94,
+      "+1000": 0.95,
+      "+1200": 0.94,
+      "+1400": 0.95,
+      "+1600": 0.94,
+      "+1800": 0.94,
+      "+1a00": 0.95,
+      "+1c00": 0.94,
+      "+1e00": 0.94
+     },
+     {
+      "at": 8192,
+      "+0": 0.94,
+      "+200": 0.95,
+      "+400": 0.1,
+      "+600": 0.94,
+      "+800": 0.95,
+      "+a00": 0.94,
+      "+c00": 0.95,
+      "+e00": 0.83,
+      "+1000": 0.26,
+      "+1200": 0.2,
+      "+1400": 0.31,
+      "+1600": 0.44,
+      "+1800": 0.2,
+      "+1a00": 0.01,
+      "+1c00": 0,
+      "+1e00": 0
+     },
+     {
+      "at": 16384,
+      "+0": 0,
+      "+200": 0.64,
+      "+400": 0.72,
+      "+600": 0.28,
+      "+800": 0,
+      "+a00": 0,
+      "+c00": 0,
+      "+e00": 0,
+      "+1000": 0,
+      "+1200": 0.33,
+      "+1400": 0,
+      "+1600": 0,
+      "+1800": 0,
+      "+1a00": 0,
+      "+1c00": 0,
+      "+1e00": 0.11
+     },
+     {
+      "at": 24576,
+      "+0": 0.17,
+      "+200": 0.29,
+      "+400": 0.23,
+      "+600": 0.28,
+      "+800": 0.62,
+      "+a00": 0.56,
+      "+c00": 0.17,
+      "+e00": 0.17,
+      "+1000": 0.16,
+      "+1200": 0.11
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9a508b69b9ec1224",
+    "builder": false
+   },
+   "signatures": {
+    "id": "signatures",
+    "kind": "table",
+    "title": "Signatures scan() knows",
+    "opts": {
+     "title": "Signatures scan() knows"
+    },
+    "value": [
+     {
+      "kind": "gzip",
+      "magic": "1f 8b 08",
+      "grammar": "Gzip"
+     },
+     {
+      "kind": "png",
+      "magic": "89 50 4e 47 0d 0a 1a 0a",
+      "grammar": "Png"
+     },
+     {
+      "kind": "elf",
+      "magic": "7f 45 4c 46",
+      "grammar": "ElfHead"
+     },
+     {
+      "kind": "zip entry",
+      "magic": "50 4b 03 04",
+      "grammar": "ZipLocal"
+     },
+     {
+      "kind": "zip end",
+      "magic": "50 4b 05 06",
+      "grammar": "ZipEnd"
+     },
+     {
+      "kind": "escpr job",
+      "magic": "00 00 00 1b 01 40 45 4a 4c",
+      "grammar": "EscprJob"
+     },
+     {
+      "kind": "pcap",
+      "magic": "d4 c3 b2 a1",
+      "grammar": null
+     },
+     {
+      "kind": "pcapng",
+      "magic": "0a 0d 0d 0a",
+      "grammar": null
+     },
+     {
+      "kind": "jpeg",
+      "magic": "ff d8 ff",
+      "grammar": null
+     },
+     {
+      "kind": "pdf",
+      "magic": "25 50 44 46 2d",
+      "grammar": null
+     },
+     {
+      "kind": "xz",
+      "magic": "fd 37 7a 58 5a 00",
+      "grammar": null
+     },
+     {
+      "kind": "7z",
+      "magic": "37 7a bc af 27 1c",
+      "grammar": null
+     },
+     {
+      "kind": "bzip2",
+      "magic": "42 5a 68 39",
+      "grammar": null
+     },
+     {
+      "kind": "zstd",
+      "magic": "28 b5 2f fd",
+      "grammar": null
+     },
+     {
+      "kind": "squashfs",
+      "magic": "68 73 71 73",
+      "grammar": null
+     },
+     {
+      "kind": "uImage",
+      "magic": "27 05 19 56",
+      "grammar": null
+     },
+     {
+      "kind": "dtb",
+      "magic": "d0 0d fe ed",
+      "grammar": null
+     },
+     {
+      "kind": "cpio",
+      "magic": "30 37 30 37 30 31",
+      "grammar": null
+     },
+     {
+      "kind": "sqlite",
+      "magic": "53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00",
+      "grammar": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "39ccd7a21a5813e4",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 110,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "found",
+   "part",
+   "entropy",
+   "signatures"
+  ],
+  "body": "// What's inside a blob\n// A file made by joining real files (an Epson job, a PNG, a gzip file, a ZIP, the start of an ELF executable) on\n// 512-byte boundaries, as firmware images often are. scan() finds what it knows by its magic number and checks each\n// find with its grammar (ok means it decodes with no issues). Click a find to decode it.\nimport { ui } from 'ninq/ui'\nimport { src, scan, explore, decode } from 'ninq/fmt'\n\nconst blob = src.file(ui.fixture('formats/blob.bin'))\nconst found = scan(blob)\n\nexport default ui.bench(\"What's inside a blob\", {\n  found: found.as(ui.table({ title: 'Found', doc: 'Every known signature, checked with its grammar.' })),\n  part: s => {\n    const row = s.selection.found\n    const parts = found.where(p => p.ok).run()\n    const part = (row && parts.find(p => p.at === row.at)) || parts[0]\n    return part.decode().as(ui.tree({ title: `${part.kind} at 0x${part.at.toString(16)}`, open: 2 }))\n  },\n  entropy: explore(blob).entropy({ window: 512 }).as(ui.heat({ title: 'Entropy (0 to 1), 512-byte windows' })),\n  signatures: ui.table({ title: 'Signatures scan() knows' }).of(scan.signatures ? scan.signatures() : []),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "found": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "part": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.found"
+     ],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "signatures": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "scan",
+  "title": "What's inside a blob",
+  "script": "// What's inside a blob\n// A file made by joining real files (an Epson job, a PNG, a gzip file, a ZIP, the start of an ELF executable) on\n// 512-byte boundaries, as firmware images often are. scan() finds what it knows by its magic number and checks each\n// find with its grammar (ok means it decodes with no issues). Click a find to decode it.\nimport { ui } from 'ninq/ui'\nimport { src, scan, explore, decode } from 'ninq/fmt'\n\nconst blob = src.file(ui.fixture('formats/blob.bin'))\nconst found = scan(blob)\n\nexport default ui.bench(\"What's inside a blob\", {\n  found: found.as(ui.table({ title: 'Found', doc: 'Every known signature, checked with its grammar.' })),\n  part: s => {\n    const row = s.selection.found\n    const parts = found.where(p => p.ok).run()\n    const part = (row && parts.find(p => p.at === row.at)) || parts[0]\n    return part.decode().as(ui.tree({ title: `${part.kind} at 0x${part.at.toString(16)}`, open: 2 }))\n  },\n  entropy: explore(blob).entropy({ window: 512 }).as(ui.heat({ title: 'Entropy (0 to 1), 512-byte windows' })),\n  signatures: ui.table({ title: 'Signatures scan() knows' }).of(scan.signatures ? scan.signatures() : []),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 35, 25],\n    children: [\n      { tabs: ['found', 'signatures'], active: 'found' },\n      { tabs: ['part'], active: 'part' },\n      { tabs: ['entropy'], active: 'entropy' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     35,
+     25
+    ],
+    "children": [
+     {
+      "tabs": [
+       "found",
+       "signatures"
+      ],
+      "active": "found"
+     },
+     {
+      "tabs": [
+       "part"
+      ],
+      "active": "part"
+     },
+     {
+      "tabs": [
+       "entropy"
+      ],
+      "active": "entropy"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "found": {
+    "id": "found",
+    "kind": "table",
+    "title": "Found",
+    "opts": {
+     "title": "Found",
+     "doc": {
+      "summary": "Every known signature, checked with its grammar."
+     }
+    },
+    "value": [
+     {
+      "at": 0,
+      "kind": "escpr job",
+      "issues": 0,
+      "size": 269,
+      "ok": true
+     },
+     {
+      "at": 512,
+      "kind": "png",
+      "issues": 0,
+      "size": 1206,
+      "ok": true
+     },
+     {
+      "at": 2048,
+      "kind": "gzip",
+      "issues": 0,
+      "size": 7212,
+      "ok": true
+     },
+     {
+      "at": 9728,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 1164,
+      "ok": true
+     },
+     {
+      "at": 10892,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 975,
+      "ok": true
+     },
+     {
+      "at": 11867,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 260,
+      "ok": true
+     },
+     {
+      "at": 12127,
+      "kind": "zip entry",
+      "issues": 0,
+      "size": 36,
+      "ok": true
+     },
+     {
+      "at": 12457,
+      "kind": "zip end",
+      "issues": 0,
+      "size": 22,
+      "ok": true
+     },
+     {
+      "at": 12800,
+      "kind": "elf",
+      "issues": 0,
+      "size": 16792,
+      "ok": true
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "526b75c30126a341",
+    "builder": false
+   },
+   "part": {
+    "id": "part",
+    "kind": "tree",
+    "title": "escpr job at 0x0",
+    "opts": {
+     "title": "escpr job at 0x0",
+     "open": 2,
+     "doc": "An ESC/P-R print job as Epson's driver writes it: the 1284.4 exit and EJL, remote-mode commands, then ESC/P-R commands until endj."
+    },
+    "value": {
+     "name": "EscprJob",
+     "path": "EscprJob",
+     "kind": "EscprJob",
+     "start": 0,
+     "end": 269,
+     "doc": "An ESC/P-R print job as Epson's driver writes it: the 1284.4 exit and EJL, remote-mode commands, then ESC/P-R commands until endj.",
+     "children": [
+      {
+       "name": "items",
+       "path": "EscprJob.items",
+       "kind": "array",
+       "start": 0,
+       "end": 269,
+       "children": [
+        {
+         "name": "0",
+         "path": "EscprJob.items[0]",
+         "kind": "choice",
+         "start": 0,
+         "end": 17,
+         "case": "exit1284",
+         "children": [
+          {
+           "name": "prefix",
+           "path": "EscprJob.items[0].prefix",
+           "kind": "magic",
+           "start": 0,
+           "end": 5,
+           "value": "00 00 00 1b 01"
+          },
+          {
+           "name": "line",
+           "path": "EscprJob.items[0].line",
+           "kind": "str",
+           "start": 5,
+           "end": 17,
+           "value": "@EJL 1284.4"
+          }
+         ]
+        },
+        {
+         "name": "1",
+         "path": "EscprJob.items[1]",
+         "kind": "choice",
+         "start": 17,
+         "end": 27,
+         "case": "ejl",
+         "children": [
+          {
+           "name": "line",
+           "path": "EscprJob.items[1].line",
+           "kind": "str",
+           "start": 17,
+           "end": 27,
+           "value": "@EJL     "
+          }
+         ]
+        },
+        {
+         "name": "2",
+         "path": "EscprJob.items[2]",
+         "kind": "choice",
+         "start": 27,
+         "end": 29,
+         "case": "reset",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[2].esc",
+           "kind": "magic",
+           "start": 27,
+           "end": 29,
+           "value": "1b 40"
+          }
+         ]
+        },
+        {
+         "name": "3",
+         "path": "EscprJob.items[3]",
+         "kind": "choice",
+         "start": 29,
+         "end": 42,
+         "case": "mode",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[3].esc",
+           "kind": "magic",
+           "start": 29,
+           "end": 32,
+           "doc": "ESC ( R",
+           "value": "1b 28 52"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[3].len",
+           "kind": "u16",
+           "start": 32,
+           "end": 34,
+           "value": 8
+          },
+          {
+           "name": "zero",
+           "path": "EscprJob.items[3].zero",
+           "kind": "u8",
+           "start": 34,
+           "end": 35,
+           "value": 0
+          },
+          {
+           "name": "mode",
+           "path": "EscprJob.items[3].mode",
+           "kind": "str",
+           "start": 35,
+           "end": 42,
+           "doc": "REMOTE1 (remote mode) or ESCPR (raster mode).",
+           "value": "REMOTE1"
+          }
+         ]
+        },
+        {
+         "name": "4",
+         "path": "EscprJob.items[4]",
+         "kind": "choice",
+         "start": 42,
+         "end": 54,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[4].name",
+           "kind": "str",
+           "start": 42,
+           "end": 44,
+           "doc": "Two capital letters.",
+           "value": "TI"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[4].len",
+           "kind": "u16",
+           "start": 44,
+           "end": 46,
+           "value": 8
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[4].params",
+           "kind": "choice",
+           "start": 46,
+           "end": 54,
+           "case": "TI",
+           "children": [
+            {
+             "name": "zero",
+             "path": "EscprJob.items[4].params.zero",
+             "kind": "u8",
+             "start": 46,
+             "end": 47,
+             "value": 0
+            },
+            {
+             "name": "year",
+             "path": "EscprJob.items[4].params.year",
+             "kind": "u16",
+             "start": 47,
+             "end": 49,
+             "value": 1900
+            },
+            {
+             "name": "month",
+             "path": "EscprJob.items[4].params.month",
+             "kind": "u8",
+             "start": 49,
+             "end": 50,
+             "value": 1
+            },
+            {
+             "name": "day",
+             "path": "EscprJob.items[4].params.day",
+             "kind": "u8",
+             "start": 50,
+             "end": 51,
+             "value": 1
+            },
+            {
+             "name": "hour",
+             "path": "EscprJob.items[4].params.hour",
+             "kind": "u8",
+             "start": 51,
+             "end": 52,
+             "value": 1
+            },
+            {
+             "name": "minute",
+             "path": "EscprJob.items[4].params.minute",
+             "kind": "u8",
+             "start": 52,
+             "end": 53,
+             "value": 1
+            },
+            {
+             "name": "second",
+             "path": "EscprJob.items[4].params.second",
+             "kind": "u8",
+             "start": 53,
+             "end": 54,
+             "value": 1
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "5",
+         "path": "EscprJob.items[5]",
+         "kind": "choice",
+         "start": 54,
+         "end": 62,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[5].name",
+           "kind": "str",
+           "start": 54,
+           "end": 56,
+           "doc": "Two capital letters.",
+           "value": "JS"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[5].len",
+           "kind": "u16",
+           "start": 56,
+           "end": 58,
+           "value": 4
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[5].params",
+           "kind": "choice",
+           "start": 58,
+           "end": 62,
+           "case": "JS",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[5].params",
+             "kind": "bytes",
+             "start": 58,
+             "end": 62,
+             "doc": "JS: job start.",
+             "value": "00 00 00 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "6",
+         "path": "EscprJob.items[6]",
+         "kind": "choice",
+         "start": 62,
+         "end": 80,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[6].name",
+           "kind": "str",
+           "start": 62,
+           "end": 64,
+           "doc": "Two capital letters.",
+           "value": "JH"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[6].len",
+           "kind": "u16",
+           "start": 64,
+           "end": 66,
+           "value": 14
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[6].params",
+           "kind": "choice",
+           "start": 66,
+           "end": 80,
+           "case": "JH",
+           "children": [
+            {
+             "name": "reserved",
+             "path": "EscprJob.items[6].params.reserved",
+             "kind": "bytes",
+             "start": 66,
+             "end": 72,
+             "value": "00 00 00 00 00 00"
+            },
+            {
+             "name": "producer",
+             "path": "EscprJob.items[6].params.producer",
+             "kind": "str",
+             "start": 72,
+             "end": 80,
+             "value": "ESCPRLib"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "7",
+         "path": "EscprJob.items[7]",
+         "kind": "choice",
+         "start": 80,
+         "end": 87,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[7].name",
+           "kind": "str",
+           "start": 80,
+           "end": 82,
+           "doc": "Two capital letters.",
+           "value": "HD"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[7].len",
+           "kind": "u16",
+           "start": 82,
+           "end": 84,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[7].params",
+           "kind": "choice",
+           "start": 84,
+           "end": 87,
+           "case": "HD",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[7].params",
+             "kind": "bytes",
+             "start": 84,
+             "end": 87,
+             "doc": "HD: unknown (seen as 00 03 04).",
+             "value": "00 03 04"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "8",
+         "path": "EscprJob.items[8]",
+         "kind": "choice",
+         "start": 87,
+         "end": 94,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[8].name",
+           "kind": "str",
+           "start": 87,
+           "end": 89,
+           "doc": "Two capital letters.",
+           "value": "PP"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[8].len",
+           "kind": "u16",
+           "start": 89,
+           "end": 91,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[8].params",
+           "kind": "choice",
+           "start": 91,
+           "end": 94,
+           "case": "PP",
+           "children": [
+            {
+             "name": "zero",
+             "path": "EscprJob.items[8].params.zero",
+             "kind": "u8",
+             "start": 91,
+             "end": 92,
+             "value": 0
+            },
+            {
+             "name": "source",
+             "path": "EscprJob.items[8].params.source",
+             "kind": "u8",
+             "start": 92,
+             "end": 93,
+             "value": 1
+            },
+            {
+             "name": "path",
+             "path": "EscprJob.items[8].params.path",
+             "kind": "u8",
+             "start": 93,
+             "end": 94,
+             "value": 2
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "9",
+         "path": "EscprJob.items[9]",
+         "kind": "choice",
+         "start": 94,
+         "end": 101,
+         "case": "remote",
+         "children": [
+          {
+           "name": "name",
+           "path": "EscprJob.items[9].name",
+           "kind": "str",
+           "start": 94,
+           "end": 96,
+           "doc": "Two capital letters.",
+           "value": "US"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[9].len",
+           "kind": "u16",
+           "start": 96,
+           "end": 98,
+           "value": 3
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[9].params",
+           "kind": "choice",
+           "start": 98,
+           "end": 101,
+           "case": "US",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[9].params",
+             "kind": "bytes",
+             "start": 98,
+             "end": 101,
+             "doc": "US: unknown (seen as 00 05 00).",
+             "value": "00 05 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "10",
+         "path": "EscprJob.items[10]",
+         "kind": "choice",
+         "start": 101,
+         "end": 105,
+         "case": "exitRemote",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[10].esc",
+           "kind": "magic",
+           "start": 101,
+           "end": 105,
+           "value": "1b 00 00 00"
+          }
+         ]
+        },
+        {
+         "name": "11",
+         "path": "EscprJob.items[11]",
+         "kind": "choice",
+         "start": 105,
+         "end": 116,
+         "case": "mode",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[11].esc",
+           "kind": "magic",
+           "start": 105,
+           "end": 108,
+           "doc": "ESC ( R",
+           "value": "1b 28 52"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[11].len",
+           "kind": "u16",
+           "start": 108,
+           "end": 110,
+           "value": 6
+          },
+          {
+           "name": "zero",
+           "path": "EscprJob.items[11].zero",
+           "kind": "u8",
+           "start": 110,
+           "end": 111,
+           "value": 0
+          },
+          {
+           "name": "mode",
+           "path": "EscprJob.items[11].mode",
+           "kind": "str",
+           "start": 111,
+           "end": 116,
+           "doc": "REMOTE1 (remote mode) or ESCPR (raster mode).",
+           "value": "ESCPR"
+          }
+         ]
+        },
+        {
+         "name": "12",
+         "path": "EscprJob.items[12]",
+         "kind": "choice",
+         "start": 116,
+         "end": 135,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[12].esc",
+           "kind": "magic",
+           "start": 116,
+           "end": 117,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[12].cls",
+           "kind": "str",
+           "start": 117,
+           "end": 118,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "q"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[12].len",
+           "kind": "u32",
+           "start": 118,
+           "end": 122,
+           "doc": "The size of the parameters.",
+           "value": 9
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[12].name",
+           "kind": "str",
+           "start": 122,
+           "end": 126,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setq"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[12].params",
+           "kind": "choice",
+           "start": 126,
+           "end": 135,
+           "case": "q.setq",
+           "children": [
+            {
+             "name": "media",
+             "path": "EscprJob.items[12].params.media",
+             "kind": "u8",
+             "start": 126,
+             "end": 127,
+             "doc": "Media type id.",
+             "value": 0
+            },
+            {
+             "name": "quality",
+             "path": "EscprJob.items[12].params.quality",
+             "kind": "u8",
+             "start": 127,
+             "end": 128,
+             "doc": "Print quality.",
+             "value": 1
+            },
+            {
+             "name": "colorMono",
+             "path": "EscprJob.items[12].params.colorMono",
+             "kind": "u8",
+             "start": 128,
+             "end": 129,
+             "value": 0
+            },
+            {
+             "name": "brightness",
+             "path": "EscprJob.items[12].params.brightness",
+             "kind": "i8",
+             "start": 129,
+             "end": 130,
+             "value": 0
+            },
+            {
+             "name": "contrast",
+             "path": "EscprJob.items[12].params.contrast",
+             "kind": "i8",
+             "start": 130,
+             "end": 131,
+             "value": 0
+            },
+            {
+             "name": "saturation",
+             "path": "EscprJob.items[12].params.saturation",
+             "kind": "i8",
+             "start": 131,
+             "end": 132,
+             "value": 0
+            },
+            {
+             "name": "colorPlane",
+             "path": "EscprJob.items[12].params.colorPlane",
+             "kind": "u8",
+             "start": 132,
+             "end": 133,
+             "value": 3
+            },
+            {
+             "name": "paletteSize",
+             "path": "EscprJob.items[12].params.paletteSize",
+             "kind": "u16",
+             "start": 133,
+             "end": 135,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "13",
+         "path": "EscprJob.items[13]",
+         "kind": "choice",
+         "start": 135,
+         "end": 155,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[13].esc",
+           "kind": "magic",
+           "start": 135,
+           "end": 136,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[13].cls",
+           "kind": "str",
+           "start": 136,
+           "end": 137,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "q"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[13].len",
+           "kind": "u32",
+           "start": 137,
+           "end": 141,
+           "doc": "The size of the parameters.",
+           "value": 10
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[13].name",
+           "kind": "str",
+           "start": 141,
+           "end": 145,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "seti"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[13].params",
+           "kind": "choice",
+           "start": 145,
+           "end": 155,
+           "case": "q.seti",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[13].params",
+             "kind": "bytes",
+             "start": 145,
+             "end": 155,
+             "doc": "q seti: unknown (10 bytes in the captures).",
+             "value": "01 00 00 00 00 00 00 00 00 00"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "14",
+         "path": "EscprJob.items[14]",
+         "kind": "choice",
+         "start": 155,
+         "end": 187,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[14].esc",
+           "kind": "magic",
+           "start": 155,
+           "end": 156,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[14].cls",
+           "kind": "str",
+           "start": 156,
+           "end": 157,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "j"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[14].len",
+           "kind": "u32",
+           "start": 157,
+           "end": 161,
+           "doc": "The size of the parameters.",
+           "value": 22
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[14].name",
+           "kind": "str",
+           "start": 161,
+           "end": 165,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setj"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[14].params",
+           "kind": "choice",
+           "start": 165,
+           "end": 187,
+           "case": "j.setj",
+           "children": [
+            {
+             "name": "paperWidth",
+             "path": "EscprJob.items[14].params.paperWidth",
+             "kind": "u32",
+             "start": 165,
+             "end": 169,
+             "doc": "(1/360 in)",
+             "value": 3060
+            },
+            {
+             "name": "paperLength",
+             "path": "EscprJob.items[14].params.paperLength",
+             "kind": "u32",
+             "start": 169,
+             "end": 173,
+             "doc": "(1/360 in)",
+             "value": 3960
+            },
+            {
+             "name": "topMargin",
+             "path": "EscprJob.items[14].params.topMargin",
+             "kind": "i16",
+             "start": 173,
+             "end": 175,
+             "doc": "(1/360 in)",
+             "value": 42
+            },
+            {
+             "name": "leftMargin",
+             "path": "EscprJob.items[14].params.leftMargin",
+             "kind": "i16",
+             "start": 175,
+             "end": 177,
+             "doc": "(1/360 in)",
+             "value": 42
+            },
+            {
+             "name": "printableWidth",
+             "path": "EscprJob.items[14].params.printableWidth",
+             "kind": "u32",
+             "start": 177,
+             "end": 181,
+             "doc": "(1/360 in)",
+             "value": 2976
+            },
+            {
+             "name": "printableLength",
+             "path": "EscprJob.items[14].params.printableLength",
+             "kind": "u32",
+             "start": 181,
+             "end": 185,
+             "doc": "(1/360 in)",
+             "value": 3876
+            },
+            {
+             "name": "direction",
+             "path": "EscprJob.items[14].params.direction",
+             "kind": "u8",
+             "start": 185,
+             "end": 186,
+             "value": 0
+            },
+            {
+             "name": "reserved",
+             "path": "EscprJob.items[14].params.reserved",
+             "kind": "u8",
+             "start": 186,
+             "end": 187,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "15",
+         "path": "EscprJob.items[15]",
+         "kind": "choice",
+         "start": 187,
+         "end": 197,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[15].esc",
+           "kind": "magic",
+           "start": 187,
+           "end": 188,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[15].cls",
+           "kind": "str",
+           "start": 188,
+           "end": 189,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[15].len",
+           "kind": "u32",
+           "start": 189,
+           "end": 193,
+           "doc": "The size of the parameters.",
+           "value": 0
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[15].name",
+           "kind": "str",
+           "start": 193,
+           "end": 197,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "sttp"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[15].params",
+           "kind": "choice",
+           "start": 197,
+           "end": 197,
+           "case": "p.sttp",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[15].params",
+             "kind": "bytes",
+             "start": 197,
+             "end": 197,
+             "doc": "p sttp: start of a page.",
+             "value": ""
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "16",
+         "path": "EscprJob.items[16]",
+         "kind": "choice",
+         "start": 197,
+         "end": 219,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[16].esc",
+           "kind": "magic",
+           "start": 197,
+           "end": 198,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[16].cls",
+           "kind": "str",
+           "start": 198,
+           "end": 199,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[16].len",
+           "kind": "u32",
+           "start": 199,
+           "end": 203,
+           "doc": "The size of the parameters.",
+           "value": 12
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[16].name",
+           "kind": "str",
+           "start": 203,
+           "end": 207,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setq"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[16].params",
+           "kind": "choice",
+           "start": 207,
+           "end": 219,
+           "case": "p.setq",
+           "children": [
+            {
+             "name": "colorMono",
+             "path": "EscprJob.items[16].params.colorMono",
+             "kind": "u8",
+             "start": 207,
+             "end": 208,
+             "value": 0
+            },
+            {
+             "name": "colorPlane",
+             "path": "EscprJob.items[16].params.colorPlane",
+             "kind": "u8",
+             "start": 208,
+             "end": 209,
+             "value": 3
+            },
+            {
+             "name": "lut",
+             "path": "EscprJob.items[16].params.lut",
+             "kind": "u8",
+             "start": 209,
+             "end": 210,
+             "value": 7
+            },
+            {
+             "name": "gammaCorrect",
+             "path": "EscprJob.items[16].params.gammaCorrect",
+             "kind": "u16",
+             "start": 210,
+             "end": 212,
+             "value": 220
+            },
+            {
+             "name": "printDuty",
+             "path": "EscprJob.items[16].params.printDuty",
+             "kind": "i8",
+             "start": 212,
+             "end": 213,
+             "value": 0
+            },
+            {
+             "name": "brightness",
+             "path": "EscprJob.items[16].params.brightness",
+             "kind": "i8",
+             "start": 213,
+             "end": 214,
+             "value": 0
+            },
+            {
+             "name": "contrast",
+             "path": "EscprJob.items[16].params.contrast",
+             "kind": "i8",
+             "start": 214,
+             "end": 215,
+             "value": 0
+            },
+            {
+             "name": "saturation",
+             "path": "EscprJob.items[16].params.saturation",
+             "kind": "i8",
+             "start": 215,
+             "end": 216,
+             "value": 0
+            },
+            {
+             "name": "r",
+             "path": "EscprJob.items[16].params.r",
+             "kind": "u8",
+             "start": 216,
+             "end": 217,
+             "value": 0
+            },
+            {
+             "name": "g",
+             "path": "EscprJob.items[16].params.g",
+             "kind": "u8",
+             "start": 217,
+             "end": 218,
+             "value": 0
+            },
+            {
+             "name": "b",
+             "path": "EscprJob.items[16].params.b",
+             "kind": "u8",
+             "start": 218,
+             "end": 219,
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "17",
+         "path": "EscprJob.items[17]",
+         "kind": "choice",
+         "start": 219,
+         "end": 230,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[17].esc",
+           "kind": "magic",
+           "start": 219,
+           "end": 220,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[17].cls",
+           "kind": "str",
+           "start": 220,
+           "end": 221,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[17].len",
+           "kind": "u32",
+           "start": 221,
+           "end": 225,
+           "doc": "The size of the parameters.",
+           "value": 1
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[17].name",
+           "kind": "str",
+           "start": 225,
+           "end": 229,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "setn"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[17].params",
+           "kind": "choice",
+           "start": 229,
+           "end": 230,
+           "case": "p.setn",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[17].params",
+             "kind": "u8",
+             "start": 229,
+             "end": 230,
+             "doc": "p setn: the page number, or a page flag.",
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "18",
+         "path": "EscprJob.items[18]",
+         "kind": "choice",
+         "start": 230,
+         "end": 248,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[18].esc",
+           "kind": "magic",
+           "start": 230,
+           "end": 231,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[18].cls",
+           "kind": "str",
+           "start": 231,
+           "end": 232,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "d"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[18].len",
+           "kind": "u32",
+           "start": 232,
+           "end": 236,
+           "doc": "The size of the parameters.",
+           "value": 8
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[18].name",
+           "kind": "str",
+           "start": 236,
+           "end": 240,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "bsnd"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[18].params",
+           "kind": "choice",
+           "start": 240,
+           "end": 248,
+           "case": "d.bsnd",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[18].params",
+             "kind": "bytes",
+             "start": 240,
+             "end": 248,
+             "doc": "d bsnd: band data: the raster of a band.",
+             "value": "00 01 02 03 04 05 06 07"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "19",
+         "path": "EscprJob.items[19]",
+         "kind": "choice",
+         "start": 248,
+         "end": 259,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[19].esc",
+           "kind": "magic",
+           "start": 248,
+           "end": 249,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[19].cls",
+           "kind": "str",
+           "start": 249,
+           "end": 250,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "p"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[19].len",
+           "kind": "u32",
+           "start": 250,
+           "end": 254,
+           "doc": "The size of the parameters.",
+           "value": 1
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[19].name",
+           "kind": "str",
+           "start": 254,
+           "end": 258,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "endp"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[19].params",
+           "kind": "choice",
+           "start": 258,
+           "end": 259,
+           "case": "p.endp",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[19].params",
+             "kind": "u8",
+             "start": 258,
+             "end": 259,
+             "doc": "p endp: end of the page.",
+             "value": 0
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "20",
+         "path": "EscprJob.items[20]",
+         "kind": "choice",
+         "start": 259,
+         "end": 269,
+         "case": "escpr",
+         "children": [
+          {
+           "name": "esc",
+           "path": "EscprJob.items[20].esc",
+           "kind": "magic",
+           "start": 259,
+           "end": 260,
+           "value": "1b"
+          },
+          {
+           "name": "cls",
+           "path": "EscprJob.items[20].cls",
+           "kind": "str",
+           "start": 260,
+           "end": 261,
+           "doc": "The command class: j (job), q (quality), p (page), d (data).",
+           "value": "j"
+          },
+          {
+           "name": "len",
+           "path": "EscprJob.items[20].len",
+           "kind": "u32",
+           "start": 261,
+           "end": 265,
+           "doc": "The size of the parameters.",
+           "value": 0
+          },
+          {
+           "name": "name",
+           "path": "EscprJob.items[20].name",
+           "kind": "str",
+           "start": 265,
+           "end": 269,
+           "doc": "The command name (setj, setq, bsnd …).",
+           "value": "endj"
+          },
+          {
+           "name": "params",
+           "path": "EscprJob.items[20].params",
+           "kind": "choice",
+           "start": 269,
+           "end": 269,
+           "case": "j.endj",
+           "children": [
+            {
+             "name": "params",
+             "path": "EscprJob.items[20].params",
+             "kind": "bytes",
+             "start": 269,
+             "end": 269,
+             "doc": "j endj: end of the job.",
+             "value": ""
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "value": "[21]"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f7fbbdbde3694f50",
+    "builder": true,
+    "reads": [
+     "selection.found"
+    ]
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy (0 to 1), 512-byte windows",
+    "opts": {
+     "title": "Entropy (0 to 1), 512-byte windows"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.34,
+      "+200": 0.93,
+      "+400": 0.94,
+      "+600": 0.41,
+      "+800": 0.95,
+      "+a00": 0.95,
+      "+c00": 0.95,
+      "+e00": 0.94,
+      "+1000": 0.95,
+      "+1200": 0.94,
+      "+1400": 0.95,
+      "+1600": 0.94,
+      "+1800": 0.94,
+      "+1a00": 0.95,
+      "+1c00": 0.94,
+      "+1e00": 0.94
+     },
+     {
+      "at": 8192,
+      "+0": 0.94,
+      "+200": 0.95,
+      "+400": 0.1,
+      "+600": 0.94,
+      "+800": 0.95,
+      "+a00": 0.94,
+      "+c00": 0.95,
+      "+e00": 0.83,
+      "+1000": 0.26,
+      "+1200": 0.2,
+      "+1400": 0.31,
+      "+1600": 0.44,
+      "+1800": 0.2,
+      "+1a00": 0.01,
+      "+1c00": 0,
+      "+1e00": 0
+     },
+     {
+      "at": 16384,
+      "+0": 0,
+      "+200": 0.64,
+      "+400": 0.72,
+      "+600": 0.28,
+      "+800": 0,
+      "+a00": 0,
+      "+c00": 0,
+      "+e00": 0,
+      "+1000": 0,
+      "+1200": 0.33,
+      "+1400": 0,
+      "+1600": 0,
+      "+1800": 0,
+      "+1a00": 0,
+      "+1c00": 0,
+      "+1e00": 0.11
+     },
+     {
+      "at": 24576,
+      "+0": 0.17,
+      "+200": 0.29,
+      "+400": 0.23,
+      "+600": 0.28,
+      "+800": 0.62,
+      "+a00": 0.56,
+      "+c00": 0.17,
+      "+e00": 0.17,
+      "+1000": 0.16,
+      "+1200": 0.11
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "9a508b69b9ec1224",
+    "builder": false
+   },
+   "signatures": {
+    "id": "signatures",
+    "kind": "table",
+    "title": "Signatures scan() knows",
+    "opts": {
+     "title": "Signatures scan() knows"
+    },
+    "value": [
+     {
+      "kind": "gzip",
+      "magic": "1f 8b 08",
+      "grammar": "Gzip"
+     },
+     {
+      "kind": "png",
+      "magic": "89 50 4e 47 0d 0a 1a 0a",
+      "grammar": "Png"
+     },
+     {
+      "kind": "elf",
+      "magic": "7f 45 4c 46",
+      "grammar": "ElfHead"
+     },
+     {
+      "kind": "zip entry",
+      "magic": "50 4b 03 04",
+      "grammar": "ZipLocal"
+     },
+     {
+      "kind": "zip end",
+      "magic": "50 4b 05 06",
+      "grammar": "ZipEnd"
+     },
+     {
+      "kind": "escpr job",
+      "magic": "00 00 00 1b 01 40 45 4a 4c",
+      "grammar": "EscprJob"
+     },
+     {
+      "kind": "pcap",
+      "magic": "d4 c3 b2 a1",
+      "grammar": null
+     },
+     {
+      "kind": "pcapng",
+      "magic": "0a 0d 0d 0a",
+      "grammar": null
+     },
+     {
+      "kind": "jpeg",
+      "magic": "ff d8 ff",
+      "grammar": null
+     },
+     {
+      "kind": "pdf",
+      "magic": "25 50 44 46 2d",
+      "grammar": null
+     },
+     {
+      "kind": "xz",
+      "magic": "fd 37 7a 58 5a 00",
+      "grammar": null
+     },
+     {
+      "kind": "7z",
+      "magic": "37 7a bc af 27 1c",
+      "grammar": null
+     },
+     {
+      "kind": "bzip2",
+      "magic": "42 5a 68 39",
+      "grammar": null
+     },
+     {
+      "kind": "zstd",
+      "magic": "28 b5 2f fd",
+      "grammar": null
+     },
+     {
+      "kind": "squashfs",
+      "magic": "68 73 71 73",
+      "grammar": null
+     },
+     {
+      "kind": "uImage",
+      "magic": "27 05 19 56",
+      "grammar": null
+     },
+     {
+      "kind": "dtb",
+      "magic": "d0 0d fe ed",
+      "grammar": null
+     },
+     {
+      "kind": "cpio",
+      "magic": "30 37 30 37 30 31",
+      "grammar": null
+     },
+     {
+      "kind": "sqlite",
+      "magic": "53 51 4c 69 74 65 20 66 6f 72 6d 61 74 20 33 00",
+      "grammar": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "39ccd7a21a5813e4",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 110,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "found",
+   "part",
+   "entropy",
+   "signatures"
+  ],
+  "body": "// What's inside a blob\n// A file made by joining real files (an Epson job, a PNG, a gzip file, a ZIP, the start of an ELF executable) on\n// 512-byte boundaries, as firmware images often are. scan() finds what it knows by its magic number and checks each\n// find with its grammar (ok means it decodes with no issues). Click a find to decode it.\nimport { ui } from 'ninq/ui'\nimport { src, scan, explore, decode } from 'ninq/fmt'\n\nconst blob = src.file(ui.fixture('formats/blob.bin'))\nconst found = scan(blob)\n\nexport default ui.bench(\"What's inside a blob\", {\n  found: found.as(ui.table({ title: 'Found', doc: 'Every known signature, checked with its grammar.' })),\n  part: s => {\n    const row = s.selection.found\n    const parts = found.where(p => p.ok).run()\n    const part = (row && parts.find(p => p.at === row.at)) || parts[0]\n    return part.decode().as(ui.tree({ title: `${part.kind} at 0x${part.at.toString(16)}`, open: 2 }))\n  },\n  entropy: explore(blob).entropy({ window: 512 }).as(ui.heat({ title: 'Entropy (0 to 1), 512-byte windows' })),\n  signatures: ui.table({ title: 'Signatures scan() knows' }).of(scan.signatures ? scan.signatures() : []),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "found": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "part": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.found"
+     ],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "signatures": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "What's inside a blob",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of What's inside a blob.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "found",
+      "anchor": "Tiles.found",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Every known signature, checked with its grammar.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "part",
+      "anchor": "Tiles.part",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": "An ESC/P-R print job as Epson's driver writes it: the 1284.4 exit and EJL, remote-mode commands, then ESC/P-R commands until endj.",
+      "readsTo": [
+       "selection"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "entropy",
+      "anchor": "Tiles.entropy",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "signatures",
+      "anchor": "Tiles.signatures",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

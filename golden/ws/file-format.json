@@ -1,0 +1,2020 @@
+{
+ "name": "file-format",
+ "ms": 73,
+ "full": {
+  "name": "file-format",
+  "title": "A drawing format: demo:dwx",
+  "script": "// A file format, from both sides\n// demo:dwx reads drawings: a 16-byte header, a table of (offset, size) entries, 24-byte records. The structs are\n// declared from the reader's code, then used to decode sample files; the hex view colors each field. The check\n// table says which files the reader would reject, and why, by replaying its checks in JavaScript.\nimport { ui } from 'ninq/ui'\n\nconst reader = bin('demo:dwx')\nreader.types.declare(`\n  struct DwxHeader { char magic[4]; unsigned short version; unsigned short count; unsigned int header_size; unsigned int table; };\n  struct DwxEntry { unsigned int offset; unsigned int size; };\n  struct DwxRecord { unsigned short kind; unsigned short flags; unsigned int id; char name[16]; };\n`)\nconst FILES = ['pump-housing.dwx', 'bracket.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'legacy-flags.dwx', 'broken.dwx']\nconst file = param.choice('file', FILES, { value: 'gear-v2.dwx' })\nconst KINDS = ['point', 'line', 'arc', 'text', 'group']\n\nfunction parse(name) {\n  const bytes = files.bytes(ui.fixture('dwx/' + name))\n  const header = decode('DwxHeader', bytes).run()\n  const h = Object.fromEntries(header.map(f => [f.name, f.value]))\n  const fields = header.map(f => ({ ...f, name: 'header.' + f.name }))\n  const records = []\n  const table = h.count ? decode('DwxEntry', bytes, { at: h.table, count: h.count }).run() : []\n  for (const e of table) {\n    const entry = Object.fromEntries(e.fields.map(f => [f.name, f.value]))\n    fields.push(...e.fields.map(f => ({ ...f, name: `entry[${e.index}].${f.name}` })))\n    const rec = decode('DwxRecord', bytes, { at: entry.offset }).run()\n    fields.push(...rec.map(f => ({ ...f, name: `record[${e.index}].${f.name}` })))\n    const r = Object.fromEntries(rec.map(f => [f.name, f.value]))\n    records.push({ index: e.index, kind: KINDS[r.kind] || '?', flags: '0x' + r.flags.toString(16).padStart(4, '0'), id: '0x' + r.id.toString(16), name: r.name })\n  }\n  // the reader's checks: ReadHeader (magic, version <= 2), ReadRecord (version < 2 rejects flag 0x8000)\n  const checks = {\n    file: name, magic: h.magic === 'DWX1', version: h.version <= 2,\n    flags: !(h.version < 2 && records.some(r => parseInt(r.flags, 16) & 0x8000)),\n  }\n  return { bytes, h, fields, records, checks }\n}\n\nconst all = FILES.map(parse)\nconst one = all[FILES.indexOf(file.value)]\n\nexport default ui.bench('A drawing format: demo:dwx', {\n  controls: ui.controls({ title: 'File' }),\n  hex: one.bytes.as(ui.hex({ title: file.value, fields: one.fields })),\n  records: ui.table({ title: 'Records' }).of(one.records),\n  header: ui.json({ title: 'Header' }).of(one.h),\n  checks: ui.heat({ title: 'Would the reader accept it?', label: 'file', columns: ['magic', 'version', 'flags'] }).of(all.map(x => x.checks)),\n  layout: reader.types.get('DwxRecord').as(ui.struct({ title: 'struct DwxRecord' })),\n  code: reader.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'ReadRecord()' })),\n  header_code: reader.fn('ReadHeader').il('hlil').as(ui.listing({ title: 'ReadHeader()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [56, 44],\n    children: [\n      { split: 'col', sizes: [12, 58, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['hex'], active: 'hex' }, { tabs: ['records', 'header'], active: 'records' }] },\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['checks'], active: 'checks' }, { tabs: ['code', 'header_code', 'layout'], active: 'code' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     56,
+     44
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       58,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "records",
+         "header"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "checks"
+        ],
+        "active": "checks"
+       },
+       {
+        "tabs": [
+         "code",
+         "header_code",
+         "layout"
+        ],
+        "active": "code"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "File",
+    "opts": {
+     "title": "File"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "pump-housing.dwx",
+       "bracket.dwx",
+       "gear-v2.dwx",
+       "panel-v2.dwx",
+       "legacy-flags.dwx",
+       "broken.dwx"
+      ],
+      "value": "gear-v2.dwx"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2c19e1c2fef3f7f4",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "gear-v2.dwx",
+    "opts": {
+     "title": "gear-v2.dwx",
+     "fields": [
+      {
+       "name": "header.magic",
+       "offset": 0,
+       "at": "0x0",
+       "size": 4,
+       "type": "char[4]",
+       "value": "DWX1"
+      },
+      {
+       "name": "header.version",
+       "offset": 4,
+       "at": "0x4",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "header.count",
+       "offset": 6,
+       "at": "0x6",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 4
+      },
+      {
+       "name": "header.header_size",
+       "offset": 8,
+       "at": "0x8",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 32
+      },
+      {
+       "name": "header.table",
+       "offset": 12,
+       "at": "0xc",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 32
+      },
+      {
+       "name": "entry[0].offset",
+       "offset": 0,
+       "at": "0x20",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 64
+      },
+      {
+       "name": "entry[0].size",
+       "offset": 4,
+       "at": "0x24",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[0].kind",
+       "offset": 0,
+       "at": "0x40",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "record[0].flags",
+       "offset": 2,
+       "at": "0x42",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 32768
+      },
+      {
+       "name": "record[0].id",
+       "offset": 4,
+       "at": "0x44",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4096
+      },
+      {
+       "name": "record[0].name",
+       "offset": 8,
+       "at": "0x48",
+       "size": 16,
+       "type": "char[16]",
+       "value": "tooth"
+      },
+      {
+       "name": "entry[1].offset",
+       "offset": 0,
+       "at": "0x28",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 88
+      },
+      {
+       "name": "entry[1].size",
+       "offset": 4,
+       "at": "0x2c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[1].kind",
+       "offset": 0,
+       "at": "0x58",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "record[1].flags",
+       "offset": 2,
+       "at": "0x5a",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 32768
+      },
+      {
+       "name": "record[1].id",
+       "offset": 4,
+       "at": "0x5c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4097
+      },
+      {
+       "name": "record[1].name",
+       "offset": 8,
+       "at": "0x60",
+       "size": 16,
+       "type": "char[16]",
+       "value": "root"
+      },
+      {
+       "name": "entry[2].offset",
+       "offset": 0,
+       "at": "0x30",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 112
+      },
+      {
+       "name": "entry[2].size",
+       "offset": 4,
+       "at": "0x34",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[2].kind",
+       "offset": 0,
+       "at": "0x70",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 0
+      },
+      {
+       "name": "record[2].flags",
+       "offset": 2,
+       "at": "0x72",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 0
+      },
+      {
+       "name": "record[2].id",
+       "offset": 4,
+       "at": "0x74",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4098
+      },
+      {
+       "name": "record[2].name",
+       "offset": 8,
+       "at": "0x78",
+       "size": 16,
+       "type": "char[16]",
+       "value": "center"
+      },
+      {
+       "name": "entry[3].offset",
+       "offset": 0,
+       "at": "0x38",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 136
+      },
+      {
+       "name": "entry[3].size",
+       "offset": 4,
+       "at": "0x3c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[3].kind",
+       "offset": 0,
+       "at": "0x88",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 3
+      },
+      {
+       "name": "record[3].flags",
+       "offset": 2,
+       "at": "0x8a",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 4
+      },
+      {
+       "name": "record[3].id",
+       "offset": 4,
+       "at": "0x8c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4099
+      },
+      {
+       "name": "record[3].name",
+       "offset": 8,
+       "at": "0x90",
+       "size": 16,
+       "type": "char[16]",
+       "value": "module 2"
+      }
+     ]
+    },
+    "value": {
+     "path": "<state>/ui/fixtures/dwx/gear-v2.dwx",
+     "name": "gear-v2.dwx",
+     "address": "0x0",
+     "size": 160,
+     "total": 160,
+     "hex": "445758310200040020000000200000000000000000000000000000000000000040000000180000005800000018000000700000001800000088000000180000000200008000100000746f6f746800000000000000000000000200008001100000726f6f74000000000000000000000000000000000210000063656e7465720000000000000000000003000400031000006d6f64756c6520320000000000000000"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gear-v2.dwx"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/ui/fixtures/dwx/gear-v2.dwx"
+    ],
+    "tags": [
+     "file:gear-v2.dwx"
+    ],
+    "hash": "e01de4947502ed48",
+    "builder": false
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "index": 0,
+      "kind": "arc",
+      "flags": "0x8000",
+      "id": "0x1000",
+      "name": "tooth"
+     },
+     {
+      "index": 1,
+      "kind": "arc",
+      "flags": "0x8000",
+      "id": "0x1001",
+      "name": "root"
+     },
+     {
+      "index": 2,
+      "kind": "point",
+      "flags": "0x0000",
+      "id": "0x1002",
+      "name": "center"
+     },
+     {
+      "index": 3,
+      "kind": "text",
+      "flags": "0x0004",
+      "id": "0x1003",
+      "name": "module 2"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c113fa0d647028ac",
+    "builder": false
+   },
+   "header": {
+    "id": "header",
+    "kind": "json",
+    "title": "Header",
+    "opts": {
+     "title": "Header"
+    },
+    "value": {
+     "magic": "DWX1",
+     "version": 2,
+     "count": 4,
+     "header_size": 32,
+     "table": 32
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "0711e1ea35a3755d",
+    "builder": false
+   },
+   "checks": {
+    "id": "checks",
+    "kind": "heat",
+    "title": "Would the reader accept it?",
+    "opts": {
+     "title": "Would the reader accept it?",
+     "label": "file",
+     "columns": [
+      "magic",
+      "version",
+      "flags"
+     ]
+    },
+    "value": [
+     {
+      "file": "pump-housing.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "bracket.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "gear-v2.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "panel-v2.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "legacy-flags.dwx",
+      "magic": true,
+      "version": true,
+      "flags": false
+     },
+     {
+      "file": "broken.dwx",
+      "magic": true,
+      "version": false,
+      "flags": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36a854649d0dfcfb",
+    "builder": false
+   },
+   "layout": {
+    "id": "layout",
+    "kind": "struct",
+    "title": "struct DwxRecord",
+    "opts": {
+     "title": "struct DwxRecord"
+    },
+    "value": {
+     "name": "DwxRecord",
+     "size": 24,
+     "fields": [
+      {
+       "name": "kind",
+       "offset": 0,
+       "size": 2,
+       "type": "unsigned short"
+      },
+      {
+       "name": "flags",
+       "offset": 2,
+       "size": 2,
+       "type": "unsigned short"
+      },
+      {
+       "name": "id",
+       "offset": 4,
+       "size": 4,
+       "type": "unsigned int"
+      },
+      {
+       "name": "name",
+       "offset": 8,
+       "size": 16,
+       "type": "char[16]"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "dc0d30a5e4b0aa18",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "ReadRecord()",
+    "opts": {
+     "title": "ReadRecord()"
+    },
+    "value": [
+     {
+      "address": "0x11f9",
+      "text": "ReadRecord"
+     },
+     {
+      "address": "0x11f9",
+      "text": "{"
+     },
+     {
+      "address": "0x11fc",
+      "text": "    if (23 >=u low32(arg1)) goto L_1255;"
+     },
+     {
+      "address": "0x120c",
+      "text": "    if (1 >= low32(arg2)) goto L_124a;"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1223",
+      "text": "    if (4 <u load16(arg0)) goto L_1232;"
+     },
+     {
+      "address": "0x1232",
+      "text": "L_1232:"
+     },
+     {
+      "address": "0x123e",
+      "text": "    printf(\"%-6s %08x %.16s flags=%04x\n\");"
+     },
+     {
+      "address": "0x1249",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x124a",
+      "text": "L_124a:"
+     },
+     {
+      "address": "0x124d",
+      "text": "    if (load16((arg0 + 2)) >= 0) goto L_120e;"
+     },
+     {
+      "address": "0x1254",
+      "text": "    return 0xfffffffc;"
+     },
+     {
+      "address": "0x1255",
+      "text": "L_1255:"
+     },
+     {
+      "address": "0x125a",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x125b",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadRecord",
+     "address": "0x11f9",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "ceb2e364a6f1fdd6",
+    "builder": false
+   },
+   "header_code": {
+    "id": "header_code",
+    "kind": "listing",
+    "title": "ReadHeader()",
+    "opts": {
+     "title": "ReadHeader()"
+    },
+    "value": [
+     {
+      "address": "0x1199",
+      "text": "ReadHeader"
+     },
+     {
+      "address": "0x1199",
+      "text": "{"
+     },
+     {
+      "address": "0x119d",
+      "text": "    if (15 >=u arg1) goto L_11ea;"
+     },
+     {
+      "address": "0x11b6",
+      "text": "    memcpy(arg2, arg0, 16);"
+     },
+     {
+      "address": "0x11ca",
+      "text": "    memcmp(arg2, \"DWX1\", 4);"
+     },
+     {
+      "address": "0x11d3",
+      "text": "    if (low32(result(memcmp(\"DWX1\"))) != 0) goto L_11f2;"
+     },
+     {
+      "address": "0x11e2",
+      "text": "L_11e2:"
+     },
+     {
+      "address": "0x11e9",
+      "text": "    return low32(one of(0xfffffffe, ite(load16((arg2 + 4)) >=u 3, -3, low32(result(memcmp(\"DWX1\"))))));"
+     },
+     {
+      "address": "0x11ea",
+      "text": "L_11ea:"
+     },
+     {
+      "address": "0x11f1",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x11f2",
+      "text": "L_11f2:"
+     },
+     {
+      "address": "0x11f7",
+      "text": "    goto L_11e2;"
+     },
+     {
+      "address": "0x11f9",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadHeader",
+     "address": "0x1199",
+     "calls": []
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "d8c6696c70310f72",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "pump-housing.dwx",
+     "bracket.dwx",
+     "gear-v2.dwx",
+     "panel-v2.dwx",
+     "legacy-flags.dwx",
+     "broken.dwx"
+    ],
+    "value": "gear-v2.dwx"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 53,
+  "hasBench": true,
+  "reads": [
+   "params.file"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "hex",
+   "records",
+   "header",
+   "checks",
+   "layout",
+   "code",
+   "header_code"
+  ],
+  "body": "// A file format, from both sides\n// demo:dwx reads drawings: a 16-byte header, a table of (offset, size) entries, 24-byte records. The structs are\n// declared from the reader's code, then used to decode sample files; the hex view colors each field. The check\n// table says which files the reader would reject, and why, by replaying its checks in JavaScript.\nimport { ui } from 'ninq/ui'\n\nconst reader = bin('demo:dwx')\nreader.types.declare(`\n  struct DwxHeader { char magic[4]; unsigned short version; unsigned short count; unsigned int header_size; unsigned int table; };\n  struct DwxEntry { unsigned int offset; unsigned int size; };\n  struct DwxRecord { unsigned short kind; unsigned short flags; unsigned int id; char name[16]; };\n`)\nconst FILES = ['pump-housing.dwx', 'bracket.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'legacy-flags.dwx', 'broken.dwx']\nconst file = param.choice('file', FILES, { value: 'gear-v2.dwx' })\nconst KINDS = ['point', 'line', 'arc', 'text', 'group']\n\nfunction parse(name) {\n  const bytes = files.bytes(ui.fixture('dwx/' + name))\n  const header = decode('DwxHeader', bytes).run()\n  const h = Object.fromEntries(header.map(f => [f.name, f.value]))\n  const fields = header.map(f => ({ ...f, name: 'header.' + f.name }))\n  const records = []\n  const table = h.count ? decode('DwxEntry', bytes, { at: h.table, count: h.count }).run() : []\n  for (const e of table) {\n    const entry = Object.fromEntries(e.fields.map(f => [f.name, f.value]))\n    fields.push(...e.fields.map(f => ({ ...f, name: `entry[${e.index}].${f.name}` })))\n    const rec = decode('DwxRecord', bytes, { at: entry.offset }).run()\n    fields.push(...rec.map(f => ({ ...f, name: `record[${e.index}].${f.name}` })))\n    const r = Object.fromEntries(rec.map(f => [f.name, f.value]))\n    records.push({ index: e.index, kind: KINDS[r.kind] || '?', flags: '0x' + r.flags.toString(16).padStart(4, '0'), id: '0x' + r.id.toString(16), name: r.name })\n  }\n  // the reader's checks: ReadHeader (magic, version <= 2), ReadRecord (version < 2 rejects flag 0x8000)\n  const checks = {\n    file: name, magic: h.magic === 'DWX1', version: h.version <= 2,\n    flags: !(h.version < 2 && records.some(r => parseInt(r.flags, 16) & 0x8000)),\n  }\n  return { bytes, h, fields, records, checks }\n}\n\nconst all = FILES.map(parse)\nconst one = all[FILES.indexOf(file.value)]\n\nexport default ui.bench('A drawing format: demo:dwx', {\n  controls: ui.controls({ title: 'File' }),\n  hex: one.bytes.as(ui.hex({ title: file.value, fields: one.fields })),\n  records: ui.table({ title: 'Records' }).of(one.records),\n  header: ui.json({ title: 'Header' }).of(one.h),\n  checks: ui.heat({ title: 'Would the reader accept it?', label: 'file', columns: ['magic', 'version', 'flags'] }).of(all.map(x => x.checks)),\n  layout: reader.types.get('DwxRecord').as(ui.struct({ title: 'struct DwxRecord' })),\n  code: reader.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'ReadRecord()' })),\n  header_code: reader.fn('ReadHeader').il('hlil').as(ui.listing({ title: 'ReadHeader()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.file"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gear-v2.dwx"
+     ]
+    },
+    "records": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "header": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "checks": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "layout": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    },
+    "header_code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "file-format",
+  "title": "A drawing format: demo:dwx",
+  "script": "// A file format, from both sides\n// demo:dwx reads drawings: a 16-byte header, a table of (offset, size) entries, 24-byte records. The structs are\n// declared from the reader's code, then used to decode sample files; the hex view colors each field. The check\n// table says which files the reader would reject, and why, by replaying its checks in JavaScript.\nimport { ui } from 'ninq/ui'\n\nconst reader = bin('demo:dwx')\nreader.types.declare(`\n  struct DwxHeader { char magic[4]; unsigned short version; unsigned short count; unsigned int header_size; unsigned int table; };\n  struct DwxEntry { unsigned int offset; unsigned int size; };\n  struct DwxRecord { unsigned short kind; unsigned short flags; unsigned int id; char name[16]; };\n`)\nconst FILES = ['pump-housing.dwx', 'bracket.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'legacy-flags.dwx', 'broken.dwx']\nconst file = param.choice('file', FILES, { value: 'gear-v2.dwx' })\nconst KINDS = ['point', 'line', 'arc', 'text', 'group']\n\nfunction parse(name) {\n  const bytes = files.bytes(ui.fixture('dwx/' + name))\n  const header = decode('DwxHeader', bytes).run()\n  const h = Object.fromEntries(header.map(f => [f.name, f.value]))\n  const fields = header.map(f => ({ ...f, name: 'header.' + f.name }))\n  const records = []\n  const table = h.count ? decode('DwxEntry', bytes, { at: h.table, count: h.count }).run() : []\n  for (const e of table) {\n    const entry = Object.fromEntries(e.fields.map(f => [f.name, f.value]))\n    fields.push(...e.fields.map(f => ({ ...f, name: `entry[${e.index}].${f.name}` })))\n    const rec = decode('DwxRecord', bytes, { at: entry.offset }).run()\n    fields.push(...rec.map(f => ({ ...f, name: `record[${e.index}].${f.name}` })))\n    const r = Object.fromEntries(rec.map(f => [f.name, f.value]))\n    records.push({ index: e.index, kind: KINDS[r.kind] || '?', flags: '0x' + r.flags.toString(16).padStart(4, '0'), id: '0x' + r.id.toString(16), name: r.name })\n  }\n  // the reader's checks: ReadHeader (magic, version <= 2), ReadRecord (version < 2 rejects flag 0x8000)\n  const checks = {\n    file: name, magic: h.magic === 'DWX1', version: h.version <= 2,\n    flags: !(h.version < 2 && records.some(r => parseInt(r.flags, 16) & 0x8000)),\n  }\n  return { bytes, h, fields, records, checks }\n}\n\nconst all = FILES.map(parse)\nconst one = all[FILES.indexOf(file.value)]\n\nexport default ui.bench('A drawing format: demo:dwx', {\n  controls: ui.controls({ title: 'File' }),\n  hex: one.bytes.as(ui.hex({ title: file.value, fields: one.fields })),\n  records: ui.table({ title: 'Records' }).of(one.records),\n  header: ui.json({ title: 'Header' }).of(one.h),\n  checks: ui.heat({ title: 'Would the reader accept it?', label: 'file', columns: ['magic', 'version', 'flags'] }).of(all.map(x => x.checks)),\n  layout: reader.types.get('DwxRecord').as(ui.struct({ title: 'struct DwxRecord' })),\n  code: reader.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'ReadRecord()' })),\n  header_code: reader.fn('ReadHeader').il('hlil').as(ui.listing({ title: 'ReadHeader()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [56, 44],\n    children: [\n      { split: 'col', sizes: [12, 58, 30], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['hex'], active: 'hex' }, { tabs: ['records', 'header'], active: 'records' }] },\n      { split: 'col', sizes: [30, 70], children: [{ tabs: ['checks'], active: 'checks' }, { tabs: ['code', 'header_code', 'layout'], active: 'code' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     56,
+     44
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       58,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "records",
+         "header"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       30,
+       70
+      ],
+      "children": [
+       {
+        "tabs": [
+         "checks"
+        ],
+        "active": "checks"
+       },
+       {
+        "tabs": [
+         "code",
+         "header_code",
+         "layout"
+        ],
+        "active": "code"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "File",
+    "opts": {
+     "title": "File"
+    },
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "pump-housing.dwx",
+       "bracket.dwx",
+       "gear-v2.dwx",
+       "panel-v2.dwx",
+       "legacy-flags.dwx",
+       "broken.dwx"
+      ],
+      "value": "gear-v2.dwx"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2c19e1c2fef3f7f4",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "gear-v2.dwx",
+    "opts": {
+     "title": "gear-v2.dwx",
+     "fields": [
+      {
+       "name": "header.magic",
+       "offset": 0,
+       "at": "0x0",
+       "size": 4,
+       "type": "char[4]",
+       "value": "DWX1"
+      },
+      {
+       "name": "header.version",
+       "offset": 4,
+       "at": "0x4",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "header.count",
+       "offset": 6,
+       "at": "0x6",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 4
+      },
+      {
+       "name": "header.header_size",
+       "offset": 8,
+       "at": "0x8",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 32
+      },
+      {
+       "name": "header.table",
+       "offset": 12,
+       "at": "0xc",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 32
+      },
+      {
+       "name": "entry[0].offset",
+       "offset": 0,
+       "at": "0x20",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 64
+      },
+      {
+       "name": "entry[0].size",
+       "offset": 4,
+       "at": "0x24",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[0].kind",
+       "offset": 0,
+       "at": "0x40",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "record[0].flags",
+       "offset": 2,
+       "at": "0x42",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 32768
+      },
+      {
+       "name": "record[0].id",
+       "offset": 4,
+       "at": "0x44",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4096
+      },
+      {
+       "name": "record[0].name",
+       "offset": 8,
+       "at": "0x48",
+       "size": 16,
+       "type": "char[16]",
+       "value": "tooth"
+      },
+      {
+       "name": "entry[1].offset",
+       "offset": 0,
+       "at": "0x28",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 88
+      },
+      {
+       "name": "entry[1].size",
+       "offset": 4,
+       "at": "0x2c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[1].kind",
+       "offset": 0,
+       "at": "0x58",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 2
+      },
+      {
+       "name": "record[1].flags",
+       "offset": 2,
+       "at": "0x5a",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 32768
+      },
+      {
+       "name": "record[1].id",
+       "offset": 4,
+       "at": "0x5c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4097
+      },
+      {
+       "name": "record[1].name",
+       "offset": 8,
+       "at": "0x60",
+       "size": 16,
+       "type": "char[16]",
+       "value": "root"
+      },
+      {
+       "name": "entry[2].offset",
+       "offset": 0,
+       "at": "0x30",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 112
+      },
+      {
+       "name": "entry[2].size",
+       "offset": 4,
+       "at": "0x34",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[2].kind",
+       "offset": 0,
+       "at": "0x70",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 0
+      },
+      {
+       "name": "record[2].flags",
+       "offset": 2,
+       "at": "0x72",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 0
+      },
+      {
+       "name": "record[2].id",
+       "offset": 4,
+       "at": "0x74",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4098
+      },
+      {
+       "name": "record[2].name",
+       "offset": 8,
+       "at": "0x78",
+       "size": 16,
+       "type": "char[16]",
+       "value": "center"
+      },
+      {
+       "name": "entry[3].offset",
+       "offset": 0,
+       "at": "0x38",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 136
+      },
+      {
+       "name": "entry[3].size",
+       "offset": 4,
+       "at": "0x3c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 24
+      },
+      {
+       "name": "record[3].kind",
+       "offset": 0,
+       "at": "0x88",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 3
+      },
+      {
+       "name": "record[3].flags",
+       "offset": 2,
+       "at": "0x8a",
+       "size": 2,
+       "type": "unsigned short",
+       "value": 4
+      },
+      {
+       "name": "record[3].id",
+       "offset": 4,
+       "at": "0x8c",
+       "size": 4,
+       "type": "unsigned int",
+       "value": 4099
+      },
+      {
+       "name": "record[3].name",
+       "offset": 8,
+       "at": "0x90",
+       "size": 16,
+       "type": "char[16]",
+       "value": "module 2"
+      }
+     ]
+    },
+    "value": {
+     "path": "<state>/ui/fixtures/dwx/gear-v2.dwx",
+     "name": "gear-v2.dwx",
+     "address": "0x0",
+     "size": 160,
+     "total": 160,
+     "hex": "445758310200040020000000200000000000000000000000000000000000000040000000180000005800000018000000700000001800000088000000180000000200008000100000746f6f746800000000000000000000000200008001100000726f6f74000000000000000000000000000000000210000063656e7465720000000000000000000003000400031000006d6f64756c6520320000000000000000"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "gear-v2.dwx"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/ui/fixtures/dwx/gear-v2.dwx"
+    ],
+    "tags": [
+     "file:gear-v2.dwx"
+    ],
+    "hash": "e01de4947502ed48",
+    "builder": false
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "index": 0,
+      "kind": "arc",
+      "flags": "0x8000",
+      "id": "0x1000",
+      "name": "tooth"
+     },
+     {
+      "index": 1,
+      "kind": "arc",
+      "flags": "0x8000",
+      "id": "0x1001",
+      "name": "root"
+     },
+     {
+      "index": 2,
+      "kind": "point",
+      "flags": "0x0000",
+      "id": "0x1002",
+      "name": "center"
+     },
+     {
+      "index": 3,
+      "kind": "text",
+      "flags": "0x0004",
+      "id": "0x1003",
+      "name": "module 2"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c113fa0d647028ac",
+    "builder": false
+   },
+   "header": {
+    "id": "header",
+    "kind": "json",
+    "title": "Header",
+    "opts": {
+     "title": "Header"
+    },
+    "value": {
+     "magic": "DWX1",
+     "version": 2,
+     "count": 4,
+     "header_size": 32,
+     "table": 32
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "0711e1ea35a3755d",
+    "builder": false
+   },
+   "checks": {
+    "id": "checks",
+    "kind": "heat",
+    "title": "Would the reader accept it?",
+    "opts": {
+     "title": "Would the reader accept it?",
+     "label": "file",
+     "columns": [
+      "magic",
+      "version",
+      "flags"
+     ]
+    },
+    "value": [
+     {
+      "file": "pump-housing.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "bracket.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "gear-v2.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "panel-v2.dwx",
+      "magic": true,
+      "version": true,
+      "flags": true
+     },
+     {
+      "file": "legacy-flags.dwx",
+      "magic": true,
+      "version": true,
+      "flags": false
+     },
+     {
+      "file": "broken.dwx",
+      "magic": true,
+      "version": false,
+      "flags": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36a854649d0dfcfb",
+    "builder": false
+   },
+   "layout": {
+    "id": "layout",
+    "kind": "struct",
+    "title": "struct DwxRecord",
+    "opts": {
+     "title": "struct DwxRecord"
+    },
+    "value": {
+     "name": "DwxRecord",
+     "size": 24,
+     "fields": [
+      {
+       "name": "kind",
+       "offset": 0,
+       "size": 2,
+       "type": "unsigned short"
+      },
+      {
+       "name": "flags",
+       "offset": 2,
+       "size": 2,
+       "type": "unsigned short"
+      },
+      {
+       "name": "id",
+       "offset": 4,
+       "size": 4,
+       "type": "unsigned int"
+      },
+      {
+       "name": "name",
+       "offset": 8,
+       "size": 16,
+       "type": "char[16]"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "dc0d30a5e4b0aa18",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "ReadRecord()",
+    "opts": {
+     "title": "ReadRecord()"
+    },
+    "value": [
+     {
+      "address": "0x11f9",
+      "text": "ReadRecord"
+     },
+     {
+      "address": "0x11f9",
+      "text": "{"
+     },
+     {
+      "address": "0x11fc",
+      "text": "    if (23 >=u low32(arg1)) goto L_1255;"
+     },
+     {
+      "address": "0x120c",
+      "text": "    if (1 >= low32(arg2)) goto L_124a;"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1223",
+      "text": "    if (4 <u load16(arg0)) goto L_1232;"
+     },
+     {
+      "address": "0x1232",
+      "text": "L_1232:"
+     },
+     {
+      "address": "0x123e",
+      "text": "    printf(\"%-6s %08x %.16s flags=%04x\n\");"
+     },
+     {
+      "address": "0x1249",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x124a",
+      "text": "L_124a:"
+     },
+     {
+      "address": "0x124d",
+      "text": "    if (load16((arg0 + 2)) >= 0) goto L_120e;"
+     },
+     {
+      "address": "0x1254",
+      "text": "    return 0xfffffffc;"
+     },
+     {
+      "address": "0x1255",
+      "text": "L_1255:"
+     },
+     {
+      "address": "0x125a",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x125b",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadRecord",
+     "address": "0x11f9",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "ceb2e364a6f1fdd6",
+    "builder": false
+   },
+   "header_code": {
+    "id": "header_code",
+    "kind": "listing",
+    "title": "ReadHeader()",
+    "opts": {
+     "title": "ReadHeader()"
+    },
+    "value": [
+     {
+      "address": "0x1199",
+      "text": "ReadHeader"
+     },
+     {
+      "address": "0x1199",
+      "text": "{"
+     },
+     {
+      "address": "0x119d",
+      "text": "    if (15 >=u arg1) goto L_11ea;"
+     },
+     {
+      "address": "0x11b6",
+      "text": "    memcpy(arg2, arg0, 16);"
+     },
+     {
+      "address": "0x11ca",
+      "text": "    memcmp(arg2, \"DWX1\", 4);"
+     },
+     {
+      "address": "0x11d3",
+      "text": "    if (low32(result(memcmp(\"DWX1\"))) != 0) goto L_11f2;"
+     },
+     {
+      "address": "0x11e2",
+      "text": "L_11e2:"
+     },
+     {
+      "address": "0x11e9",
+      "text": "    return low32(one of(0xfffffffe, ite(load16((arg2 + 4)) >=u 3, -3, low32(result(memcmp(\"DWX1\"))))));"
+     },
+     {
+      "address": "0x11ea",
+      "text": "L_11ea:"
+     },
+     {
+      "address": "0x11f1",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x11f2",
+      "text": "L_11f2:"
+     },
+     {
+      "address": "0x11f7",
+      "text": "    goto L_11e2;"
+     },
+     {
+      "address": "0x11f9",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadHeader",
+     "address": "0x1199",
+     "calls": []
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "d8c6696c70310f72",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "pump-housing.dwx",
+     "bracket.dwx",
+     "gear-v2.dwx",
+     "panel-v2.dwx",
+     "legacy-flags.dwx",
+     "broken.dwx"
+    ],
+    "value": "gear-v2.dwx"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 53,
+  "hasBench": true,
+  "reads": [
+   "params.file"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "hex",
+   "records",
+   "header",
+   "checks",
+   "layout",
+   "code",
+   "header_code"
+  ],
+  "body": "// A file format, from both sides\n// demo:dwx reads drawings: a 16-byte header, a table of (offset, size) entries, 24-byte records. The structs are\n// declared from the reader's code, then used to decode sample files; the hex view colors each field. The check\n// table says which files the reader would reject, and why, by replaying its checks in JavaScript.\nimport { ui } from 'ninq/ui'\n\nconst reader = bin('demo:dwx')\nreader.types.declare(`\n  struct DwxHeader { char magic[4]; unsigned short version; unsigned short count; unsigned int header_size; unsigned int table; };\n  struct DwxEntry { unsigned int offset; unsigned int size; };\n  struct DwxRecord { unsigned short kind; unsigned short flags; unsigned int id; char name[16]; };\n`)\nconst FILES = ['pump-housing.dwx', 'bracket.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'legacy-flags.dwx', 'broken.dwx']\nconst file = param.choice('file', FILES, { value: 'gear-v2.dwx' })\nconst KINDS = ['point', 'line', 'arc', 'text', 'group']\n\nfunction parse(name) {\n  const bytes = files.bytes(ui.fixture('dwx/' + name))\n  const header = decode('DwxHeader', bytes).run()\n  const h = Object.fromEntries(header.map(f => [f.name, f.value]))\n  const fields = header.map(f => ({ ...f, name: 'header.' + f.name }))\n  const records = []\n  const table = h.count ? decode('DwxEntry', bytes, { at: h.table, count: h.count }).run() : []\n  for (const e of table) {\n    const entry = Object.fromEntries(e.fields.map(f => [f.name, f.value]))\n    fields.push(...e.fields.map(f => ({ ...f, name: `entry[${e.index}].${f.name}` })))\n    const rec = decode('DwxRecord', bytes, { at: entry.offset }).run()\n    fields.push(...rec.map(f => ({ ...f, name: `record[${e.index}].${f.name}` })))\n    const r = Object.fromEntries(rec.map(f => [f.name, f.value]))\n    records.push({ index: e.index, kind: KINDS[r.kind] || '?', flags: '0x' + r.flags.toString(16).padStart(4, '0'), id: '0x' + r.id.toString(16), name: r.name })\n  }\n  // the reader's checks: ReadHeader (magic, version <= 2), ReadRecord (version < 2 rejects flag 0x8000)\n  const checks = {\n    file: name, magic: h.magic === 'DWX1', version: h.version <= 2,\n    flags: !(h.version < 2 && records.some(r => parseInt(r.flags, 16) & 0x8000)),\n  }\n  return { bytes, h, fields, records, checks }\n}\n\nconst all = FILES.map(parse)\nconst one = all[FILES.indexOf(file.value)]\n\nexport default ui.bench('A drawing format: demo:dwx', {\n  controls: ui.controls({ title: 'File' }),\n  hex: one.bytes.as(ui.hex({ title: file.value, fields: one.fields })),\n  records: ui.table({ title: 'Records' }).of(one.records),\n  header: ui.json({ title: 'Header' }).of(one.h),\n  checks: ui.heat({ title: 'Would the reader accept it?', label: 'file', columns: ['magic', 'version', 'flags'] }).of(all.map(x => x.checks)),\n  layout: reader.types.get('DwxRecord').as(ui.struct({ title: 'struct DwxRecord' })),\n  code: reader.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'ReadRecord()' })),\n  header_code: reader.fn('ReadHeader').il('hlil').as(ui.listing({ title: 'ReadHeader()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.file"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:gear-v2.dwx"
+     ]
+    },
+    "records": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "header": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "checks": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "layout": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    },
+    "header_code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A drawing format: demo:dwx",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A drawing format: demo:dwx.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "records",
+      "anchor": "Tiles.records",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "header",
+      "anchor": "Tiles.header",
+      "type": "ui.json",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "checks",
+      "anchor": "Tiles.checks",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "layout",
+      "anchor": "Tiles.layout",
+      "type": "ui.struct",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "header_code",
+      "anchor": "Tiles.header_code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "file",
+      "anchor": "Parameters.file",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "pump-housing.dwx",
+        "value": "pump-housing.dwx"
+       },
+       {
+        "name": "bracket.dwx",
+        "value": "bracket.dwx"
+       },
+       {
+        "name": "gear-v2.dwx",
+        "value": "gear-v2.dwx"
+       },
+       {
+        "name": "panel-v2.dwx",
+        "value": "panel-v2.dwx"
+       },
+       {
+        "name": "legacy-flags.dwx",
+        "value": "legacy-flags.dwx"
+       },
+       {
+        "name": "broken.dwx",
+        "value": "broken.dwx"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

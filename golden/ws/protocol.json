@@ -1,0 +1,1671 @@
+{
+ "name": "protocol",
+ "ms": 83,
+ "full": {
+  "name": "protocol",
+  "title": "A serial protocol: demo:proto",
+  "script": "// A serial protocol, decoded\n// The command table in demo:proto (struct command COMMANDS[]) is read from the file with a declared type; a\n// capture of frames (0x7e, length, command, payload, crc16) is split and checked in JavaScript with the same CRC\n// as the firmware's crc16(). Pick a frame: its bytes light up and its handler's code opens.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nproto.types.declare('struct command { unsigned char cmd; void *fn; const char *name; };')\nconst table = proto.data('COMMANDS').read('struct command', { count: 5 })\nconst commands = table.run().map(c => ({ cmd: c.cmd, hex: '0x' + c.cmd.toString(16).padStart(2, '0'), name: c.name, handler: proto.at(c.fn).name.run() }))\n\nfunction crc16(bytes) {\n  let c = 0xffff\n  for (const b of bytes) {\n    c ^= b << 8\n    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff\n  }\n  return c\n}\n\nconst capture = files.bytes(ui.fixture('proto-frames.bin'))\nconst raw = capture.run().hex.match(/../g).map(x => parseInt(x, 16))\nconst frames = [], fields = []\nfor (let i = 0; i < raw.length;) {\n  if (raw[i] !== 0x7e) { i++; continue }\n  const len = raw[i + 1], cmd = raw[i + 2], payload = raw.slice(i + 3, i + 3 + len)\n  const crc = raw[i + 3 + len] << 8 | raw[i + 4 + len]\n  const known = commands.find(c => c.cmd === cmd)\n  frames.push({ at: i, size: len + 5, command: known ? known.name : '?', handler: known ? known.handler : null,\n    payload: payload.map(b => b.toString(16).padStart(2, '0')).join(' '), crc: '0x' + crc.toString(16), ok: crc16([cmd, ...payload]) === crc })\n  const n = frames.length - 1\n  fields.push({ name: `#${n} start`, offset: i, size: 1, value: '0x7e' }, { name: `#${n} length`, offset: i + 1, size: 1, value: len },\n    { name: `#${n} ${known ? known.name : 'command'}`, offset: i + 2, size: 1, value: cmd })\n  if (len) fields.push({ name: `#${n} payload`, offset: i + 3, size: len, value: frames[n].payload })\n  fields.push({ name: `#${n} crc`, offset: i + 3 + len, size: 2, value: frames[n].crc })\n  i += len + 5\n}\nconst pick = ui.selected('frames', frames[1])\n\nexport default ui.bench('A serial protocol: demo:proto', {\n  frames: ui.table({ title: 'Frames in the capture', columns: ['at', 'command', 'payload', 'crc', 'ok', 'handler'] }).of(frames),\n  hex: capture.as(ui.hex({ title: 'proto-frames.bin', fields })),\n  commands: ui.table({ title: 'COMMANDS[] (from the file)' }).of(commands),\n  handler: pick.handler ? proto.fn(pick.handler).il('hlil').as(ui.listing({ title: `${pick.handler}()` })) : ui.note('No handler for this command.'),\n  dispatch: proto.fn('dispatch').il('hlil').as(ui.listing({ title: 'dispatch()' })),\n  crc: proto.fn('crc16').il('hlil').as(ui.listing({ title: 'crc16() (polynomial 0x1021 = 4129)' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [40, 60], children: [{ tabs: ['frames', 'commands'], active: 'frames' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['handler', 'dispatch', 'crc'], active: 'handler' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       60
+      ],
+      "children": [
+       {
+        "tabs": [
+         "frames",
+         "commands"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "handler",
+       "dispatch",
+       "crc"
+      ],
+      "active": "handler"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Frames in the capture",
+    "opts": {
+     "title": "Frames in the capture",
+     "columns": [
+      "at",
+      "command",
+      "payload",
+      "crc",
+      "ok",
+      "handler"
+     ]
+    },
+    "value": [
+     {
+      "at": 0,
+      "size": 5,
+      "command": "ping",
+      "handler": "cmd_ping",
+      "payload": "",
+      "crc": "0xf1d1",
+      "ok": true
+     },
+     {
+      "at": 5,
+      "size": 7,
+      "command": "set-speed",
+      "handler": "cmd_set_speed",
+      "payload": "03 e8",
+      "crc": "0x541f",
+      "ok": true
+     },
+     {
+      "at": 12,
+      "size": 5,
+      "command": "start",
+      "handler": "cmd_start",
+      "payload": "",
+      "crc": "0xd7a3",
+      "ok": true
+     },
+     {
+      "at": 17,
+      "size": 5,
+      "command": "status",
+      "handler": "cmd_status",
+      "payload": "",
+      "crc": "0xa934",
+      "ok": true
+     },
+     {
+      "at": 22,
+      "size": 5,
+      "command": "stop",
+      "handler": "cmd_stop",
+      "payload": "",
+      "crc": "0xc782",
+      "ok": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "79f3ce27d8f2adf7",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "proto-frames.bin",
+    "opts": {
+     "title": "proto-frames.bin",
+     "fields": [
+      {
+       "name": "#0 start",
+       "offset": 0,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#0 length",
+       "offset": 1,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#0 ping",
+       "offset": 2,
+       "size": 1,
+       "value": 1
+      },
+      {
+       "name": "#0 crc",
+       "offset": 3,
+       "size": 2,
+       "value": "0xf1d1"
+      },
+      {
+       "name": "#1 start",
+       "offset": 5,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#1 length",
+       "offset": 6,
+       "size": 1,
+       "value": 2
+      },
+      {
+       "name": "#1 set-speed",
+       "offset": 7,
+       "size": 1,
+       "value": 33
+      },
+      {
+       "name": "#1 payload",
+       "offset": 8,
+       "size": 2,
+       "value": "03 e8"
+      },
+      {
+       "name": "#1 crc",
+       "offset": 10,
+       "size": 2,
+       "value": "0x541f"
+      },
+      {
+       "name": "#2 start",
+       "offset": 12,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#2 length",
+       "offset": 13,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#2 start",
+       "offset": 14,
+       "size": 1,
+       "value": 48
+      },
+      {
+       "name": "#2 crc",
+       "offset": 15,
+       "size": 2,
+       "value": "0xd7a3"
+      },
+      {
+       "name": "#3 start",
+       "offset": 17,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#3 length",
+       "offset": 18,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#3 status",
+       "offset": 19,
+       "size": 1,
+       "value": 64
+      },
+      {
+       "name": "#3 crc",
+       "offset": 20,
+       "size": 2,
+       "value": "0xa934"
+      },
+      {
+       "name": "#4 start",
+       "offset": 22,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#4 length",
+       "offset": 23,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#4 stop",
+       "offset": 24,
+       "size": 1,
+       "value": 49
+      },
+      {
+       "name": "#4 crc",
+       "offset": 25,
+       "size": 2,
+       "value": "0xc782"
+      }
+     ]
+    },
+    "value": {
+     "path": "<state>/ui/fixtures/proto-frames.bin",
+     "name": "proto-frames.bin",
+     "address": "0x0",
+     "size": 27,
+     "total": 27,
+     "hex": "7e0001f1d17e022103e8541f7e0030d7a37e0040a9347e0031c782"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-frames.bin"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/ui/fixtures/proto-frames.bin"
+    ],
+    "tags": [
+     "file:proto-frames.bin"
+    ],
+    "hash": "00d2c1968e1a40f6",
+    "builder": false
+   },
+   "commands": {
+    "id": "commands",
+    "kind": "table",
+    "title": "COMMANDS[] (from the file)",
+    "opts": {
+     "title": "COMMANDS[] (from the file)"
+    },
+    "value": [
+     {
+      "cmd": 1,
+      "hex": "0x01",
+      "name": "ping",
+      "handler": "cmd_ping"
+     },
+     {
+      "cmd": 33,
+      "hex": "0x21",
+      "name": "set-speed",
+      "handler": "cmd_set_speed"
+     },
+     {
+      "cmd": 48,
+      "hex": "0x30",
+      "name": "start",
+      "handler": "cmd_start"
+     },
+     {
+      "cmd": 49,
+      "hex": "0x31",
+      "name": "stop",
+      "handler": "cmd_stop"
+     },
+     {
+      "cmd": 64,
+      "hex": "0x40",
+      "name": "status",
+      "handler": "cmd_status"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ecbe74da1969fafe",
+    "builder": false
+   },
+   "handler": {
+    "id": "handler",
+    "kind": "listing",
+    "title": "cmd_set_speed()",
+    "opts": {
+     "title": "cmd_set_speed()"
+    },
+    "value": [
+     {
+      "address": "0x11ae",
+      "text": "cmd_set_speed"
+     },
+     {
+      "address": "0x11ae",
+      "text": "{"
+     },
+     {
+      "address": "0x11b1",
+      "text": "    if (1 >= low32(arg1)) goto L_11e1;"
+     },
+     {
+      "address": "0x11c3",
+      "text": "    *(int32_t *)(0x4050) = (load8(arg0) << 8) | load8((arg0 + 1));"
+     },
+     {
+      "address": "0x11d5",
+      "text": "    printf(\"speed %d\n\");"
+     },
+     {
+      "address": "0x11e0",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x11e1",
+      "text": "L_11e1:"
+     },
+     {
+      "address": "0x11e6",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x11e7",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "cmd_set_speed",
+     "address": "0x11ae",
+     "calls": []
+    },
+    "ms": 5,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "34892caeb7fb6465",
+    "builder": false
+   },
+   "dispatch": {
+    "id": "dispatch",
+    "kind": "listing",
+    "title": "dispatch()",
+    "opts": {
+     "title": "dispatch()"
+    },
+    "value": [
+     {
+      "address": "0x128c",
+      "text": "dispatch"
+     },
+     {
+      "address": "0x128c",
+      "text": "{"
+     },
+     {
+      "address": "0x1297",
+      "text": "    if (low8(arg0) == 1) goto L_12cb;"
+     },
+     {
+      "address": "0x129b",
+      "text": "    if (low8(arg0) == 33) goto L_12e5;"
+     },
+     {
+      "address": "0x129f",
+      "text": "    if (low8(arg0) == 48) goto L_12ec;"
+     },
+     {
+      "address": "0x12a3",
+      "text": "    if (low8(arg0) == 49) goto L_12f3;"
+     },
+     {
+      "address": "0x12a7",
+      "text": "    if (low8(arg0) == 64) goto L_12c4;"
+     },
+     {
+      "address": "0x12b8",
+      "text": "    printf(\"unknown command 0x%02x\n\");"
+     },
+     {
+      "address": "0x12c2",
+      "text": "L_12c2:"
+     },
+     {
+      "address": "0x12c3",
+      "text": "    return one of(0xffffffff, result(call through a pointer));"
+     },
+     {
+      "address": "0x12c4",
+      "text": "L_12c4:"
+     },
+     {
+      "address": "0x12c9",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12cb",
+      "text": "L_12cb:"
+     },
+     {
+      "address": "0x12d0",
+      "text": "L_12d0:"
+     },
+     {
+      "address": "0x12df",
+      "text": "    (*load64((((low32(one of(...)) + (low32(one of(...)) * 2)) * 8) + 0x3d28)))(arg1, low32(arg2), arg2, low32(one of(0, 1, 2, 3, 4)) + (low32(one of(...)) * 2));"
+     },
+     {
+      "address": "0x12e3",
+      "text": "    goto L_12c2;"
+     },
+     {
+      "address": "0x12e5",
+      "text": "L_12e5:"
+     },
+     {
+      "address": "0x12ea",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12ec",
+      "text": "L_12ec:"
+     },
+     {
+      "address": "0x12f1",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12f3",
+      "text": "L_12f3:"
+     },
+     {
+      "address": "0x12f8",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12fa",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "dispatch",
+     "address": "0x128c",
+     "calls": []
+    },
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c4760346aac10d19",
+    "builder": false
+   },
+   "crc": {
+    "id": "crc",
+    "kind": "listing",
+    "title": "crc16() (polynomial 0x1021 = 4129)",
+    "opts": {
+     "title": "crc16() (polynomial 0x1021 = 4129)"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "crc16"
+     },
+     {
+      "address": "0x1240",
+      "text": "{"
+     },
+     {
+      "address": "0x1242",
+      "text": "    if (0 >= low32(arg1)) goto L_1286;"
+     },
+     {
+      "address": "0x1252",
+      "text": "    goto L_125d;"
+     },
+     {
+      "address": "0x1254",
+      "text": "L_1254:"
+     },
+     {
+      "address": "0x125b",
+      "text": "    if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto L_1285;"
+     },
+     {
+      "address": "0x125d",
+      "text": "L_125d:"
+     },
+     {
+      "address": "0x126b",
+      "text": "L_126b:"
+     },
+     {
+      "address": "0x1281",
+      "text": "    if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto L_126b;"
+     },
+     {
+      "address": "0x1283",
+      "text": "    goto L_1254;"
+     },
+     {
+      "address": "0x1285",
+      "text": "L_1285:"
+     },
+     {
+      "address": "0x1285",
+      "text": "    return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)));"
+     },
+     {
+      "address": "0x1286",
+      "text": "L_1286:"
+     },
+     {
+      "address": "0x128b",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x128c",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "42831cda2ee1c95a",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 58,
+  "hasBench": true,
+  "reads": [
+   "selection.frames"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "frames",
+   "hex",
+   "commands",
+   "handler",
+   "dispatch",
+   "crc"
+  ],
+  "body": "// A serial protocol, decoded\n// The command table in demo:proto (struct command COMMANDS[]) is read from the file with a declared type; a\n// capture of frames (0x7e, length, command, payload, crc16) is split and checked in JavaScript with the same CRC\n// as the firmware's crc16(). Pick a frame: its bytes light up and its handler's code opens.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nproto.types.declare('struct command { unsigned char cmd; void *fn; const char *name; };')\nconst table = proto.data('COMMANDS').read('struct command', { count: 5 })\nconst commands = table.run().map(c => ({ cmd: c.cmd, hex: '0x' + c.cmd.toString(16).padStart(2, '0'), name: c.name, handler: proto.at(c.fn).name.run() }))\n\nfunction crc16(bytes) {\n  let c = 0xffff\n  for (const b of bytes) {\n    c ^= b << 8\n    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff\n  }\n  return c\n}\n\nconst capture = files.bytes(ui.fixture('proto-frames.bin'))\nconst raw = capture.run().hex.match(/../g).map(x => parseInt(x, 16))\nconst frames = [], fields = []\nfor (let i = 0; i < raw.length;) {\n  if (raw[i] !== 0x7e) { i++; continue }\n  const len = raw[i + 1], cmd = raw[i + 2], payload = raw.slice(i + 3, i + 3 + len)\n  const crc = raw[i + 3 + len] << 8 | raw[i + 4 + len]\n  const known = commands.find(c => c.cmd === cmd)\n  frames.push({ at: i, size: len + 5, command: known ? known.name : '?', handler: known ? known.handler : null,\n    payload: payload.map(b => b.toString(16).padStart(2, '0')).join(' '), crc: '0x' + crc.toString(16), ok: crc16([cmd, ...payload]) === crc })\n  const n = frames.length - 1\n  fields.push({ name: `#${n} start`, offset: i, size: 1, value: '0x7e' }, { name: `#${n} length`, offset: i + 1, size: 1, value: len },\n    { name: `#${n} ${known ? known.name : 'command'}`, offset: i + 2, size: 1, value: cmd })\n  if (len) fields.push({ name: `#${n} payload`, offset: i + 3, size: len, value: frames[n].payload })\n  fields.push({ name: `#${n} crc`, offset: i + 3 + len, size: 2, value: frames[n].crc })\n  i += len + 5\n}\nconst pick = ui.selected('frames', frames[1])\n\nexport default ui.bench('A serial protocol: demo:proto', {\n  frames: ui.table({ title: 'Frames in the capture', columns: ['at', 'command', 'payload', 'crc', 'ok', 'handler'] }).of(frames),\n  hex: capture.as(ui.hex({ title: 'proto-frames.bin', fields })),\n  commands: ui.table({ title: 'COMMANDS[] (from the file)' }).of(commands),\n  handler: pick.handler ? proto.fn(pick.handler).il('hlil').as(ui.listing({ title: `${pick.handler}()` })) : ui.note('No handler for this command.'),\n  dispatch: proto.fn('dispatch').il('hlil').as(ui.listing({ title: 'dispatch()' })),\n  crc: proto.fn('crc16').il('hlil').as(ui.listing({ title: 'crc16() (polynomial 0x1021 = 4129)' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.frames"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "frames": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-frames.bin"
+     ]
+    },
+    "commands": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "handler": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "dispatch": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "crc": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "protocol",
+  "title": "A serial protocol: demo:proto",
+  "script": "// A serial protocol, decoded\n// The command table in demo:proto (struct command COMMANDS[]) is read from the file with a declared type; a\n// capture of frames (0x7e, length, command, payload, crc16) is split and checked in JavaScript with the same CRC\n// as the firmware's crc16(). Pick a frame: its bytes light up and its handler's code opens.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nproto.types.declare('struct command { unsigned char cmd; void *fn; const char *name; };')\nconst table = proto.data('COMMANDS').read('struct command', { count: 5 })\nconst commands = table.run().map(c => ({ cmd: c.cmd, hex: '0x' + c.cmd.toString(16).padStart(2, '0'), name: c.name, handler: proto.at(c.fn).name.run() }))\n\nfunction crc16(bytes) {\n  let c = 0xffff\n  for (const b of bytes) {\n    c ^= b << 8\n    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff\n  }\n  return c\n}\n\nconst capture = files.bytes(ui.fixture('proto-frames.bin'))\nconst raw = capture.run().hex.match(/../g).map(x => parseInt(x, 16))\nconst frames = [], fields = []\nfor (let i = 0; i < raw.length;) {\n  if (raw[i] !== 0x7e) { i++; continue }\n  const len = raw[i + 1], cmd = raw[i + 2], payload = raw.slice(i + 3, i + 3 + len)\n  const crc = raw[i + 3 + len] << 8 | raw[i + 4 + len]\n  const known = commands.find(c => c.cmd === cmd)\n  frames.push({ at: i, size: len + 5, command: known ? known.name : '?', handler: known ? known.handler : null,\n    payload: payload.map(b => b.toString(16).padStart(2, '0')).join(' '), crc: '0x' + crc.toString(16), ok: crc16([cmd, ...payload]) === crc })\n  const n = frames.length - 1\n  fields.push({ name: `#${n} start`, offset: i, size: 1, value: '0x7e' }, { name: `#${n} length`, offset: i + 1, size: 1, value: len },\n    { name: `#${n} ${known ? known.name : 'command'}`, offset: i + 2, size: 1, value: cmd })\n  if (len) fields.push({ name: `#${n} payload`, offset: i + 3, size: len, value: frames[n].payload })\n  fields.push({ name: `#${n} crc`, offset: i + 3 + len, size: 2, value: frames[n].crc })\n  i += len + 5\n}\nconst pick = ui.selected('frames', frames[1])\n\nexport default ui.bench('A serial protocol: demo:proto', {\n  frames: ui.table({ title: 'Frames in the capture', columns: ['at', 'command', 'payload', 'crc', 'ok', 'handler'] }).of(frames),\n  hex: capture.as(ui.hex({ title: 'proto-frames.bin', fields })),\n  commands: ui.table({ title: 'COMMANDS[] (from the file)' }).of(commands),\n  handler: pick.handler ? proto.fn(pick.handler).il('hlil').as(ui.listing({ title: `${pick.handler}()` })) : ui.note('No handler for this command.'),\n  dispatch: proto.fn('dispatch').il('hlil').as(ui.listing({ title: 'dispatch()' })),\n  crc: proto.fn('crc16').il('hlil').as(ui.listing({ title: 'crc16() (polynomial 0x1021 = 4129)' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [40, 60], children: [{ tabs: ['frames', 'commands'], active: 'frames' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['handler', 'dispatch', 'crc'], active: 'handler' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       40,
+       60
+      ],
+      "children": [
+       {
+        "tabs": [
+         "frames",
+         "commands"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "handler",
+       "dispatch",
+       "crc"
+      ],
+      "active": "handler"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Frames in the capture",
+    "opts": {
+     "title": "Frames in the capture",
+     "columns": [
+      "at",
+      "command",
+      "payload",
+      "crc",
+      "ok",
+      "handler"
+     ]
+    },
+    "value": [
+     {
+      "at": 0,
+      "size": 5,
+      "command": "ping",
+      "handler": "cmd_ping",
+      "payload": "",
+      "crc": "0xf1d1",
+      "ok": true
+     },
+     {
+      "at": 5,
+      "size": 7,
+      "command": "set-speed",
+      "handler": "cmd_set_speed",
+      "payload": "03 e8",
+      "crc": "0x541f",
+      "ok": true
+     },
+     {
+      "at": 12,
+      "size": 5,
+      "command": "start",
+      "handler": "cmd_start",
+      "payload": "",
+      "crc": "0xd7a3",
+      "ok": true
+     },
+     {
+      "at": 17,
+      "size": 5,
+      "command": "status",
+      "handler": "cmd_status",
+      "payload": "",
+      "crc": "0xa934",
+      "ok": true
+     },
+     {
+      "at": 22,
+      "size": 5,
+      "command": "stop",
+      "handler": "cmd_stop",
+      "payload": "",
+      "crc": "0xc782",
+      "ok": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "79f3ce27d8f2adf7",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "proto-frames.bin",
+    "opts": {
+     "title": "proto-frames.bin",
+     "fields": [
+      {
+       "name": "#0 start",
+       "offset": 0,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#0 length",
+       "offset": 1,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#0 ping",
+       "offset": 2,
+       "size": 1,
+       "value": 1
+      },
+      {
+       "name": "#0 crc",
+       "offset": 3,
+       "size": 2,
+       "value": "0xf1d1"
+      },
+      {
+       "name": "#1 start",
+       "offset": 5,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#1 length",
+       "offset": 6,
+       "size": 1,
+       "value": 2
+      },
+      {
+       "name": "#1 set-speed",
+       "offset": 7,
+       "size": 1,
+       "value": 33
+      },
+      {
+       "name": "#1 payload",
+       "offset": 8,
+       "size": 2,
+       "value": "03 e8"
+      },
+      {
+       "name": "#1 crc",
+       "offset": 10,
+       "size": 2,
+       "value": "0x541f"
+      },
+      {
+       "name": "#2 start",
+       "offset": 12,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#2 length",
+       "offset": 13,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#2 start",
+       "offset": 14,
+       "size": 1,
+       "value": 48
+      },
+      {
+       "name": "#2 crc",
+       "offset": 15,
+       "size": 2,
+       "value": "0xd7a3"
+      },
+      {
+       "name": "#3 start",
+       "offset": 17,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#3 length",
+       "offset": 18,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#3 status",
+       "offset": 19,
+       "size": 1,
+       "value": 64
+      },
+      {
+       "name": "#3 crc",
+       "offset": 20,
+       "size": 2,
+       "value": "0xa934"
+      },
+      {
+       "name": "#4 start",
+       "offset": 22,
+       "size": 1,
+       "value": "0x7e"
+      },
+      {
+       "name": "#4 length",
+       "offset": 23,
+       "size": 1,
+       "value": 0
+      },
+      {
+       "name": "#4 stop",
+       "offset": 24,
+       "size": 1,
+       "value": 49
+      },
+      {
+       "name": "#4 crc",
+       "offset": 25,
+       "size": 2,
+       "value": "0xc782"
+      }
+     ]
+    },
+    "value": {
+     "path": "<state>/ui/fixtures/proto-frames.bin",
+     "name": "proto-frames.bin",
+     "address": "0x0",
+     "size": 27,
+     "total": 27,
+     "hex": "7e0001f1d17e022103e8541f7e0030d7a37e0040a9347e0031c782"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto-frames.bin"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/ui/fixtures/proto-frames.bin"
+    ],
+    "tags": [
+     "file:proto-frames.bin"
+    ],
+    "hash": "00d2c1968e1a40f6",
+    "builder": false
+   },
+   "commands": {
+    "id": "commands",
+    "kind": "table",
+    "title": "COMMANDS[] (from the file)",
+    "opts": {
+     "title": "COMMANDS[] (from the file)"
+    },
+    "value": [
+     {
+      "cmd": 1,
+      "hex": "0x01",
+      "name": "ping",
+      "handler": "cmd_ping"
+     },
+     {
+      "cmd": 33,
+      "hex": "0x21",
+      "name": "set-speed",
+      "handler": "cmd_set_speed"
+     },
+     {
+      "cmd": 48,
+      "hex": "0x30",
+      "name": "start",
+      "handler": "cmd_start"
+     },
+     {
+      "cmd": 49,
+      "hex": "0x31",
+      "name": "stop",
+      "handler": "cmd_stop"
+     },
+     {
+      "cmd": 64,
+      "hex": "0x40",
+      "name": "status",
+      "handler": "cmd_status"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ecbe74da1969fafe",
+    "builder": false
+   },
+   "handler": {
+    "id": "handler",
+    "kind": "listing",
+    "title": "cmd_set_speed()",
+    "opts": {
+     "title": "cmd_set_speed()"
+    },
+    "value": [
+     {
+      "address": "0x11ae",
+      "text": "cmd_set_speed"
+     },
+     {
+      "address": "0x11ae",
+      "text": "{"
+     },
+     {
+      "address": "0x11b1",
+      "text": "    if (1 >= low32(arg1)) goto L_11e1;"
+     },
+     {
+      "address": "0x11c3",
+      "text": "    *(int32_t *)(0x4050) = (load8(arg0) << 8) | load8((arg0 + 1));"
+     },
+     {
+      "address": "0x11d5",
+      "text": "    printf(\"speed %d\n\");"
+     },
+     {
+      "address": "0x11e0",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x11e1",
+      "text": "L_11e1:"
+     },
+     {
+      "address": "0x11e6",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x11e7",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "cmd_set_speed",
+     "address": "0x11ae",
+     "calls": []
+    },
+    "ms": 5,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "34892caeb7fb6465",
+    "builder": false
+   },
+   "dispatch": {
+    "id": "dispatch",
+    "kind": "listing",
+    "title": "dispatch()",
+    "opts": {
+     "title": "dispatch()"
+    },
+    "value": [
+     {
+      "address": "0x128c",
+      "text": "dispatch"
+     },
+     {
+      "address": "0x128c",
+      "text": "{"
+     },
+     {
+      "address": "0x1297",
+      "text": "    if (low8(arg0) == 1) goto L_12cb;"
+     },
+     {
+      "address": "0x129b",
+      "text": "    if (low8(arg0) == 33) goto L_12e5;"
+     },
+     {
+      "address": "0x129f",
+      "text": "    if (low8(arg0) == 48) goto L_12ec;"
+     },
+     {
+      "address": "0x12a3",
+      "text": "    if (low8(arg0) == 49) goto L_12f3;"
+     },
+     {
+      "address": "0x12a7",
+      "text": "    if (low8(arg0) == 64) goto L_12c4;"
+     },
+     {
+      "address": "0x12b8",
+      "text": "    printf(\"unknown command 0x%02x\n\");"
+     },
+     {
+      "address": "0x12c2",
+      "text": "L_12c2:"
+     },
+     {
+      "address": "0x12c3",
+      "text": "    return one of(0xffffffff, result(call through a pointer));"
+     },
+     {
+      "address": "0x12c4",
+      "text": "L_12c4:"
+     },
+     {
+      "address": "0x12c9",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12cb",
+      "text": "L_12cb:"
+     },
+     {
+      "address": "0x12d0",
+      "text": "L_12d0:"
+     },
+     {
+      "address": "0x12df",
+      "text": "    (*load64((((low32(one of(...)) + (low32(one of(...)) * 2)) * 8) + 0x3d28)))(arg1, low32(arg2), arg2, low32(one of(0, 1, 2, 3, 4)) + (low32(one of(...)) * 2));"
+     },
+     {
+      "address": "0x12e3",
+      "text": "    goto L_12c2;"
+     },
+     {
+      "address": "0x12e5",
+      "text": "L_12e5:"
+     },
+     {
+      "address": "0x12ea",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12ec",
+      "text": "L_12ec:"
+     },
+     {
+      "address": "0x12f1",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12f3",
+      "text": "L_12f3:"
+     },
+     {
+      "address": "0x12f8",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12fa",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "dispatch",
+     "address": "0x128c",
+     "calls": []
+    },
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c4760346aac10d19",
+    "builder": false
+   },
+   "crc": {
+    "id": "crc",
+    "kind": "listing",
+    "title": "crc16() (polynomial 0x1021 = 4129)",
+    "opts": {
+     "title": "crc16() (polynomial 0x1021 = 4129)"
+    },
+    "value": [
+     {
+      "address": "0x1240",
+      "text": "crc16"
+     },
+     {
+      "address": "0x1240",
+      "text": "{"
+     },
+     {
+      "address": "0x1242",
+      "text": "    if (0 >= low32(arg1)) goto L_1286;"
+     },
+     {
+      "address": "0x1252",
+      "text": "    goto L_125d;"
+     },
+     {
+      "address": "0x1254",
+      "text": "L_1254:"
+     },
+     {
+      "address": "0x125b",
+      "text": "    if ((arg0 + signed(low32(arg1))) == (one of(one of((one of(...) + 1), arg0)) + 1)) goto L_1285;"
+     },
+     {
+      "address": "0x125d",
+      "text": "L_125d:"
+     },
+     {
+      "address": "0x126b",
+      "text": "L_126b:"
+     },
+     {
+      "address": "0x1281",
+      "text": "    if (low32(one of((low32(one of(...)) - 1), 8)) != 1) goto L_126b;"
+     },
+     {
+      "address": "0x1283",
+      "text": "    goto L_1254;"
+     },
+     {
+      "address": "0x1285",
+      "text": "L_1285:"
+     },
+     {
+      "address": "0x1285",
+      "text": "    return ite(low16(one of(...)) >= 0, (low32(one of(...)) + low32(one of(...))), (((low32(one of(...)) + low32(one of(...))) & 0xffff0000) | ((low16(one of(...)) + low16(one of(...))) ^ 0x1021)));"
+     },
+     {
+      "address": "0x1286",
+      "text": "L_1286:"
+     },
+     {
+      "address": "0x128b",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x128c",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "crc16",
+     "address": "0x1240",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "42831cda2ee1c95a",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 58,
+  "hasBench": true,
+  "reads": [
+   "selection.frames"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "frames",
+   "hex",
+   "commands",
+   "handler",
+   "dispatch",
+   "crc"
+  ],
+  "body": "// A serial protocol, decoded\n// The command table in demo:proto (struct command COMMANDS[]) is read from the file with a declared type; a\n// capture of frames (0x7e, length, command, payload, crc16) is split and checked in JavaScript with the same CRC\n// as the firmware's crc16(). Pick a frame: its bytes light up and its handler's code opens.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nproto.types.declare('struct command { unsigned char cmd; void *fn; const char *name; };')\nconst table = proto.data('COMMANDS').read('struct command', { count: 5 })\nconst commands = table.run().map(c => ({ cmd: c.cmd, hex: '0x' + c.cmd.toString(16).padStart(2, '0'), name: c.name, handler: proto.at(c.fn).name.run() }))\n\nfunction crc16(bytes) {\n  let c = 0xffff\n  for (const b of bytes) {\n    c ^= b << 8\n    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff\n  }\n  return c\n}\n\nconst capture = files.bytes(ui.fixture('proto-frames.bin'))\nconst raw = capture.run().hex.match(/../g).map(x => parseInt(x, 16))\nconst frames = [], fields = []\nfor (let i = 0; i < raw.length;) {\n  if (raw[i] !== 0x7e) { i++; continue }\n  const len = raw[i + 1], cmd = raw[i + 2], payload = raw.slice(i + 3, i + 3 + len)\n  const crc = raw[i + 3 + len] << 8 | raw[i + 4 + len]\n  const known = commands.find(c => c.cmd === cmd)\n  frames.push({ at: i, size: len + 5, command: known ? known.name : '?', handler: known ? known.handler : null,\n    payload: payload.map(b => b.toString(16).padStart(2, '0')).join(' '), crc: '0x' + crc.toString(16), ok: crc16([cmd, ...payload]) === crc })\n  const n = frames.length - 1\n  fields.push({ name: `#${n} start`, offset: i, size: 1, value: '0x7e' }, { name: `#${n} length`, offset: i + 1, size: 1, value: len },\n    { name: `#${n} ${known ? known.name : 'command'}`, offset: i + 2, size: 1, value: cmd })\n  if (len) fields.push({ name: `#${n} payload`, offset: i + 3, size: len, value: frames[n].payload })\n  fields.push({ name: `#${n} crc`, offset: i + 3 + len, size: 2, value: frames[n].crc })\n  i += len + 5\n}\nconst pick = ui.selected('frames', frames[1])\n\nexport default ui.bench('A serial protocol: demo:proto', {\n  frames: ui.table({ title: 'Frames in the capture', columns: ['at', 'command', 'payload', 'crc', 'ok', 'handler'] }).of(frames),\n  hex: capture.as(ui.hex({ title: 'proto-frames.bin', fields })),\n  commands: ui.table({ title: 'COMMANDS[] (from the file)' }).of(commands),\n  handler: pick.handler ? proto.fn(pick.handler).il('hlil').as(ui.listing({ title: `${pick.handler}()` })) : ui.note('No handler for this command.'),\n  dispatch: proto.fn('dispatch').il('hlil').as(ui.listing({ title: 'dispatch()' })),\n  crc: proto.fn('crc16').il('hlil').as(ui.listing({ title: 'crc16() (polynomial 0x1021 = 4129)' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.frames"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "frames": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto-frames.bin"
+     ]
+    },
+    "commands": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "handler": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "dispatch": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "crc": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A serial protocol: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A serial protocol: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "frames",
+      "anchor": "Tiles.frames",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "commands",
+      "anchor": "Tiles.commands",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "handler",
+      "anchor": "Tiles.handler",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "dispatch",
+      "anchor": "Tiles.dispatch",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "crc",
+      "anchor": "Tiles.crc",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}
