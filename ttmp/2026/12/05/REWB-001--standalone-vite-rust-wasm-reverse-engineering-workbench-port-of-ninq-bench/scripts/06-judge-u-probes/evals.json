@@ -1,0 +1,2 @@
+[ { "ws": "jp-p8-fixture", "code": "files.list('ui/fixtures/formats/*')" },
+  { "ws": "jp-p8-fixture", "code": "files.list(ui.fixture('formats') + '/*')" } ]

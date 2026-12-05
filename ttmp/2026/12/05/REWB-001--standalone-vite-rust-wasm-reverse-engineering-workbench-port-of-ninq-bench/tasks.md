@@ -33,3 +33,5 @@
 - [ ] Cosplay briefs: a rule for processes (stop only what you started, by PID; never pkill/killall), after user-A's pkill -f vite <!-- t:xfs7 -->
 - [x] Done: workspace.* and workspaces.* in eval, App.mutate, POST ws/<name>/state (merged from cosplay-r2 cell D, 7187932); producers still to do (rd76) <!-- t:4va2 -->
 - [x] Done (P2, part): bin.open/sections/bytes and row ops live on the demo binaries, ELF in Rust (merged from cosplay-r2 cell F, 67a8133); the seeded sections bench stays replayed for /usr/bin/ls <!-- t:5m4g -->
+- [ ] Page: a tile group's other tabs are hard to find when the strip overflows (app.css:50-51 from the original hides the strip's scrollbar, tabs up to 340 px; at 1280x720 the dsp 'rename' tab is off-screen); override in the port's CSS or show an overflow indicator (judge-u fix 3, users C and D) <!-- t:akbd -->
+- [ ] Docs: list the decode handle's methods (leaves()/check, tree(), stats(), ok(), is()) and the byte-order step in agent.md, and comment fmt.js:1390-1398 (upstream, imports/ is read-only: note for the original; judge-u fix 4) <!-- t:3dyj -->

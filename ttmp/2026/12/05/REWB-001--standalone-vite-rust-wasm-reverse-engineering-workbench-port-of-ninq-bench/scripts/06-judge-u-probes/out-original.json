@@ -1,0 +1,396 @@
+{
+ "p1-negative-at.js": {
+  "problem": null,
+  "tiles": {
+   "crc": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "crc16": 55068
+     }
+    ]
+   },
+   "pos6": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "algo": "crc16/ccitt-false",
+      "from": 0,
+      "to": 6,
+      "at": 6,
+      "size": 2,
+      "endian": "le",
+      "samples": 1
+     }
+    ]
+   },
+   "neg2": {
+    "kind": "table",
+    "error": null,
+    "value": []
+   },
+   "neg1": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "algo": "crc16/ccitt-false",
+      "from": 0,
+      "to": "the checksum",
+      "at": -1,
+      "size": 2,
+      "endian": "le",
+      "samples": 1
+     }
+    ]
+   }
+  }
+ },
+ "p2-checksum-all.js": {
+  "problem": null,
+  "tiles": {
+   "four": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "algo": "sum8",
+      "from": 0,
+      "to": "the checksum",
+      "at": -1,
+      "size": 1,
+      "endian": null,
+      "samples": 4
+     },
+     {
+      "algo": "sum8",
+      "from": 1,
+      "to": "the checksum",
+      "at": -1,
+      "size": 1,
+      "endian": null,
+      "samples": 4
+     }
+    ]
+   },
+   "all": {
+    "kind": "table",
+    "error": null,
+    "value": []
+   },
+   "but97": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "algo": "sum8",
+      "from": 0,
+      "to": "the checksum",
+      "at": -1,
+      "size": 1,
+      "endian": null,
+      "samples": 143
+     }
+    ]
+   },
+   "align12": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "at": 0,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 12"
+     },
+     {
+      "at": 1,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x59, 0x56, 0x52, 0x51, 0x4e, 0x4a",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 2,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 12"
+     },
+     {
+      "at": 3,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x46, 0x48, 0x49, 0x4a, 0x4b, 0x4c",
+      "as": "u8",
+      "why": "6 values in 12 samples"
+     },
+     {
+      "at": 4,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 12"
+     },
+     {
+      "at": 5,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x6e, 0x70, 0x71, 0x71, 0x72, 0x72",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 6,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x27",
+      "as": "u8",
+      "why": "the same in all 12"
+     },
+     {
+      "at": 7,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x1f, 0x1c, 0x1c, 0x15, 0x18, 0xd",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 8,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 12"
+     },
+     {
+      "at": 9,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x53, 0x51, 0x4f, 0x48, 0x48, 0x3b",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": -1,
+      "size": 1,
+      "guess": "checksum",
+      "values": "0x53, 0x51, 0x4f, 0x48, 0x48, 0x3b",
+      "as": "u8.check(sum8())",
+      "why": "sum8 of every byte before it, in all 12"
+     }
+    ]
+   },
+   "align144": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "at": 0,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x0, 0x2",
+      "as": "u8",
+      "why": "2 values in 144 samples"
+     },
+     {
+      "at": 1,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x59, 0x56, 0x52, 0x51, 0x4e, 0x4a",
+      "as": "u8",
+      "why": "different in most samples"
+     },
+     {
+      "at": 2,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 144"
+     },
+     {
+      "at": 3,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x46, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x45, 0x44, 0xff, 0x43, 0x42, 0x41, 0x40, 0x3f, 0x3e, 0x3b, 0x3c, 0x3a, 0x39, 0x38, 0x37, 0x36, 0x34, 0x33, 0x35, 0x31, 0x32, 0x30, 0x2f, 0x3d, 0x47",
+      "as": "u8",
+      "why": "32 values in 144 samples"
+     },
+     {
+      "at": 4,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x0, 0x7f",
+      "as": "u8",
+      "why": "2 values in 144 samples"
+     },
+     {
+      "at": 5,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x6e, 0x70, 0x71, 0x72, 0x74, 0x73, 0x76, 0x75, 0x77, 0x78, 0x79, 0x7a, 0x7c, 0x7b, 0x7d, 0x7f, 0x7e, 0x81, 0x80, 0x82, 0x83, 0x85, 0x84, 0x86, 0x87, 0x88, 0x89, 0x6f",
+      "as": "u8",
+      "why": "28 values in 144 samples"
+     },
+     {
+      "at": 6,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x27",
+      "as": "u8",
+      "why": "the same in all 144"
+     },
+     {
+      "at": 7,
+      "size": 1,
+      "guess": "a few values",
+      "values": "0x1f, 0x1c, 0x15, 0x18, 0xd, 0x19, 0x14, 0x11, 0x17, 0x10, 0xb, 0xa, 0x8, 0x12, 0x0, 0x6, 0x9, 0xe, 0x3, 0x2, 0x1, 0xc, 0x7, 0xf, 0x16, 0x13, 0x1a, 0x1b, 0x1d, 0x20, 0x22, 0x21, 0x25, 0x2d, 0x2b, 0x24, 0x31, 0x36, 0x34, 0x28, 0x29, 0x33, 0x30, 0x2f, 0x3d, 0x35, 0x3b, 0x43, 0x3c, 0x39, 0x3f, 0x27, 0x2a, 0x2e, 0x26, 0x1e, 0x23, 0x2c",
+      "as": "u8",
+      "why": "58 values in 144 samples"
+     },
+     {
+      "at": 8,
+      "size": 1,
+      "guess": "constant",
+      "values": "0x0",
+      "as": "u8",
+      "why": "the same in all 144"
+     },
+     {
+      "at": 9,
+      "size": 1,
+      "guess": "varies",
+      "values": "0x53, 0x51, 0x4f, 0x48, 0x48, 0x3b",
+      "as": "u8",
+      "why": "different in most samples"
+     }
+    ]
+   },
+   "header": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "algo": "crc16/ccitt-false",
+      "from": 0,
+      "to": 30,
+      "at": 30,
+      "size": 2,
+      "endian": "le",
+      "samples": 1
+     }
+    ]
+   }
+  }
+ },
+ "p3-of-fn.js": {
+  "problem": "A plain function can't go here. Use live(fn), or pass the function to a method that records it.\n  at jp-p3-of-fn.js:7",
+  "tiles": {}
+ },
+ "p4-run-typo.js": {
+  "problem": null,
+  "tiles": {
+   "typo": {
+    "kind": "auto",
+    "error": "Tile 'typo' is undefined. Is it declared above the bench?",
+    "value": null
+   },
+   "handle": {
+    "kind": "auto",
+    "error": "F has no field or method bb. Did you mean b? Fields: a, b. Methods: path, run, grammar, span, issues, ok, bytes, decode, hex, leaves, tree, docs, is, stats, toJSON, as, select, map, where, sort, limit, unique, pick, first, last, at, count, any, every.",
+    "value": null
+   },
+   "right": {
+    "kind": "badge",
+    "error": null,
+    "value": 2
+   }
+  }
+ },
+ "p5-source-as.js": {
+  "problem": "The source <state>/ui/fixtures/formats/logger-dump.bin has no as. It has: desc, name, stream, data, size, from, slice, hex, length, decode, toJSON, toString.",
+  "tiles": {}
+ },
+ "p6-issues-as.js": {
+  "problem": "not a function\n  at jp-p6-issues-as.js:6",
+  "tiles": {}
+ },
+ "p6b-issues-as-in-builder.js": {
+  "problem": null,
+  "tiles": {
+   "ok": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "a": 1
+     }
+    ]
+   },
+   "issues": {
+    "kind": "auto",
+    "error": "not a function",
+    "value": null
+   }
+  }
+ },
+ "p7-file-path.js": {
+  "problem": "ui/fixtures/formats/logo.png is not a file\n  at jp-p7-file-path.js:5",
+  "tiles": {}
+ },
+ "p8-fixture.js": {
+  "problem": null,
+  "tiles": {
+   "path": {
+    "kind": "table",
+    "error": null,
+    "value": [
+     {
+      "path": "<state>/ui/fixtures/formats/logo.png",
+      "n": 1206
+     }
+    ]
+   }
+  }
+ },
+ "list-title": [
+  {
+   "name": "jp-title",
+   "title": "jp-title: a long first comment line",
+   "modified": 1796511188.5051594
+  }
+ ],
+ "eval-files-list": {
+  "value": [
+   "<state>/ui/fixtures/formats/archive.zip",
+   "<state>/ui/fixtures/formats/blob.bin",
+   "<state>/ui/fixtures/formats/changelog.gz",
+   "<state>/ui/fixtures/formats/contrast-test.escpr",
+   "<state>/ui/fixtures/formats/dsp-session.pcap",
+   "<state>/ui/fixtures/formats/logger-dump.bin",
+   "<state>/ui/fixtures/formats/logo.png",
+   "<state>/ui/fixtures/formats/loopback.pcap",
+   "<state>/ui/fixtures/formats/neutral-header.escpr",
+   "<state>/ui/fixtures/formats/proto.bin",
+   "<state>/ui/fixtures/formats/proto.hex",
+   "<state>/ui/fixtures/formats/proto.srec",
+   "<state>/ui/fixtures/formats/terminfo-xterm"
+  ],
+  "logs": [],
+  "changed": [],
+  "ms": 43,
+  "evidence": {
+   "basis": "static",
+   "assumes": []
+  }
+ }
+}
