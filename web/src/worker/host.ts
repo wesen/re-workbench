@@ -356,6 +356,30 @@ export class BenchHost implements EngineHost {
     return js.get('__error') + (line ? `\n  at ${name}:${line}` : '')
   }
 
+  /** bench.py: Runner.reset() runs on the eval's own host when workspace.run() runs the script there. That run happens
+   *  in a Runner of its own here (a QuickJS context cannot be re-entered), so its host's answer fields take over. */
+  adopt(other: BenchHost) {
+    this.logs = [...other.logs]
+    this.changed = other.changed.map(c => [...c] as [string, string])
+    this.evidence = [...other.evidence]
+    this.notes = [...other.notes]
+    this.reports = [...other.reports]
+    this.reportEvidence = [...other.reportEvidence]
+    this.earlier = { ...other.earlier }
+    this.declared = [...other.declared]
+    this.reads = new Set(other.reads)
+    this.slices = { ...other.slices }
+    this.keys = { ...other.keys }
+    this.effects = [...other.effects]
+    this.selectors = [...other.selectors]
+    this.producers = [...other.producers]
+    this.docs = { ...other.docs }
+    this.bench = other.bench
+    this.uiState = { ...other.uiState }
+    this.params = { ...other.params }
+    this.uiSelection = { ...other.uiSelection }
+  }
+
   dispose() { this.engine.closeFiles(); this.js?.dispose(); this.js = null }
 }
 
