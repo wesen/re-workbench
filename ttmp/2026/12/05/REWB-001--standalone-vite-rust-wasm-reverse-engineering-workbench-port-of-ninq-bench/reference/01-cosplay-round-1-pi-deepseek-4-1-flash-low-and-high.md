@@ -142,3 +142,32 @@ there too. This is recorded as an open task.
   - OPFS persistence (d8s4);
   - producers (rd76);
   - a first engine op of P2, against its recordings.
+
+## Blind judge (added 2026-12-05, after the first write-up)
+
+The scores above were mine, made knowing which cell was which. A Claude subagent then judged the four outputs blind,
+with the cell letters scrubbed, and verified every citation in a clean checkout at `022a2a6`. Its verdict is
+`scripts/04-cosplay-r1/results/judge-verdict.md` (key `judge-verdict` → `judge-r1-key.json`: answers-1 = A,
+answers-2 = C, impl-1 = B, impl-2 = D); its diary is `diary/03-diary-judge-r1.md`.
+
+| | A (Q, high) | C (Q, low) |
+|---|---|---|
+| Judge's score (mine) | 8.5 (9.0) / 10 | 9.5 (9.5) / 10 |
+| Invalid citations | 5 of 67 | 0 of 51 |
+| Factual errors | 4 | 1 |
+| Friction usefulness (0–3 per item) | 16 over 8 items | 18 over 10 items |
+
+- **A lost more than I took off.**
+  - Q2 leaves out that the fallback happens only when the script body equals the recording's.
+  - Q3's "one size check instead of a hundred" is wrong: there are 33 files, and each file's size is still checked.
+  - Q4 puts the path rewrite before hashing, which is the wrong order.
+  - A's own citation checker had confirmed only that each cited line exists, not that it shows the claim.
+- **A shared error.** Both friction lists claim the guide lacks the reasons a recorded hash differs, but
+  `guide:1438–1441` (the P1 status) has them. I acted on that item anyway, and §21.2 now repeats them.
+- **The eval ports.** B wrote 18 tests: 17 are justified by the original, and 1 asserts port-only behaviour (the replayed
+  bench's note). D wrote 13: 12 justified, and 1 required only by the brief. The two ports have identical code paths and
+  are faithful to `bench.py:766–782` line by line. D's test header is wrong about `scriptProblem`.
+- **A bug the hidden suite could not see.** An eval snippet that needs an op the worker lacks left that op in the host's
+  `engine.missing`, so the next forced run switched a live bench to its recording. Fixed in `558ff16`, with a regression
+  test.
+- **Low against high, again.** The judge agrees: the low cell's answers were at least as good.

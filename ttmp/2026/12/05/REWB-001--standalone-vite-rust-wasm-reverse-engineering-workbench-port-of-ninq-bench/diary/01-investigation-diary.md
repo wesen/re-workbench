@@ -1043,3 +1043,101 @@ original's dynamic analysis.
   - `sections`: `bin.open bin.sections rows.first rows.where value.eq value.gt value.prop`.
   - `sections` reads `/usr/bin/ls` by default, a file of the recording machine, so even with its ops
     it stays replayed for that parameter. A task built on it must use the demo binaries.
+
+## Step 14: Cosplay round 2 — harder tasks, the original made available, the full turn structure
+
+Round 2 runs the playbook's whole protocol, with tasks whose answer is not in the brief:
+1. a design turn;
+2. a blind judge and a blind review of the designs;
+3. revision and implementation;
+4. hidden acceptance;
+5. a report turn, where each agent explains its own results.
+
+Eight Pi cells: 2 tasks × thinking low/high × 2 runs. In parallel, a Claude judge scores round 1's outputs blind.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 13.
+**Assistant interpretation:** Make harder tasks and evaluate them properly (judge, review, report turn).
+**Inferred user intent:** Find where cheap agents stop being able to do this repository's work.
+**Commit (code):** N/A (the experiment's material stays outside the repository until the report turn)
+
+### What I did
+- **Task S, "sections in the browser".**
+  - The work: port `bin.open`, `bin.sections` and `bin.bytes`, and the row and value ops (`rows.where/first/map`,
+    `value.prop/eq/gt`, plan lambdas, `.run()`), with ELF parsing in `rust/rewb-wasm`.
+  - Fixed surface: `App.run(name)` gives the original's tiles, for scripts of that kind on the demo binaries.
+- **Task W, `workspace.*` in eval and `POST /state`.**
+  - The work: port `do_ws`, `do_wss`, `App.mutate` and the route.
+  - Fixed surface: the answers of `App.eval` and `App.mutate`, and what they leave behind (script, `stateNow`,
+    history).
+  - Unstated, for the agent to find: QuickJS's door is synchronous, while the worker's App methods are async.
+- **Hidden oracle.** `r2/scripts/01-record-oracles.py` runs the Python `App`, on a fresh copy of a pristine state per
+  case. It records:
+  - 11 S workspaces (both the preset over `demo:dwx` and `demo:libtlv`, and edge cases: empty `first()`, a typo'd
+    column, a missing demo, `.bss`, bytes of `.text`);
+  - 30 eval snippets;
+  - 6 `/state` bodies.
+
+  Keys that change from run to run (`time`, `modified`, `ms`, `seq`) are dropped on both sides.
+- **Hidden suite `hidden-r2.test.ts`.** It mirrors `live.test.ts`'s comparison. On the base, the 3 control cases pass
+  and all 44 others fail, for the expected reasons:
+  - S: `'bin.open' is not in the browser version yet`;
+  - W: `workspace.name arrives in a later phase`;
+  - M: `app.mutate is not a function`.
+- **The original, made available.** Round 1's brief had said the original "is not set up". This time a shared,
+  read-only folder (`../2026-12-05--re-workbench-shared/`) holds:
+  - a pristine state copy, `ninq-state`;
+  - `ccshim` (gcc behind clang, as `prepare.sh` does it);
+  - `venv`, a symlink to `.venv-golden`.
+
+  The brief gives the recipe and points to round 1's recorder as an example. It requires tests against recorded
+  answers.
+- **Bookkeeping.**
+  - Diary and design-note numbers are assigned per cell (04–11). Round 1's judge is 03.
+  - The blind key is in `r2/results/r2-config-key.json`: A, F = S high; B, H = S low; C, G = W high; D, E = W low.
+  - The judge rubric and the review protocol were written before any design was read.
+- **Launch.** Turn 1 started at 16:32 from `e678a11`, through the kit's launcher.
+
+### Why
+- Round 1's tasks were too easy to separate the thinking levels (playbook §9: the answer was in the brief). S needs
+  Rust + TypeScript + exact Python-compatible output; W needs a design decision about synchronous doors.
+- Two runs per cell show how much one configuration varies against itself.
+
+### What worked
+- The hidden suite's controls pass on the base; the harness compares what it should.
+
+### What didn't work
+- The first oracle run failed:
+  `binqlib.errors.BinqError: Building the toy driver failed: /usr/bin/ld: cannot find -lstdc++`.
+  A fresh state copy rebuilds the toy driver, whose build key includes the compiler path. Fixed by putting
+  `prepare.sh`'s gcc shim (`build/ccshim`) on `PATH`.
+- `sections` defaults to `/usr/bin/ls`, which stays replayed whatever ops exist. The S oracle sets the preset's
+  `file` parameter to demo binaries in the script's `.state({ params })`.
+
+### What I learned
+- The original's own answers include quirks a "fix" would break. For example, `.rodata @ 0x2000` answers
+  `Address 0x2000 is outside dwxread` for 512 bytes. The hidden suite therefore measures faithfulness, not plausibility.
+- The demos' build key does not include the compiler and they are built with `-g0`, so a copied state reuses the
+  bundled binaries. Agents recording from the shared state get the same bytes the worker has.
+
+### What was tricky to build
+- Keeping the hidden material away from the agents while giving them the original. The shared folder holds only the
+  state, the shim and the environment; the coordinator folder is out of bounds in the brief.
+
+### What warrants a second pair of eyes
+- The shared `venv` is the main checkout's `.venv-golden` through a symlink: an agent that ignores "never install"
+  could change it.
+
+### What should be done in the future
+- After turn 1:
+  - pack the designs blind;
+  - a judge session (rubric) and a reviewer session (protocol, in a clean checkout at `e678a11`);
+  - verify the reviews' load-bearing claims;
+  - send each cell its review (turn 2).
+
+### Code review instructions
+- Coordinator material: `/home/manuel/code/wesen/2026-12-05--re-workbench-cosplay/r2/` (it moves into the ticket after
+  the report turn).
+
+### Technical details
+- Turn 1: `AGENT_TIMEOUT=5400`. Turn 2 will use `03-resume-turn.sh` with per-cell prompts and `AGENT_TIMEOUT=10800`.
