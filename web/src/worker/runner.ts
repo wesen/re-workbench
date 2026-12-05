@@ -6,7 +6,7 @@ import { BinqError } from './protocol'
 import { BenchHost, type HostApp } from './host'
 import { Cancelled, NotPorted } from './engine'
 import { autoKind, body, compact, normalize, readState, tools } from './tools'
-import { dumps, sha1Hex } from './pyjson'
+import { dumps, plainNumbers, sha1Hex } from './pyjson'
 
 const now = () => performance.now() / 1000
 const basename = (p: string) => p.split('/').pop() ?? p
@@ -385,6 +385,9 @@ export class Runner {
     out.tags = [...new Set([...out.paths.map((x: string) => `file:${basename(x)}`), ...(opts.provides || [])])].sort()
     const what = dumps([out.kind, out.opts, out.value, out.error, out.context ?? null, out.evidence], { sortKeys: true })
     out.hash = sha1Hex(what).slice(0, 16)                         // the page redraws a tile only when this changes
+    // …and only now do the numbers a Python float was say so: the hash needed `0.0` where JavaScript writes `0`,
+    // the tile the page and the tests see holds numbers (wire() would turn a Number object into {})
+    out.value = plainNumbers(out.value) as any
     return out
   }
 

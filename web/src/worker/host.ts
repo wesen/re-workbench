@@ -1,10 +1,12 @@
 // One script run in QuickJS, and the door it talks through: binqlib/host.py (Host), ninqlib/host.py (NinqHost) and
 // ninqlib/bench.py (BenchHost) as one class. Every ability a script has comes from a do_* handler here.
 import { BinqError } from './protocol'
-import { Engine, Evidence, NotPorted, type Plan } from './engine'
+import { Engine, Evidence, NotPorted, type EngineHost, type OpenedFile, type Plan } from './engine'
+import './ops_ui'                                  // registers bin.sections/bin.bytes (ops_ui.ts) and bin.open (elf.ts)
 import { Js, JSException, MEMORY, STACK } from './qjs'
 import { JS, SCRIPT_LIBS } from './sources'
 import { fmtCodec, FMT_MAX, fromB64, toB64 } from './codec'
+import { PyFloat } from './pyjson'
 import { STATE, normalizePath, onMachine, type Vfs } from './vfs'
 
 export const OFFSET = 100000
@@ -35,7 +37,7 @@ export interface HostApp {
   readLib?(path: string): string | null
 }
 
-export class BenchHost {
+export class BenchHost implements EngineHost {
   // binq Host
   params: Record<string, any> = {}
   allow: Set<string>
@@ -72,7 +74,14 @@ export class BenchHost {
   constructor(public app: HostApp, public wsName: string) {
     this.allow = new Set(app.config.allow)
     this.script = `${app.config.state}/workspaces/${wsName}.js`
+    this.engine.host = this                        // engine.py: Engine(host) — paths, permissions, live lambdas
   }
+
+  // --- what the engine asks of its host (EngineHost) --------------------------------------------------------
+  resolve(path: string) { return this.vfs.resolve(path) }
+  mayRead(path: string) { return this.vfs.mayRead(path) }
+  isFile(path: string) { return this.vfs.isFile(path) }
+  readFile(path: string) { return this.vfs.read(path) }
 
   get vfs() { return this.app.vfs }
 
@@ -239,7 +248,7 @@ export class BenchHost {
 
   // --- ninq/fmt: bytes for the decoder, and codecs ---------------------------------------------------------
   /** A file of the recording machine (/bin/ls): not here, so the bench is replayed. */
-  private machine(path: string) {
+  machine(path: string) {
     if (!this.vfs.isFile(path) && !this.vfs.isDir(path) && onMachine(path))
       throw new NotPorted(`file:${normalizePath(path)}`, `${path} is a file of the machine the recordings were made on; the browser has no copy of it`)
   }
@@ -347,10 +356,11 @@ export class BenchHost {
     return js.get('__error') + (line ? `\n  at ${name}:${line}` : '')
   }
 
-  dispose() { this.js?.dispose(); this.js = null }
+  dispose() { this.engine.closeFiles(); this.js?.dispose(); this.js = null }
 }
 
 function big(v: unknown): unknown {
+  if (v instanceof PyFloat) return v.value                       // a Python float is a number to the script
   if (typeof v === 'bigint') return Math.abs(Number(v)) > 2 ** 53 - 1 ? { $big: v.toString() } : Number(v)
   if (Array.isArray(v)) return v.map(big)
   if (v && typeof v === 'object' && !(v instanceof Uint8Array)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, big(x)]))

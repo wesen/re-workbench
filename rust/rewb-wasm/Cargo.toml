@@ -1,9 +1,9 @@
 [package]
 name = "rewb-wasm"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 publish = false
-description = "The workbench's Rust side, compiled to wasm32 for the bench worker (REWB-001). P1: codecs."
+description = "The workbench's Rust side, compiled to wasm32 for the bench worker (REWB-001). Codecs and ELF files."
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -11,6 +11,9 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 lzma-rs = { version = "0.3", default-features = false }
 bzip2 = "0.6"                                   # default backend: libbz2-rs-sys, a pure-Rust libbzip2
+# read_core + elf only: the default features bring a decompressor (ruzstd) that is not in the offline registry,
+# and this module parses ELF files and nothing else.
+object = { version = "0.36.7", default-features = false, features = ["read_core", "elf"] }
 
 [profile.release]
 opt-level = "s"
