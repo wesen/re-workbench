@@ -402,6 +402,29 @@ export class Runner {
     return this.execute(source, state, `return __ninq_produce(${JSON.stringify(feed)})`)[0]
   }
 
+  /** bench.py: Runner.eval. The code runs after the workspace's script, in the same JS context, so it sees the
+   *  script's top-level names; do_eval_result keeps its value for this answer. The bench's tiles are not worked out,
+   *  and its last run is left alone. */
+  eval(source: string, code: string, memory: Record<string, any> | null = null): Record<string, any> {
+    const [saved] = readState(source)
+    const state = { ...saved, ...(memory || {}) }
+    let [problem, took] = this.execute(source, state, code)
+    let h = this.host!                              // (apply() inside the code may mark the runner stale; this host stays ours)
+    if (problem && h.evalValue === null && !problem.includes('eval:')) {
+      // the workspace script failed before the code ran: run the code alone, with no bench script at all
+      const [problem2, took2] = this.execute("import { ui } from 'ninq/ui'\n", {}, code)
+      took = took2
+      h = this.host!
+      if (problem2) return { error: problem2, scriptProblem: problem, logs: [...h.logs] }
+      return { value: h.evalValue, logs: [...h.logs], note: 'The workspace script failed, so this ran without it: ' + problem,
+        changed: h.changed, ms: Math.round(took * 1000) }
+    }
+    if (problem) return { error: problem, logs: [...h.logs], changed: h.changed }
+    const ev = h.evidence.length ? h.evidence[h.evidence.length - 1] : null
+    return { value: h.evalValue, logs: [...h.logs], changed: h.changed, ms: Math.round(took * 1000),
+      evidence: ev ? { basis: ev.basis, assumes: Object.keys(ev.assumptions).sort() } : null }
+  }
+
   forget() { /* the engine has no memo yet */ }
 
   invalidate() { this.stale = true; this.last = null }

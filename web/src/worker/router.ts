@@ -6,7 +6,6 @@ const eq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i)
 
 const NOT_YET: Record<string, string> = {
   apply: 'Applying a tray (names, patches, files) needs the engine (phase 5).',
-  eval: 'eval() arrives with workspace.* in a later phase.',
   state: 'Changing a workspace with workspace.* (POST /state) arrives in a later phase; dispatch actions instead.',
   agent: 'The agent arrives in phase 5.',
   proposal: 'Proposals come with the agent (phase 5).',
@@ -45,7 +44,7 @@ export async function route(app: App, r: Request): Promise<unknown> {
     if (eq(rest, ['proposal']) && m === 'GET') return null
     if (rest[0] === 'proposal') throw new BinqError(NOT_YET.proposal)
     if (eq(rest, ['apply'])) throw new BinqError(NOT_YET.apply)
-    if (eq(rest, ['eval'])) throw new BinqError(NOT_YET.eval)
+    if (eq(rest, ['eval']) && m === 'POST') return app.eval(name, String(body.code ?? ''))
     if (eq(rest, ['state'])) throw new BinqError(NOT_YET.state)
   }
   throw new BinqError(`No API ${m} /${parts.join('/')}`, undefined, 404)

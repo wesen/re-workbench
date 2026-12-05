@@ -288,6 +288,15 @@ export class App implements HostApp {
     return state
   }
 
+  /** POST /ws/<name>/eval: run a snippet against the workspace, after its script (server.py: the eval branch).
+   *  The answer is Runner.eval's, unchanged: what the code gave back, its logs, what it changed, and its evidence. */
+  async eval(name: string, code: string): Promise<Record<string, any>> {
+    await this.ready
+    const out = this.runner(name).eval(this.workspaces.read(name), code, this.overlay(name))
+    this.event('eval', { name, by: 'person' })
+    return out
+  }
+
   async create(name: string, preset?: string | null, source?: string | null) {
     await this.ready
     const made = this.workspaces.create(name, source, preset)
