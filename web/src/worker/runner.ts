@@ -101,6 +101,7 @@ export class Runner {
     const [saved, info] = readState(source)
     const state = { ...saved, ...(memory || {}) }
     this.missing = new Set()
+    this.host?.engine.missing.clear()                // what this run needs, not what an earlier eval asked for
     const [problem, took] = this.execute(source, state)
     const h = this.host!
     const bench = h.bench || { title: this.name, tiles: {}, state: {} }
@@ -406,6 +407,15 @@ export class Runner {
    *  script's top-level names; do_eval_result keeps its value for this answer. The bench's tiles are not worked out,
    *  and its last run is left alone. */
   eval(source: string, code: string, memory: Record<string, any> | null = null): Record<string, any> {
+    // An op the snippet needs and the worker lacks says nothing about the bench: keep it out of what App.fallback reads.
+    const missing = new Set(this.missing), engineMissing = new Set(this.host?.engine.missing ?? [])
+    try { return this.evalNow(source, code, memory) } finally {
+      this.missing = missing
+      if (this.host) this.host.engine.missing = engineMissing
+    }
+  }
+
+  private evalNow(source: string, code: string, memory: Record<string, any> | null): Record<string, any> {
     const [saved] = readState(source)
     const state = { ...saved, ...(memory || {}) }
     let [problem, took] = this.execute(source, state, code)

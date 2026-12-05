@@ -142,6 +142,16 @@ describe('the eval event and the route', () => {
     expect(again.problem).toBeNull()
   })
 
+  it('does not make a live bench replayed when the snippet needs an op the worker lacks', async () => {
+    // (found by the blind judge of cosplay round 1: the snippet's missing op stayed in the host's engine.missing, and
+    // the next forced run switched firmware to its recording.) Any op the worker does not have will do here.
+    await app.run('firmware')
+    const out = await app.eval('firmware', "return bin('demo:proto').fns().run()")
+    expect(out.error).toMatch(/is not in the browser version yet/)
+    await app.run('firmware', true)
+    expect(app.replays.has('firmware')).toBe(false)
+  })
+
   it('answers POST ws/<name>/eval with the answer', async () => {
     const out = await route(app, { id: 1, method: 'POST', path: 'ws/firmware/eval', body: { code: 'return at.value' } })
     expect((out as any).value).toBe(4240)
