@@ -56,7 +56,7 @@ What is fixed: `App.eval(name, code)` returns the same answer object as the orig
 - A hidden suite compares `App.eval` with the Python original's answers for a set of snippets."
 **Assistant interpretation:** Port the eval route end to end in the worker: `Runner.eval`, `App.eval`, the router branch, with tests, matching the Python original's answers field for field.
 **Inferred user intent:** The console/agent use of the bench (evaluate a snippet against a workspace) must work in the browser build exactly as it does against the Python server.
-**Commit (code):** pending
+**Commit (code):** 7d77515 — "REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval"
 
 ### What I did
 - Read `imports/epson-driver-2026-12-05/tools/ninqlib/bench.py` `Runner.eval` (lines 766–782), `Runner.execute` (444–474) and `BenchHost.do_eval_result` / `do_ws`.
@@ -122,7 +122,7 @@ work in `App.eval` (state overlay, event), and the router branch. `workspace.*` 
 **User prompt (verbatim):** see Step 1
 **Assistant interpretation:** Write the port so that `App.eval(name, code)` answers what `Runner.eval` answers in Python, and `POST ws/<name>/eval` reaches it.
 **Inferred user intent:** A snippet can be evaluated against a workspace in the browser build, exactly as against the Python server.
-**Commit (code):** pending
+**Commit (code):** 7d77515 — "REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval"
 
 ### What I did
 - `web/src/worker/runner.ts`: added `eval(source, code, memory = null)`, a line-for-line port of `bench.py:766-782`:
@@ -195,7 +195,7 @@ route, and ran the whole suite. One temporary probe test drove the exploration a
 **User prompt (verbatim):** see Step 1
 **Assistant interpretation:** Pin the answers with my own tests, keep `tsc -b` clean, and keep the whole suite green.
 **Inferred user intent:** The port must be validated the way the rest of the worker is: against tests that use the real bundle and QuickJS.
-**Commit (code):** pending
+**Commit (code):** 7d77515 — "REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval"
 
 ### What I did
 - `web/src/test/eval.test.ts`, using `testApp()` and the live presets `firmware`, `files`, `scan`, `state`:
@@ -274,5 +274,5 @@ Suite baseline of this worktree: 133 tests in 5 files, all passing after the cha
 The code and its tests went in one commit; the diary (this file) with them.
 
 ### Evidence and commits
-- `REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval`
+- 7d77515 — `REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval` (code, tests, this diary's Steps 1–3)
 - Branch `cosplay-r1/b`, not pushed.
