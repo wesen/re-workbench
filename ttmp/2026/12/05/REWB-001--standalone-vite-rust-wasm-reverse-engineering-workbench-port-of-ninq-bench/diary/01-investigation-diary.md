@@ -1236,3 +1236,141 @@ under `web/` or `rust/`. They are now judged and reviewed blind, in parallel.
 ### Technical details
 - Judge and reviewer folder: `/home/manuel/code/wesen/2026-12-05--re-workbench-judge-r2/`.
 - Worktrees: `../2026-12-05--re-workbench-worktrees/{judge-r2,review-r2}`.
+
+## Step 16: Round 2's designs judged and reviewed; the user track launched; turn 2 under way
+
+The blind judge and the blind reviewer of round 2's design notes both finished; their branches are merged (`eab6f85`,
+`b45a83b`). I checked the reviews' load-bearing claims against the original and sent each cell its own review
+(turn 2, 17:12).
+
+The user then asked whether the cosplay agents had used the UI. They had not: no cell in either round ran the dev
+server or a browser. The user chose to add a user track with both kinds, now, launched at 17:11.
+
+### Prompt Context
+**User prompt (verbatim):**
+- "did you have the cosplay personas use the UI as well?"
+- "or write ui tiles etc..."
+- (choice) "Both kinds, now (Recommended)"
+- "carry on with the user track"
+
+Later in the same turn:
+- "when finished, write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill). Commit and push the bsidian vault when done (go-go-parc vault). about the entire thing. and create public repo and push to github."
+- "and create PR to main (with the whole implementation, that way we get a codex review"
+
+**Assistant interpretation:**
+- Add cells that use the workbench as users: through the page, and by writing workspaces with tiles.
+- At the end: a vault report, a public repository, and a PR to `main`.
+
+**Inferred user intent:** Test the product as well as the porting, and publish the whole thing for an outside review.
+
+**Commit (code):** 9512752 — "REWB-001: an invented binary format (logger-dump.bin) in the bundle, for the user-track
+cosplay" (on branch `user-base` only)
+
+### What I did
+- **Round 2 judge (blind), scores out of 25.**
+  - S: F 22 (high), H 22 (low), A 20 (high), B 20 (low).
+  - W: D 23 (low), E 22 (low), C 22 (high), G 19 (high).
+  - The deciding trap in S: the original's entropies are Python floats (`0.0`, `3.0`, `-0.0`), while
+    `pyjson.dumps` writes integral numbers as ints. Without a float marker the hashes are wrong. F measured this
+    exactly, and H and B missed it.
+  - In W: running `workspace.run()` or `tiles` on the bench's own runner disposes the QuickJS context that is
+    running the snippet (G, and E in one path).
+- **Round 2 reviews.** Eight reviews, 340–349 words each. I checked the load-bearing claims:
+  - `live.test.ts:66-67` re-hashes tiles that name `<state>` (so a cell's own test would hide a float error).
+  - `pyNumber` writes integral floats as ints (`pyjson.ts:45-48`).
+  - `bin.bytes` clamps the size to 65536 (`ops_ui.py:56`); a read must stay inside one segment (`macho.py:120-126`).
+  - `workspace.run()` goes through `app.run(name, force=True)` on the eval's own runner, and `Runner.reset` empties
+    the logs, changed list and evidence (`bench.py:321-323, 426-431`).
+  - A nested refresh on a fresh App answers `{refreshing: [], gen: 0}` (`server.py:507-519`).
+  - Nested runs get their own Runner (`server.py:249-250`).
+- **A bug in my hidden suite, found through a review.** Vitest's `toEqual` tells `-0` from `0`. My harness passes the
+  port's values through `JSON.stringify`, which writes `-0` as `0`, while the oracle keeps Python's `-0.0` as `-0`.
+  - `sections-libtlv` would have failed however right the port was.
+  - Fixed by normalizing `-0` on both sides: the hash still checks how floats are written.
+  - The fix was made before any cell was scored. On the base the suite is unchanged: 3 pass, 44 fail.
+- **Turn 2.** `r2/scripts/06-turn2-prompts.py` puts each cell's review into `turn2-template.md`.
+  - The template asks for a "Revision after review" section and diary steps as they go, and gives the validation
+    gate.
+  - Launched with `03-resume-turn.sh turn2`, `AGENT_TIMEOUT=10800`.
+- **User track (`../2026-12-05--re-workbench-cosplay/u/`).** Four cells, one run each:
+
+  | Cell | Task | Thinking | Diary |
+  |---|---|---|---|
+  | A | T: describe an undescribed format, headless | high | 14 |
+  | B | T: describe an undescribed format, headless | low | 15 |
+  | C | P: questions in the page, port 5313 | low | 16 |
+  | D | P: questions in the page, port 5314 | high | 17 |
+
+  - **Task T** needed a format nobody has described. The `.dwx` drawings would not do: their grammar ships in
+    `fmt_formats.js:573-583`. So `u/scripts/01-make-logger-dump.py` invents a data logger's dump (1587 bytes) and
+    writes its truth:
+    - a 32-byte header with a `crc16/ccitt-false`;
+    - four channels;
+    - 144 records of 10 bytes, each with a `sum8`;
+    - a name table and a `WEND` trailer;
+    - planted faults: humidity faulty in records 40–42, and record 97 corrupted after its checksum was computed.
+
+    The fixture is on branch `user-base` only (bundle + `files.json`) and in the shared state folder for the
+    original. With it in the bundle the suite still passes (174/174). The workbench's own `explore.checksum` finds the
+    header CRC uniquely, so the task can be solved inside the workbench.
+  - **Task P** has three parts:
+    - the `dsp` bench: the bytes to rename preset 12 to "Matinee" (the original:
+      `02 8e 01 1b 83 05 00 00 01 00 0c 07 4d 61 74 69 6e 65 65 dc 03`), the checksum (`xor8`), and 26 frames
+      out of 168 messages;
+    - a `logo-chunks` workspace written in the page's editor (`logo.png`: 48×48, color type 6, one IDAT chunk, every
+      CRC right, by the stdlib);
+    - the `state` bench's move, undo and redo.
+  - **Browser for Pi.**
+    - The adapter extension `pi-mcp-adapter` with a per-cell `--mcp-config` gives each page cell an isolated,
+      headless `@playwright/mcp@0.0.70`, with its output in the cell's `.playwright-mcp/`.
+    - The tool allowlist must name `mcp` (`--tools` applies to MCP tools too).
+    - A probe cell drove the app on port 5199 and came back with tiles, the replay banner and a console error.
+  - **The other pieces.**
+    - Dev servers: `vite --port 5313/5314` in the page cells' worktrees. Both serve the full 297,331-byte bundle.
+    - A short user policy (reproduce before reporting; keep what was expected apart from what was seen).
+    - The fidelity recorder `u/scripts/02-record-scripts.py`. It writes any workspace scripts' tiles from the
+      original in the oracle's shape, so `hidden-r2.test.ts` (`R2_ONLY=S`) compares port and original on scripts
+      users wrote.
+
+### Why
+- No cell had touched the product as a user. Porting tasks cannot find what a user meets: missing persistence,
+  discoverability, editor behaviour, replayed benches.
+
+### What worked
+- The fidelity harness works: the probe workspace over `logger-dump.bin` gives the same tiles, hashes included, in
+  the original and in the port.
+
+### What didn't work
+- `02-record-scripts.py` first called `app.spaces.create`:
+  `AttributeError: 'App' object has no attribute 'spaces'`. The App's method is `create(name, source=…)`.
+- A shell loop of mine used zsh-incompatible `${x^^}`: `(eval):1: bad substitution`. Replaced with `tr`.
+
+### What I learned
+- Pi's `--tools` allowlist also filters MCP tools, and the adapter exposes a single `mcp` proxy tool. Without `mcp` in
+  the list, the browser is silently missing.
+- Round 2's high-thinking cells were not better at design: in W both low cells scored above both high cells.
+
+### What was tricky to build
+- An RE task with a checkable answer and no leak. Every existing format in the repository is described somewhere.
+
+### What warrants a second pair of eyes
+- The user track's fixture changes `golden/bundle` on a side branch. It must not reach `rewb-001/standalone-port`
+  unless it is recorded through the original's state too.
+
+### What should be done in the future
+- When the user cells finish:
+  - check the answers against the truth;
+  - check every reported bug myself;
+  - run each delivered script through the fidelity harness;
+  - have a blind judge read the friction logs.
+- When turn 2 finishes: the hidden suite, then the report turn.
+- Then the vault report, the public repository and the PR.
+
+### Code review instructions
+- `u/scripts/01-make-logger-dump.py` (the format and its truth), `u/scripts/02-record-scripts.py`,
+  `u/scripts/03-launch-u.sh`.
+
+### Technical details
+- Ports 5313/5314.
+- User cells: `timeout 7200`. Turn-2 cells: 10800.
+- Shells: dev servers `bj64btyo2` and `ba65vlm30`; watchers `byysrxx9l` (user cells) and `bmzjb91ha` (turn 2).
