@@ -4,9 +4,10 @@
 import { History, blame, patch } from './history'
 import { wire } from './wire'
 import { BinqError, type BenchEvent } from './protocol'
+import { dumps } from './pyjson'
 import { Runner, type Tile } from './runner'
 import { Workspaces, presets } from './workspaces'
-import { body, normalize, readState, tools, writeState } from './tools'
+import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
 import { STATE, Vfs } from './vfs'
@@ -23,6 +24,15 @@ type Job =
   | { kind: 'produce'; name: string; feed: string }
 
 const BACKGROUND = ['producer', 'server', 'watcher']   // actions from these are logged, but not undone
+/** App.mutate's state ops: each one is an action (server.py: mutate's `simple`). */
+const SIMPLE: Record<string, (r: any) => Action> = {
+  select: r => ({ type: 'selection/set', id: r.id, value: r.value }),
+  setParam: r => ({ type: 'params/set', name: r.name, value: r.value }),
+  setLayout: r => ({ type: 'layout/set', layout: r.layout }),
+  dock: r => ({ type: 'layout/dock', id: r.id, where: r.where, target: r.target ?? null }),
+  close: r => ({ type: 'layout/close', id: r.id }),
+  openTile: r => ({ type: 'layout/open', id: r.id }),
+}
 const pick = (o: any, keys: string[]) => Object.fromEntries(keys.map(k => [k, o[k]]))
 
 export interface AppOptions {
@@ -88,6 +98,8 @@ export class App implements HostApp {
   budget: number | null
   /** workspaces that are replayed (engine ops missing) → those ops */
   replays = new Map<string, string[]>()
+  /** the host a workspace.run() from a snippet ran in, for the snippet's own host to take over (do_ws 'run') */
+  private nestedHost: BenchHost | null = null
   private goldens = new Map<string, Golden | null>()
   private scheduled = false
   ready: Promise<void>
@@ -263,6 +275,77 @@ export class App implements HostApp {
     return this.result(name, out)
   }
 
+  /** Run this script on a runner, with the recording standing in when an engine op is missing (as runNow's fallback
+   *  does). Synchronous: a snippet calls it through the door, so the recording must already be loaded (App.eval). */
+  private runOn(r: Runner, name: string, budget: number | null): { out: any; runner: Runner; replay: boolean } {
+    const source = this.workspaces.read(name)
+    let out = r.run(source, this.overlay(name), budget, null)
+    const missing = new Set([...r.missing, ...(r.host?.engine.missing ?? [])])
+    const g = this.goldens.get(name)
+    let runner = r, replay = false
+    if (missing.size && g?.full && body(g.full.script) === body(source)) {
+      r.dispose()
+      runner = new ReplayRunner(this, name, g.full, [...missing].sort())
+      out = runner.run(source, this.overlay(name))
+      this.replays.set(name, [...missing].sort())
+      replay = true
+    }
+    this.runinfo.set(name, pick(out, ['body', 'reads', 'binds', 'slices', 'keys', 'effects', 'ids', 'selectors', 'producers']) as RunInfo)
+    return { out: this.result(name, out), runner, replay }
+  }
+
+  /** server.py: `App.run(nested=True)`: a Runner of its own, and the bench's own runner is left alone. */
+  private runFresh(name: string): { out: any; runner: Runner; replay: boolean } { return this.runOn(new Runner(this, name), name, null) }
+
+  private runNested(name: string): any { return this.runFresh(name).out }
+
+  /** server.py: `info()`'s `run(name, force=True, nested=False)`: the bench's own runner, bumped. */
+  private runMainNow(name: string): any {
+    const main = this.runner(name)
+    const gen = main.bump()
+    const made = this.runOn(main, name, this.budget)
+    if (made.replay) this.runners.set(name, made.runner)
+    made.out.gen = gen
+    if (made.out.pending?.length) this.enqueue({ kind: 'tiles', name, ids: made.out.pending, gen })
+    return made.out
+  }
+
+  /** workspace.run(): server.py's `App.run(name, force=True)`, which runs the bench's own runner (bumped). The snippet
+   *  is running in that runner's host, and a QuickJS context cannot be re-entered: so the run happens in a Runner of
+   *  its own, and what it leaves behind — its tiles, what it read, its last run, its generation — is handed over.
+   *  What that run emptied in the original is the eval's own host (bench.py Runner.reset): its host takes the run's
+   *  answer fields over, or, for a bench answered from its recording (no host of its own), the recording's evidence. */
+  private runForEval(name: string, host: BenchHost): any {
+    const main = this.runner(name)
+    main.bump()
+    const made = this.runFresh(name)
+    made.out.gen = main.gen                     // this run is the bench's own runner's, generation and all
+    main.info = made.runner.info
+    main.tiles = made.runner.tiles
+    main.last = made.out
+    if (made.runner.host) this.nestedHost = made.runner.host
+    else {
+      const tiles = Object.values<any>(made.out.tiles || {})
+      host.logs = []; host.changed = []
+      host.evidence = tiles.filter(t => t.evidence).map(t => ({
+        basis: t.evidence.basis, assumptions: t.evidence.assumes ?? {}, files: {}, unchecked: {}, volatile: !!t.evidence.volatile,
+      })) as any
+    }
+    return made.out
+  }
+
+  /** What the last run of this script left (server.py: `self.runner(name).last or self.run(name, nested=True)`). */
+  private lastFor(name: string): any { return this.runner(name).last ?? this.runNested(name) }
+
+  /** What the last run of this script read and declared (server.py: info), from a snippet: a fresh Runner. */
+  private infoFor(name: string, source: string, nested: boolean): RunInfo {
+    const info = this.runinfo.get(name)
+    if (info && info.body === body(source)) return info
+    if (nested) this.runNested(name)
+    else this.runMainNow(name)
+    return this.runinfo.get(name)!
+  }
+
   /** A dispatch makes newer work (bump): tiles of the last run still being worked out are worked out under it. */
   private resume(name: string) {
     const r = this.runner(name)
@@ -296,6 +379,7 @@ export class App implements HostApp {
    *  The answer is Runner.eval's, unchanged: what the code gave back, its logs, what it changed, and its evidence. */
   async eval(name: string, code: string): Promise<Record<string, any>> {
     await this.ready
+    await this.golden(name)                  // workspace.tiles()/run() may answer from it, and they cannot wait
     const out = this.runner(name).eval(this.workspaces.read(name), code, this.overlay(name))
     this.event('eval', { name, by: 'person' })
     return out
@@ -303,27 +387,39 @@ export class App implements HostApp {
 
   async create(name: string, preset?: string | null, source?: string | null) {
     await this.ready
+    return { name: this.createNow(name, preset, source) }
+  }
+
+  private createNow(name: string, preset?: string | null, source?: string | null) {
     const made = this.workspaces.create(name, source, preset)
     this.event('workspaces', { name: made })
-    return { name: made }
+    return made
   }
 
   // --- actions --------------------------------------------------------------------------------------------------
+  // Every change has one body. The public methods await `ready` and the info first (an HTTP request), and the
+  // do_ws handlers call the same bodies as they are: `do_ws` arrives through the QuickJS door while a snippet runs,
+  // so it must answer with a value, not a promise (design note: "the door is synchronous").
   async dispatch(name: string, actions: Action | Action[], by = 'person', client?: string, why?: string) {
     await this.ready
+    await this.runInfo(name, this.workspaces.read(name))
+    return wire(await this.finishChange(name, this.dispatchNow(name, actions, by, client, why, false)))
+  }
+
+  private dispatchNow(name: string, actions: Action | Action[], by: string, client: string | undefined, why: string | undefined, nested: boolean): any {
     if (actions && !Array.isArray(actions)) actions = [actions]
     if (!Array.isArray(actions) || !actions.length || !actions.every(a => a && typeof a === 'object' && typeof a.type === 'string'))
       throw new BinqError('dispatch() takes an action or a list of them: { type: "nav/goto", fn: "main" }')
     for (const a of actions) if (a.type === 'feeds/stop') this.stops.add(`${name}\n${a.name}`)
     const runner = this.runner(name)
-    runner.bump()                                                               // newer work: older work stops
+    if (!nested) runner.bump()                                                  // newer work: older work stops
     let source = this.workspaces.read(name)
-    const info = await this.runInfo(name, source)
+    const info = this.infoFor(name, source, nested)
     const before = this.stateNow(name)
     let state = before
     const done: Action[] = []
     for (const a of actions) {
-      const todo = info.effects.includes(a.type) ? this.runner(name).effect(source, state, a) : [a]
+      const todo = info.effects.includes(a.type) ? (nested ? new Runner(this, name) : runner).effect(source, state, a) : [a]
       for (const a2 of todo) {
         const { meta, ...plain } = a2
         state = tools().store('reduce', state, plain, info.slices, { ids: info.ids })
@@ -333,7 +429,7 @@ export class App implements HostApp {
     state.layout = normalize(state.layout, info.ids, state.closed || [])
     const changed: string[] = tools().store('diff', before, state)
     if (!changed.length) {
-      this.resume(name)
+      if (!nested) this.resume(name)
       return { state, changed: [], rerun: false, reason: [], seq: this.seq, rev: this.revs[name] ?? 0, history: this.log(name).counts() }
     }
     source = this.saveState(name, source, state, info)
@@ -346,7 +442,7 @@ export class App implements HostApp {
     } else {
       this.log(name).record('do', by, { actions: done, before, after: state, changed, why: why ?? null })
     }
-    const out = await this.afterChange(name, source, state, changed, info, by, client)
+    const out = this.changeCost(name, source, state, changed, info, by, client, nested)
     for (const a of done) {                       // what actions start on the server
       if (a.type === 'feeds/start' && info.producers.includes(a.name as string)) {
         this.stops.delete(`${name}\n${a.name}`)
@@ -355,30 +451,41 @@ export class App implements HostApp {
     }
     const shared = changed.filter(c => this.shared(name).includes(c.split('.')[0]))
     if (shared.length) this.propagate(name, shared, by)
-    return wire(out)
+    return out
   }
 
   async undo(name: string, redo = false, by = 'person', client?: string) {
     await this.ready
+    await this.runInfo(name, this.workspaces.read(name))
+    return wire(await this.finishChange(name, this.undoNow(name, redo, by, client, false)))
+  }
+
+  private undoNow(name: string, redo: boolean, by: string, client: string | undefined, nested: boolean): any {
     const hist = this.log(name)
     const stack = redo ? hist.redo : hist.undo
     if (!stack.length) throw new BinqError(redo ? 'Nothing to redo' : 'Nothing to undo')
     const line = hist.lines[stack[stack.length - 1]]
     const target = patch(this.stateNow(name), redo ? line.after : line.before, line.changed || [])
-    return this.setState(name, target, by, client, [redo ? 'redo' : 'undo', { of: line.n }])
+    return this.setStateNow(name, target, by, client, [redo ? 'redo' : 'undo', { of: line.n }], nested)
   }
 
   async restore(name: string, n: number, by = 'person', client?: string) {
     await this.ready
-    const line = this.log(name).lines[n]
-    if (!line || line.after === undefined) throw new BinqError(`There is no step ${n} to go back to`)
-    return this.setState(name, line.after, by, client, ['do', { actions: [{ type: 'history/restore', n }] }])
+    await this.runInfo(name, this.workspaces.read(name))
+    return wire(await this.finishChange(name, this.restoreNow(name, n, by, client, false)))
   }
 
-  private async setState(name: string, target: State, by: string, client: string | undefined, record: ['do' | 'undo' | 'redo', any]) {
-    this.runner(name).bump()
+  private restoreNow(name: string, n: number, by: string, client: string | undefined, nested: boolean): any {
+    const line = this.log(name).lines[n]
+    if (!line || line.after === undefined) throw new BinqError(`There is no step ${n} to go back to`)
+    return this.setStateNow(name, line.after, by, client, ['do', { actions: [{ type: 'history/restore', n }] }], nested)
+  }
+
+  private setStateNow(name: string, target: State, by: string, client: string | undefined, record: ['do' | 'undo' | 'redo', any], nested: boolean): any {
+    const runner = this.runner(name)
+    if (!nested) runner.bump()
     let source = this.workspaces.read(name)
-    const info = await this.runInfo(name, source)
+    const info = this.infoFor(name, source, nested)
     const before = this.stateNow(name)
     const state = tools().store('withInitial', { ...target }, info.slices)
     state.layout = normalize(state.layout, info.ids, state.closed || [])
@@ -387,10 +494,10 @@ export class App implements HostApp {
     const [kind, extra] = record
     if (kind === 'do') this.log(name).record('do', by, { before, after: state, changed, ...extra })
     else this.log(name).record(kind, by, { changed, ...extra })
-    const out = await this.afterChange(name, source, state, changed, info, by, client)
+    const out = this.changeCost(name, source, state, changed, info, by, client, nested)
     const shared = changed.filter(c => this.shared(name).includes(c.split('.')[0]))
     if (shared.length) this.propagate(name, shared, by)
-    return wire(out)
+    return out
   }
 
   /** The state goes back into the script (.state({...})); slices with persist: false stay in memory. */
@@ -406,16 +513,21 @@ export class App implements HostApp {
     return nu
   }
 
-  /** What a change costs: the script runs again (it read what changed), builders run again, or nothing. */
-  private async afterChange(name: string, source: string, state: State, changed: string[], info: RunInfo, by: string, client?: string) {
+  /** What a change costs: the script runs again (it read what changed), builders run again, or nothing.
+   *  server.py: after_change. A nested change (from a snippet) leaves the running benchmark alone: it does not run
+   *  the script in the runner the snippet is running in, and it does not bump the generation. */
+  private changeCost(name: string, source: string, state: State, changed: string[], info: RunInfo, by: string, client: string | undefined, nested: boolean): any {
     const rev = this.revs[name] = (this.revs[name] ?? 0) + 1
     const touched: string[] = tools().store('touches', changed, info.reads)
-    let r = this.runner(name)
-    const out: any = { state, changed, rerun: false, reason: touched, rev, history: this.log(name).counts(), gen: r.gen }
+    const r = this.runner(name)
+    const out: any = { state, changed, rerun: false, reason: touched, rev, history: this.log(name).counts(), by, client }
     if (touched.length) {
       out.rerun = 'script'
-      out.bench = await this.runNow(name, true)
-      r = this.runner(name)
+      if (nested) r.last = null                                // the page runs it again when it asks
+      else {
+        out.todo = 'run'                                       // the async face of this change runs it (finishChange)
+        return out                                             // and announces it after the run
+      }
     } else {
       if (r.last !== null) r.last = { ...r.last, script: source, state }
       const readers = Object.entries(r.info || {}).filter(([, inf]) => inf.builder && tools().store('touches', changed, [...inf.reads].sort()).length).map(([t]) => t)
@@ -423,22 +535,38 @@ export class App implements HostApp {
         out.rerun = 'tiles'
         out.reason = [...new Set(readers.flatMap(t => tools().store('touches', changed, [...r.info[t].reads].sort()) as string[]))].sort()
         out.rebuilt = readers
-        if (!r.canRefresh(source, state)) {
-          this.enqueue({ kind: 'refresh', name, state, changed, gen: r.bump() })
+        if (nested || !r.canRefresh(source, state)) {
+          this.enqueue({ kind: 'refresh', name, state, changed, gen: nested ? r.gen : r.bump() })
         } else {
           const res = r.refresh(state, changed, this.budget, r.gen)
           out.tiles = res.tiles
           if (res.pending.length) this.enqueue({ kind: 'tiles', name, ids: res.pending, gen: r.gen })
         }
       }
-      this.resume(name)
+      if (!nested) this.resume(name)
     }
+    return this.announce(name, out)
+  }
+
+  /** The state event, once the change is done (off the queue when the script runs again). */
+  private announce(name: string, out: any): any {
+    const r = this.runner(name)
+    const { by, client } = out
+    delete out.by; delete out.client
     out.gen = r.gen
     if (r.last?.replay && out.rerun) out.replay = 'recorded tiles: not computed again'
     const lines = this.log(name).lines
-    out.seq = this.event('state', { name, by, client, changed, rerun: out.rerun, state, rev, tiles: out.tiles || {}, gen: r.gen,
-      why: lines.length ? lines[lines.length - 1].why ?? null : null })
+    out.seq = this.event('state', { name, by, client, changed: out.changed, rerun: out.rerun, state: out.state, rev: out.rev,
+      tiles: out.tiles || {}, gen: r.gen, why: lines.length ? lines[lines.length - 1].why ?? null : null })
     return out
+  }
+
+  /** The async face: a change whose script has to run again runs it here (server.py: `out['bench'] = run(…, force)`). */
+  private async finishChange(name: string, out: any): Promise<any> {
+    if (out.todo !== 'run') return out
+    delete out.todo
+    out.bench = await this.runNow(name, true)
+    return this.announce(name, out)
   }
 
   /** Shared slices changed in one bench: every other bench that declares them sees it. */
@@ -470,9 +598,126 @@ export class App implements HostApp {
 
   private runProducer(_name: string, _feed: string) { /* later phase: needs an async host */ }
 
-  // --- workspace.* from eval(): later phases -------------------------------------------------------------------------
-  ws(_name: string, r: any, _host: BenchHost): unknown { throw new BinqError(`workspace.${r.what ?? r.op ?? ''} arrives in a later phase`) }
-  wss(r: any, _host: BenchHost): unknown { throw new BinqError(`workspace.${r.what ?? r.op ?? ''} arrives in a later phase`) }
+  // --- workspace.* and workspaces.* from eval() -----------------------------------------------------------------
+  // bench.py: BenchHost.do_ws. Reached through the QuickJS door while a snippet runs, so everything here is
+  // synchronous (see the design note); a change goes through the same bodies the routes use, with nested set.
+  ws(name: string, r: any, host: BenchHost): unknown {
+    const op = r.op
+    if (op === 'name') return name
+    if (op === 'script') return this.workspaces.read(name)
+    if (op === 'state') return this.stateNow(name)
+    if (op === 'layout') return this.stateNow(name).layout ?? null
+    if (op === 'history') return this.log(name).list(Number(r.limit || 30))
+    if (op === 'blame') return blame(this.log(name), r.paths && r.paths.length ? r.paths : undefined)
+    if (op === 'docs') return benchDocs(this.lastFor(name))
+    if (op === 'tiles') return this.tileSummaries(name)
+    if (op === 'tile') return this.tileValue(name, r.id)
+    if (op === 'run') {
+      const out = this.runForEval(name, host)
+      if (this.nestedHost && this.nestedHost !== host) host.adopt(this.nestedHost)
+      this.nestedHost = null
+      return { problem: out.problem ?? null,
+        errors: Object.fromEntries(Object.entries<any>(out.tiles || {}).filter(([, t]) => t.error).map(([k, t]) => [k, t.error])) }
+    }
+    let out: any
+    if (op === 'dispatch') out = this.dispatchNow(name, r.actions, 'agent', undefined, r.why ?? undefined, true)
+    else if (op === 'restore') out = this.restoreNow(name, Number(r.n), 'agent', undefined, true)
+    else if (op === 'refresh') out = this.refreshNow(name, r.ids || [], true)
+    else if (op === 'undo' || op === 'redo') out = this.undoNow(name, op === 'redo', 'agent', undefined, true)
+    else out = this.mutateNow(name, r, 'agent', true)
+    host.changed.push(['script', name])
+    if (out && out.state && typeof out.state === 'object') {           // what the snippet reads next is the new state
+      host.uiState = { ...out.state }
+      host.params = { ...(out.state.params || {}) }
+      host.uiSelection = { ...(out.state.selection || {}) }
+    }
+    if (out && 'state' in out) {
+      const keep = ['changed', 'rerun', 'reason', 'seq', 'history', 'op']
+      out = Object.fromEntries(Object.keys(out).filter(k => keep.includes(k)).map(k => [k, out[k]]))
+    }
+    return out
+  }
+
+  /** bench.py: BenchHost.do_wss. */
+  wss(r: any, host: BenchHost): unknown {
+    const op = r.op
+    if (op === 'list') return this.workspaces.list()
+    if (op === 'presets') return presets()
+    if (op === 'create') {
+      const made = this.createNow(r.name, r.preset ?? null, r.source ?? null)
+      const open = r.open ?? true
+      if (open) this.event('open', { name: made, by: 'agent' })
+      host.changed.push(['create', made])
+      return { created: made, opened: !!open }
+    }
+    if (op === 'open') {
+      this.workspaces.read(r.name)
+      this.event('open', { name: r.name, by: 'agent' })
+      host.changed.push(['open', r.name])
+      return { opened: r.name }
+    }
+    throw new BinqError(`workspaces.${op}() is not known`)
+  }
+
+  // --- one change from workspace.* or the old /state API ----------------------------------------------------------
+  /** server.py: App.mutate. State changes go through dispatch; the rest edit the script. */
+  async mutate(name: string, r: any, actor = 'person') {
+    await this.ready
+    // a state op becomes a dispatch, which reads what the script reads; a script op does not parse the old script
+    if (r.op in SIMPLE) await this.runInfo(name, this.workspaces.read(name))
+    return wire(await this.finishChange(name, this.mutateNow(name, r, actor, false)))
+  }
+
+  private mutateNow(name: string, r: any, actor: string, nested: boolean): Record<string, any> {
+    const op = r.op
+    if (op in SIMPLE) return { op, ...this.dispatchNow(name, [SIMPLE[op](r)], actor, undefined, undefined, nested) }
+    const was = this.workspaces.read(name)
+    let source: string
+    if (op === 'write') {
+      const problem = tools().check(r.source)
+      if (problem && !r.force) throw new BinqError('The new script does not parse: ' + problem, 'Fix it, or write it with { force: true }')
+      source = r.source
+    } else if (op === 'edit') {
+      const count = was.split(r.old).length - 1
+      if (count !== 1) throw new BinqError(`workspace.edit(): the text to replace is in the script ${count} times, not once`, 'Give more of the text around it')
+      source = was.replace(r.old, r.new)
+      const problem = tools().check(source)
+      if (problem) throw new BinqError('After that edit the script does not parse: ' + problem)
+    } else if (op === 'addTile') source = addTile(was, r.id, r.expr)
+    else if (op === 'removeTile') source = removeTile(was, r.id)
+    else if (op === 'title') throw new BinqError('Change the title in the script: ui.bench(title, …)')
+    else throw new BinqError(`No workspace operation '${op}'`)
+    this.workspaces.write(name, source)
+    this.log(name).record('script', actor, { op })
+    const result: Record<string, any> = { op, seq: this.event('script', { name, by: actor, op }) }
+    if (op === 'addTile' && (r.dock || r.near)) {
+      try { this.dispatchNow(name, [{ type: 'layout/dock', id: r.id, where: r.dock || 'right', target: r.near ?? null }], actor, undefined, undefined, nested) }
+      catch (e) { if (!(e instanceof BinqError)) throw e }            // the tile is there; it was only not docked where asked
+    }
+    if (op === 'removeTile') {
+      try { this.dispatchNow(name, [{ type: 'selection/set', id: r.id, value: null }], actor, undefined, undefined, nested) }
+      catch (e) { if (!(e instanceof BinqError)) throw e }
+    }
+    return result
+  }
+
+  // --- what workspace.tiles() and workspace.tile() answer (server.py: tile_summaries, tile_value, preview) ----------
+  tileSummaries(name: string) {
+    const last = this.lastFor(name)
+    const out: Record<string, any> = {}
+    for (const [tid, t] of Object.entries<any>(last.tiles || {}))
+      out[tid] = { kind: t.kind, title: t.title, error: t.error ?? null, status: t.status, preview: preview(t.value) }
+    return { title: last.title, problem: last.problem ?? null, tiles: out, state: last.state }
+  }
+
+  tileValue(name: string, tid: string) {
+    const last = this.lastFor(name)
+    const tiles = last.tiles || {}
+    if (!(tid in tiles)) throw new BinqError(`No tile '${tid}'`, 'Tiles: ' + Object.keys(tiles).join(', '))
+    const t = tiles[tid]
+    return { kind: t.kind ?? null, title: t.title ?? null, value: t.value ?? null, evidence: t.evidence ?? null,
+      error: t.error ?? null, status: t.status ?? null, hash: t.hash ?? null, opts: t.opts ?? null }
+  }
 
   readLib(path: string): string | null {
     const prefix = `${STATE}/workspaces/`
@@ -491,7 +736,7 @@ export class App implements HostApp {
     return { history: h.list(limit), ...h.counts() }
   }
 
-  async blame(name: string) { await this.ready; return blame(this.log(name)) }
+  async blame(name: string, paths?: string[]) { await this.ready; return blame(this.log(name), paths) }
 
   async state(name: string) {
     await this.ready
@@ -516,13 +761,17 @@ export class App implements HostApp {
 
   async refresh(name: string, ids: string[]) {
     await this.ready
+    if (this.runner(name).last === null) await this.runNow(name)
+    return this.refreshNow(name, ids, false)
+  }
+
+  /** server.py: refresh_tiles. From a snippet (nested) the script is not run first and the generation is not bumped. */
+  private refreshNow(name: string, ids: string[], nested: boolean) {
     const r = this.runner(name)
-    if (r.last === null) await this.runNow(name)
-    const live = this.runner(name)
-    ids = ids.filter(i => i in live.info)
-    if (!ids.length) ids = Object.keys(live.info)
-    const gen = live.bump()
-    for (const tid of ids) if (tid in live.tiles) live.tiles[tid] = { ...live.tiles[tid], status: 'stale' }
+    ids = ids.filter(i => i in r.info)
+    if (!ids.length) ids = Object.keys(r.info)
+    const gen = nested ? r.gen : r.bump()
+    for (const tid of ids) if (tid in r.tiles) r.tiles[tid] = { ...r.tiles[tid], status: 'stale' }
     this.enqueue({ kind: 'tiles', name, ids, gen })
     return { refreshing: ids, gen }
   }
@@ -557,6 +806,14 @@ export class App implements HostApp {
     this.event('script', { name, by: 'person' })
     return { ...(await this.run(name, true)), seq: this.seq }
   }
+}
+
+/** server.py: preview. Enough of a tile's value to tell what it is, in 400 characters. */
+export function preview(v: unknown, limit = 400) {
+  let text: string
+  try { text = dumps(v, { ensureAscii: false }) } catch { text = String(v) }
+  if (Array.isArray(v)) text = `${v.length} items: ` + text
+  return text.length <= limit ? text : text.slice(0, limit) + '…'
 }
 
 /** server.py: bench_docs. Every word of the bench with its doc, and what refers to what. */

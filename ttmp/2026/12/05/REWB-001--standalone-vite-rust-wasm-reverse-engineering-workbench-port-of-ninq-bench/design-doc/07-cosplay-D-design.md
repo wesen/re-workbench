@@ -116,3 +116,28 @@ The test replays the cases in the recorded order on one fresh `App` and compares
 and proposal bookkeeping in `shared()`; OPFS persistence (history and shared slices stay in memory);
 `PUT ws/<name>/script` stays `writeScript` — the original routes it through `mutate`, a difference I keep and will
 report if it shows.
+
+## Revision after review
+
+**Accepted, all of the "must change" items.**
+
+1. `workspace.run()` changes the eval's answer. The original's `do_ws` runs `App.run(name, force=True)`, which is not
+   nested: it runs the bench's own runner, `Runner.execute` calls `reset()` on the eval's host, and the snippet's
+   logs, changed list and evidence are that host's from then on. The port keeps the fresh Runner (a QuickJS context
+   cannot be re-entered) and hands the bench's runner its tiles, info, last run and generation, and the eval's host
+   its answer fields; for a bench answered from a recording, which has no host, the recording's tile evidence. The
+   test case is the reviewer's: `logs: ["after"]`, `changed: []`, `evidence: {basis: "static", assumes: []}`.
+2. One contract for `App.mutate`: `mutateNow` joins the synchronous cores and `mutate` stays async. Its tests use
+   `rejects`.
+3. Replayed benches: `runOn` (one run, with the recording standing in for missing engine ops) is what `runFresh`,
+   `runMainNow` and `runForEval` share, and `App.eval` loads the recording first because a snippet's call cannot wait.
+   `workspace.tiles()` on `first-bench` now answers its 15-row `fns` table.
+4. `refreshNow` nested neither runs the script nor bumps (a fresh App answers `{refreshing: [], gen: 0}`);
+   `App.blame` takes `paths`.
+
+**Cut.** The presets-drift *reason*, yes — but not the fact: the state copy I was given has `state.js` at 6987 bytes
+where the preset is 6180, so the recorder resets the workspaces it uses from their preset source rather than
+assuming anything.
+
+**One thing the plan changes.** A `/state` script edit on a bench that is answered from its recording cannot give the
+recomputed tiles the original's run gives, so those cases moved to a live bench and the limitation is reported.

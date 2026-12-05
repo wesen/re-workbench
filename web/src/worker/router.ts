@@ -6,7 +6,6 @@ const eq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i)
 
 const NOT_YET: Record<string, string> = {
   apply: 'Applying a tray (names, patches, files) needs the engine (phase 5).',
-  state: 'Changing a workspace with workspace.* (POST /state) arrives in a later phase; dispatch actions instead.',
   agent: 'The agent arrives in phase 5.',
   proposal: 'Proposals come with the agent (phase 5).',
 }
@@ -32,6 +31,11 @@ export async function route(app: App, r: Request): Promise<unknown> {
     if (!rest.length && m === 'GET') return app.run(name, q.force === '1')
     if (eq(rest, ['dispatch']) && m === 'POST') return app.dispatch(name, body.actions, body.by ?? 'person', body.client, body.why)
     if (eq(rest, ['state']) && m === 'GET') return app.state(name)
+    if (eq(rest, ['state']) && m === 'POST') {        // server.py: mutate(name, body, actor='person'), then run
+      await app.ready
+      await app.mutate(name, body, 'person')
+      return { ...(await app.run(name)), seq: app.seq }
+    }
     if (eq(rest, ['script']) && m === 'PUT') return app.writeScript(name, String(body.source ?? ''))
     if (eq(rest, ['prefetch']) && m === 'POST') return app.prefetch(name, body.actions || [])
     if (eq(rest, ['refresh']) && m === 'POST') return app.refresh(name, body.ids || [])
@@ -45,7 +49,6 @@ export async function route(app: App, r: Request): Promise<unknown> {
     if (rest[0] === 'proposal') throw new BinqError(NOT_YET.proposal)
     if (eq(rest, ['apply'])) throw new BinqError(NOT_YET.apply)
     if (eq(rest, ['eval']) && m === 'POST') return app.eval(name, String(body.code ?? ''))
-    if (eq(rest, ['state'])) throw new BinqError(NOT_YET.state)
   }
   throw new BinqError(`No API ${m} /${parts.join('/')}`, undefined, 404)
 }

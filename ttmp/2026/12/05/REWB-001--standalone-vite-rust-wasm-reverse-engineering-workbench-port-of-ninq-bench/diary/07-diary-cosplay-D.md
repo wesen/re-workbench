@@ -132,3 +132,132 @@ answer + script + state + history.
   (removed from `web/src/test/` afterwards).
 - Files this turn: `design-doc/07-cosplay-D-design.md`, `diary/07-diary-cosplay-D.md`,
   `scripts/06-cosplay-D-ws/01-probe-sync-ws.test.ts`.
+
+## Step 2: Check the review against the original
+
+The reviewer said `workspace.run()` changes the eval's answer, not only its value, because the original runs the
+script on the eval's own host and `Runner.reset` empties that host's logs, changed list and evidence. I checked that
+in the spec before acting: `App.run(name, force=True)` in `do_ws` is **not** nested (`bench.py:321`), so it runs the
+bench's own runner — the one `Runner.eval` is running the snippet in — and `Runner.execute` calls `self.reset()` on
+its host (`bench.py:426-431`). So the reviewer is right, and my turn-1 "the answer is the same" was wrong.
+
+### Evidence and commits
+
+- `imports/.../tools/ninqlib/bench.py:310-356` (`do_ws`), `:426-431` (`reset`), `tools/ninqlib/server.py:609-660`
+  (`mutate`), `:500-519` (`refresh_tiles`), `:595` (`blame(name, paths=None)`).
+- Base commit for this turn: `6ede78c` (turn 1).
+
+### Noteworthy decisions or failures
+
+- Accepted: `workspace.run()` must hand the eval's host the run's logs/changed/evidence (item 1); one contract for
+  `App.mutate` (async public, `mutateNow` synchronous, item 2); replayed benches answer `tiles`/`tile`/`docs` from
+  the recording (item 3); `refresh_tiles` nested neither runs nor bumps; `App.blame` takes paths.
+- The review's cut ("the shared state's workspaces equal the presets byte for byte") is right as a *speculation* but
+  the copy I was given is not pristine: `build/ninq-state/workspaces/state.js` is 6987 bytes where the preset
+  `j-state.js` is 6180, so it carries state an earlier run wrote. I dropped the claim and instead made the recorder
+  reset the workspaces it uses from their preset source (`B.preset_source`), so both sides start from the same
+  script whatever the copy holds.
+
+### Remaining requirements and next action
+
+Record the answers, then implement.
+
+## Step 3: Record what the original answers, and what each call leaves behind
+
+`scripts/06-cosplay-D-ws/02-record-ws.py` runs `server.App` in-process on a copy of the shared state folder (like
+`01-record-eval-oracle.py`), replays one fixed order of 80 steps, and writes `03-answers.json`: per step the script it
+started from, the answer (or the raised `BinqError`), and afterwards `workspaces.read`, `state_now` and
+`history().list(50)`. Two steps are `POST ws/<name>/state` bodies; the rest are `eval()` snippets.
+
+### Evidence and commits
+
+- `scripts/06-cosplay-D-ws/02-record-ws.py`, `03-answers.json` (80 steps, 9 of them errors the original raises:
+  `edit` twice, `write` that does not parse, unknown ops, `restore` of no step, a workspace that is not there).
+- The answers I use below (verbatim from the recording):
+  - `log('before'); workspace.select('board', 1); const r = workspace.run(); log('after'); return r` on `state`
+    → `logs: ["after"], changed: [], evidence: {"basis": "static", "assumes": {}}`.
+  - `workspace.tiles()` on `first-bench` → a 15-row `fns` table, `problem: null`.
+  - `workspace.refresh()` on `state` → `{refreshing: [8 tiles…], gen: 2}`.
+
+### What didn't work
+
+- `ModuleNotFoundError: No module named 'ninqlib'` — I passed the repo as `.` and the script `chdir`s into
+  `imports/…`; it needs the absolute path.
+- `PermissionError: [Errno 13] Permission denied: '…/build/ninq-state/toy/64e1b5a58014'` — the shared state folder is
+  read-only and `toy.build` writes into it; `chmod -R u+w build/ninq-state` on my copy fixes it.
+- `FileNotFoundError: …/scripts/06-cosplay-D-ws/03-answers.json` — the output path must be absolute too (the script
+  has `chdir`ed). Both are the eval oracle's arrangements, which I had copied but not fully.
+- `binqlib.errors.BinqError: The script does not parse: SyntaxError: Unexpected token (1:5)` while snapshotting after
+  the forced `write('this is not js {{', {force: true})`: the state of an unparsable script raises. The snapshot now
+  records `{'problem': …}` for it, which is what the original does.
+- The first recording attempt wrote into the state copy and I then re-recorded on top of it: `workspace.edit('// ', …)`
+  answered "in the script 5 times, not once" and `workspaces.create('made-by-eval')` "There is already a workspace".
+  Every recording now starts from a fresh copy (`rm -rf build/ninq-state && cp -a …`).
+
+### Remaining requirements and next action
+
+Implement, then replay the recording in a test.
+
+## Step 4: The port: synchronous cores, `ws`/`wss`, `mutateNow`, `POST /state`
+
+`app.ts` now has one body per change: `dispatchNow`, `undoNow`, `restoreNow`, `setStateNow`, `refreshNow`,
+`mutateNow`, with the async public methods (`dispatch`, `undo`, `restore`, `refresh`, `mutate`) awaiting `ready` and
+the info and then calling them. `changeCost` is `server.py`'s `after_change`; a change whose script must run again
+leaves `out.todo = 'run'` for the async face (`finishChange`) and never runs the script in the snippet's own runner.
+
+Runs: `runOn` (one run on a runner, with the recording standing in for missing engine ops), `runFresh`/
+`runNested` (`App.run(nested=True)`), `runMainNow` (`server.py: info()`'s non-nested `run`), and `runForEval`
+(`workspace.run()`: bump the bench's runner, run in a fresh one, hand over tiles/info/last/gen, and give the eval's
+host the run's answer fields — or, for a replayed bench, the recording's evidence — because `Runner.reset` would
+have emptied it in the original). `App.ws`/`App.wss` are `BenchHost.do_ws`/`do_wss`; `tileSummaries`/`tileValue`/
+`preview` are `server.py`'s; `BenchHost.adopt` is the hand-over. The router answers `POST ws/<name>/state` with
+`mutate(name, body, 'person')` then `{...await run(name), seq}`, and `NOT_YET.state` is gone.
+
+### What didn't work (each found by the recording test, in order)
+
+- `#64 … .answer.gen: want 2 got 0` — the bench's runner had never been bumped: `workspace.run()` must hand its
+  generation over (`made.out.gen = main.gen`), as the original's non-nested run does.
+- 15 steps `.value: {… "history": …, "seq": …}` vs `{… "seq": …, "history": …}` — my answer filter rebuilt the
+  object in a fixed key order; the original keeps the dict's own order. Filtering `Object.keys(out)` fixed it.
+- `#71 … .ok: want true got false` — "The script does not parse: SyntaxError: Unexpected token (1:5)": the async
+  `mutate` parsed the *old* script before a `write`. The original does not: only a state op (`select`, …) becomes a
+  dispatch, and only that reads what the script reads. `async mutate` now refreshes the info only for those ops
+  (`SIMPLE`).
+- `#72 … .answer.tiles.extra: want has {… "kind": "markdown" …} got none` — the info refresh inside a follow-up
+  dispatch (`addTile`'s dock) ran on a fresh Runner, so the bench's runner kept the old tiles and the route's run
+  answered from its cache. `infoFor` now runs `runMainNow` when not nested, exactly as `info()` does.
+- `#16 … .answer.evidence: want {"basis":"static","assumes":[]} got null` — a replayed run has no host to take over;
+  the recording's tiles carry the evidence the original worked out, and that is what the eval's host now gets.
+- Two case-selection failures rather than port bugs, which I moved: the `layout` bench reads `/bin/ls`, which the
+  browser has no copy of, so `eval()` answers with the `note` branch (the port's documented replay limit) — those
+  cases now run on `state`; and a `write`/`addTile` on `first-bench` followed by `POST /state`'s run cannot be
+  recomputed (its body no longer matches the recording), so those cases run on `files`.
+- `#64 … .answer.tiles.board.status: want "done" got "stale"` — the original's job thread had worked the queued
+  tiles out between steps; the test now calls `app.drain()` after each step, as the worker's queue does.
+
+### What worked
+
+`npx vitest run src/test/ws.test.ts` replays all 80 steps on one fresh `App` and compares answer, script, state,
+history and the final workspace list: 5/5 pass. `npx tsc -b` is clean and the whole suite is 178/178.
+
+### Remaining requirements and next action
+
+Commit; report.
+
+## Step 5: Validate and commit
+
+`npx tsc -b` clean; `npx vitest run` → 7 files, 178 tests, all passing (the 173 before this turn plus
+`src/test/ws.test.ts`). Committed with the recorder and its recording.
+
+### Evidence and commits
+
+- `npx vitest run` → "Test Files  7 passed (7)  Tests  178 passed (178)".
+- Files: `web/src/worker/app.ts`, `web/src/worker/host.ts`, `web/src/worker/router.ts`, `web/src/test/ws.test.ts`,
+  `scripts/06-cosplay-D-ws/02-record-ws.py`, `03-answers.json`, `design-doc/07-cosplay-D-design.md` (revision).
+
+### Noteworthy decisions or failures
+
+Left out on purpose: `apply()` (still `NOT_YET.apply`), producers/`emit`, the agent and proposals (`proposal` stays
+`null`), OPFS persistence, `PUT ws/<name>/script` still going through `writeScript`. A `/state` script edit on a
+bench that is answered from its recording cannot produce the recomputed tiles the original's run gives; the tests
+use live benches for those.
