@@ -21,5 +21,5 @@
 - [ ] Convert legacy widgets to React components one at a time, then turn Immer auto-freeze back on <!-- t:9n9h -->
 - [x] P1a (done): QuickJS runner, host door, App port, in-memory VFS + bundle.pack; 9 fmt presets live and matching the recordings; replay fallback with reasons <!-- t:kc9g -->
 - [ ] P1b: OPFS persistence of workspaces and history (opfs.ts) <!-- t:d8s4 -->
-- [ ] P1b: rewb-wasm crate (hello world, then lzma/xz/bzip2 for fmt_codec) <!-- t:2ulw -->
+- [x] P1b: rewb-wasm crate (hello world, then lzma/xz/bzip2 for fmt_codec) <!-- t:2ulw -->
 - [ ] P1b: producers (ui.producer feeds), eval() with workspace.* (ws, wss, POST /state) <!-- t:rd76 -->

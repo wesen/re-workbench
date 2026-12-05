@@ -651,3 +651,92 @@ original where it claims to be.
 - Replay reasons (examples): first-bench `fn.callees, fn.callers, fn.context, fn.il, rows.map`;
   crash/file-format/protocol `types.declare`; debugger `debug`; layout `file:/bin/ls`.
 - Survey timings in Node (vitest), first run per workspace: 98–683 ms (state 683, dsp 662).
+
+## Step 10: Cosplay round 1 — Pi + DeepSeek 4.1 Flash, low and high, on two tasks
+
+The user asked (Step 8) for cosplay testing: cheap agents (Pi with LunaRoute's DeepSeek 4.1 Flash) at
+thinking `low` and `high`, to see whether they can get their work done here. I read the three
+playbooks in `~/code/wesen/go-go-golems/go-go-parc/Research/playbooks/` (comparing configurations;
+the Pi subagents handbook; briefing and launching) and set up a 2 × 2 matrix: two tasks, two
+thinking levels, one cell each, blind letters, one worktree per cell from base `022a2a6`, hidden
+evaluators written before any cell ran.
+
+The two tasks differ in kind. **E** is an execution task: port `eval()` (`bench.py: Runner.eval`,
+the `/eval` route) into the worker; the brief names the files and the fixed surface
+(`App.eval(name, code)`), and a hidden suite compares answers with the Python original's. **Q** is
+the "intern" cosplay: answer ten factual questions about the system with `path:line` evidence,
+and report what in the guide cost time; a hidden answer key scores it.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 8 (the cosplay request, quoted there).
+**Assistant interpretation:** Run Pi agents on DeepSeek 4.1 Flash at low and high thinking on
+realistic work in this repository, following the playbooks, and report whether they manage it.
+**Inferred user intent:** Learn whether cheap agents can carry work in this repository (and where
+the repository's instructions and guide fail them) before handing them phases.
+**Commit (code):** N/A (the experiment's material stays outside the repository until it is scored)
+
+### What I did
+- Coordinator folder outside the repository: `/home/manuel/code/wesen/2026-12-05--re-workbench-cosplay/`
+  (`prompts/` policy and briefs, `results/` key, oracle and answer key, `scripts/`, `kit/` logs
+  and sessions). Worktrees: `/home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r1-{a,b,c,d}`,
+  branches `cosplay-r1/{a,b,c,d}`.
+- Hidden oracle for E: `scripts/01-record-eval-oracle.py` runs `server.App` in-process on a copy of
+  `build/ninq-state` and records 15 cases (`results/eval-oracle.json`): values, logs, a script's
+  top-level names (`image.map()`, `at.value`, `same`), a tile (`ui.table().of(...)` →
+  `{widget, value}` with evidence), errors with line mapping (`nope\n  at eval:1`,
+  `'notDefined' is not defined\n  at eval:3`), a parse error (thrown:
+  `The code does not parse: SyntaxError: Unexpected token (1:8)`), the broken-script fallback
+  (`note`, `scriptProblem`, both labelled `broken.js:2`), and an unknown workspace (thrown).
+- Checked that the hidden suite is reachable: a plain reference port in a throwaway worktree
+  (`cosplay-r1/ref`, ~25 lines) passes `Tests 15 passed (15)`; the base fails it (no `App.eval`).
+- Answer key for Q: `results/q-answer-key.md`, scoring 1 / 0.5 / 0.
+- Policy (`prompts/policy.md`, Pi `--append-system-prompt`): the playbook's standard text, with the
+  compiler block replaced by porting rules (follow the original; `imports/` and `golden/` are the
+  specification and are not changed).
+- Brief: `prompts/r1/common.md` (orientation, AGENTS.md first, diary file
+  `02-diary-cosplay-<ID>.md`, repository facts, isolation, final message) plus `E.md` or `Q.md`.
+- Key (seeded shuffle, `results/r1-config-key.json`): A = Q high, B = E high, C = Q low, D = E low.
+- Launch (`scripts/02-launch-r1.sh`, the kit's `12-launch-pi-round.sh`): `pi -p --no-extensions
+  --no-mcp -e <lunaroute extension> --tools read,bash,edit,write --model lunaroute/deepseek-4.1-flash
+  --thinking low|high --append-system-prompt policy.md`, 90-minute timeout, started 15:50; skills and
+  AGENTS.md context files left on (the diary rules come from AGENTS.md).
+
+### Why
+- A task with a hidden oracle and named files is the kind cheap agents are reported to do well
+  (briefing playbook §4); the intern questions test the guide and AGENTS.md, which is what a new
+  agent actually meets first.
+- Low against high on the same model, brief and base isolates the thinking level.
+
+### What worked
+- `pnpm install --frozen-lockfile --offline` in a fresh worktree: done in 0.5 s (so the brief's
+  command works without network).
+- `~/.pi/agent/models-store.json`: deepseek-4.1-flash maps `low` → `low`, `high` → `high` (both real
+  levels).
+
+### What didn't work
+N/A so far.
+
+### What I learned
+- The worker's `GET /ws/<name>/docs` already equals the recording's `docs` for all 40 workspaces
+  (a private survey), so a "docs conformance" task would only have been a test to write; I dropped it
+  as a cosplay task and will add the test to the suite myself.
+
+### What was tricky to build
+- Making the oracle's quirks fair: the original labels the snippet's own error in the broken-script
+  fallback as `broken.js:2`; a faithful port reproduces it, and the brief says the original's answer
+  is the specification.
+
+### What warrants a second pair of eyes
+- One run per cell: differences between low and high are anecdotes, not measurements.
+
+### What should be done in the future
+- Score the cells (hidden suite, answer key, AGENTS.md compliance, isolation from transcripts), then
+  decide whether to merge the best eval() port.
+
+### Code review instructions
+- `/home/manuel/code/wesen/2026-12-05--re-workbench-cosplay/prompts/` and `results/` (after scoring,
+  copied into the ticket).
+
+### Technical details
+- Base `022a2a6`; worktrees share the main repository's object store; Pi has no sandbox (isolation
+  is the brief's line only; checked from the sessions afterwards).

@@ -1,9 +1,12 @@
 // do_fmt_codec (ninqlib/host.py): the codecs ninq/fmt asks the host for. zlib, raw deflate and gzip go through pako
-// (a port of zlib, so errors read as zlib's); lzma/xz and bz2 are not here yet (the Rust core's codecs, P1/P2).
+// (a port of zlib, so errors read as zlib's); lzma/xz and bz2 decode and bz2 encode go through the Rust module
+// (rewb.ts: lzma-rs and libbz2-rs-sys, tested against golden/codec.json). Encoding .xz/.lzma is not here: the bytes
+// would decode, but they would not be the bytes liblzma writes, and the original's answers are the specification.
 import {
   ZStream, Z_BUF_ERROR, Z_NO_FLUSH, Z_OK, Z_STREAM_END, deflate, deflateRaw, zlibInflate, zlibInflateEnd, zlibInflateInit2,
 } from 'pako'
 import { BinqError } from './protocol'
+import { rewbCodec, rustCodec } from './rewb'
 
 export const FMT_MAX = 64 * 1024 * 1024
 const WBITS: Record<string, number> = { zlib: 15, deflate: -15, gzip: 31 }
@@ -76,14 +79,21 @@ export function fmtCodec(codec: string, mode: string, data: Uint8Array, stream =
       }
       return { data: r.out }
     }
-    if (['lzma', 'xz', 'bz2'].includes(codec)) throw new BinqError(`${codec}: not available in the browser yet`, 'zlib, deflate and gzip are.')
-    throw new BinqError(`No codec '${codec}'`)
+    if (rustCodec(codec)) return rust(codec, 'decode', data, limit)   // lzma.decompress has no limit; the browser's
+    throw new BinqError(`No codec '${codec}'`)                          // memory does, so here it is FMT_MAX * 4 too
   }
   if (codec === 'zlib') return { data: deflate(data, { level: 6 }) }
   if (codec === 'deflate') return { data: deflateRaw(data, { level: 9 }) }
   if (codec === 'gzip') return { data: gzipPython(data) }
-  if (['lzma', 'xz', 'bz2'].includes(codec)) throw new BinqError(`${codec}: not available in the browser yet`, 'zlib, deflate and gzip are.')
+  if (codec === 'bz2') return rust(codec, 'encode', data, limit)
+  if (codec === 'xz' || codec === 'lzma') throw new BinqError(`${codec}: encoding is not available in the browser yet`, 'Decoding is.')
   throw new BinqError(`No codec '${codec}'`)
+}
+
+function rust(codec: string, mode: 'decode' | 'encode', data: Uint8Array, limit: number) {
+  const r = rewbCodec(codec, mode, data, limit)
+  if ('error' in r) throw new BinqError(`${codec}: ${r.error}`)
+  return { data: r.data }
 }
 
 // --- base64 (the door carries bytes as base64, as the original's did) -------------------------------------------

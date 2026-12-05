@@ -13,5 +13,6 @@ export function testApp(opts: { budget?: number | null } = {}) {
     mount: vfs => mountWith(vfs, async rel => new Uint8Array(readFileSync(new URL(`bundle/state/${rel}`, GOLDEN)))),
     golden: async name => { try { return readGolden(name) } catch { return null } },
     budget: opts.budget === undefined ? null : opts.budget,
+    wasm: async () => readFileSync(new URL('../worker/wasm/rewb_wasm.wasm', import.meta.url)),
   })
 }

@@ -8,6 +8,7 @@ import { Runner, type Tile } from './runner'
 import { Workspaces, presets } from './workspaces'
 import { body, normalize, readState, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
+import { loadRewb } from './rewb'
 import { STATE, Vfs } from './vfs'
 import type { BenchHost, HostApp } from './host'
 
@@ -33,6 +34,8 @@ export interface AppOptions {
   budget?: number | null
   /** run queued jobs (the worker: a macrotask each, so requests come first); tests drain() by hand */
   schedule?: (run: () => void) => void
+  /** the Rust module's bytes (rust/rewb-wasm: codecs; later the object and disassembly layer) */
+  wasm?: () => Promise<BufferSource>
 }
 
 /** A bench replayed from its recording: the runs are the recording, with the state as it is now. */
@@ -93,6 +96,7 @@ export class App implements HostApp {
     this.budget = opts.budget === undefined ? 1.0 : opts.budget
     this.ready = (async () => {
       await loadQuickJS()
+      if (opts.wasm) await loadRewb(opts.wasm)
       await opts.mount?.(this.vfs)
       this.workspaces.seed()
     })()

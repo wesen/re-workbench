@@ -18,7 +18,7 @@ What runs where:
   (App: runs, actions, history, the job queue), `runner.ts` (Runner: one script run, builder tiles, refresh),
   `host.ts` (the door `__host(json)`: `ui_*`, `fmt_*`, `param`, `require`), `qjs.ts` (QuickJS, release-sync wasm),
   `tools.ts` (store.js/shapes.js in their own QuickJS context, `.state({...})` in scripts), `vfs.ts` (files in
-  memory below `/ninq-state`), `codec.ts` (zlib/deflate/gzip with pako), `engine.ts` (plans; no ops ported yet),
+  memory below `/ninq-state`), `codec.ts` (zlib/deflate/gzip with pako; lzma/xz/bz2 through `rewb.ts`, the Rust module `wasm/rewb_wasm.wasm` built from `rust/rewb-wasm` by `rust/build.sh`), `engine.ts` (plans; no ops ported yet),
   `workspaces.ts`, `bundle.ts`. A bench whose tiles need engine ops (or files of the recording machine) is
   replayed from `../golden/ws/<name>.json`, and says why (`replay.missing`).
 - `src/legacy/` — the original widget renderers: `widgets.js` imported as is, `coreWidgets.js` generated from

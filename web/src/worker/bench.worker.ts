@@ -6,8 +6,10 @@ import { App } from './app'
 import { route } from './router'
 import { goldenOf, mountBrowser } from './bundle'
 import { BinqError, type Request, type Response } from './protocol'
+import rewbUrl from './wasm/rewb_wasm.wasm?url'
 
-const app = new App({ mount: mountBrowser, golden: goldenOf, schedule: run => setTimeout(run, 0) })
+const wasm = async () => (await fetch(rewbUrl)).arrayBuffer()
+const app = new App({ mount: mountBrowser, golden: goldenOf, wasm, schedule: run => setTimeout(run, 0) })
 const post = (m: Response | { event: unknown }) => (self as unknown as Worker).postMessage(m)
 app.listeners.add(event => post({ event }))
 
