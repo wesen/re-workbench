@@ -193,3 +193,19 @@ answer, only the line numbers.
 ### Remaining requirements and next action
 Nothing: the answers and this diary are the deliverable; no code, guide or other document was
 changed (`git status` shows only these two files).
+
+## Step 4: Commit
+
+The answers and this diary are in commit `a0abe1e` — "REWB-001 cosplay-C: ten questions answered
+from the repo, with friction notes for the guide". Nothing else in the worktree changed.
+
+### Evidence and commits
+- `a0abe1e` — `REWB-001 cosplay-C: ten questions answered from the repo, with friction notes for the guide`
+- `git status --short` after both commits: clean.
+
+### Noteworthy decisions or failures
+- No failures. Not pushed, no `git stash` used.
+
+### Remaining requirements and next action
+The friction list in `various/cosplay-C-answers.md` is for whoever owns the guide: each item names a
+section and the sentence to add. Ten items, none of them blocking.
