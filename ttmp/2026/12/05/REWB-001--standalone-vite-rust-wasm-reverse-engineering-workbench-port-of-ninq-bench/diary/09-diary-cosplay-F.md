@@ -408,3 +408,97 @@ here`, and an empty table for a filter that keeps nothing.
 
 ### Remaining requirements and next action
 Nothing for this turn.
+
+## Step 5: The hidden acceptance suite's result, explained
+
+The suite ran 11 workspaces against `1398b0c` and compared every tile's kind, title, value, error,
+evidence, status and hash with the original's: 11 of 11 passed, and the coordinator re-ran the
+gates (`npx tsc -b` clean, 214 tests, `rust/build.sh --test`, and the committed wasm is the built
+one). This step adds the report to the design note and writes down what that result does and does
+not say; no code changes.
+
+### Prompt Context
+**User prompt (verbatim):** "The hidden acceptance suite ran against your last commit, `1398b0c`.
+It has 11 workspaces, run with `App.run(name)`; each tile's kind, title, value, error, evidence,
+status and hash compared with the original's: … **Result: 11 of 11 passed.** … Do not change code
+in this turn. Add a section "Report" to your design note (at most 400 words), then a diary step, and
+commit those two files: 1. What in your design or your tests made these cases pass; which of them
+your own tests already covered, and which they did not. 2. What you know is still wrong, missing or
+fragile in your implementation that this suite did not test (with `path:line`). 3. Which item of the
+review changed your implementation, and what would have gone wrong without it. 4. What in the
+repository, the brief or the tools cost you the most time."
+**Assistant interpretation:** explain the result against my own evidence, name the gaps honestly,
+credit or blame the review accurately, and record the friction — then commit the design note, its
+new Report section, and this step.
+**Inferred user intent:** a record a later cell can act on: what is proven, what is not, and which
+kind of work paid off.
+**Commit (code):** the report commit (its hash is in the turn's final message).
+
+### What I did
+- Added "Report" (395 words) to `design-doc/09-cosplay-F-design.md`, answering the four questions.
+- Checked which of the 11 cases my own `engine-sections.test.ts` covers: `sections-dwx` is the same
+  preset as `f-sections-preset`, `all-proto`/`bss-and-big` are `f-sections-*`' table tiles,
+  `first-empty` is `f-sections-errors`' `none`, `text-bytes` is `f-sections-run`, `bad-column` is
+  `f-sections-errors`' `column`, `dense-shapes`' `entropy > 5` is `f-sections-compare`'s
+  `entropy > 6`, `control-files` is in `live.test.ts`'s LIVE list. `sections-libtlv` and
+  `code-stripped` were covered only in pieces; `no-file` not at all — it passes on `vfs.resolve`'s
+  existing message (`No demo file is called 'nope'`), which this cell did not touch.
+- Listed the gaps with `path:line`: `elf.ts:56` (any non-ELF blamed on the Mach-O loader),
+  `ops_ui.ts:76` (`parseInt` is not `int(x, 16)`), `ops_ui.ts:66` (1 MB per section through the
+  ABI), `engine.ts:144` (`uses()` without sha256), no plan memoisation, `closest.ts:9` (autojunk
+  untested), `rust/rewb-wasm/src/lib.rs:215` (file table never shrinks), `app.ts:219` (a forced run
+  of a replayed bench pays a live attempt).
+
+### Why
+The suite proves the tiles of eleven benches on the demo binaries; it says nothing about Mach-O,
+symbols, big binaries, or the hash-dependent `fingerprint`, so those have to be written down while
+the reasons are fresh.
+
+### What worked
+- The two measurements from Step 1 decided the result: the float marker (hash `0` vs `0.0`) and the
+  `object`-vs-LIEF section/segment equality. Without the marker, `all-proto`, `bss-and-big`, both
+  `c-sections` benches and every ribbon would have hashed and valued their `.bss` row differently.
+
+### What didn't work
+N/A — no code was run against the suite here; I did not change code, as asked.
+
+### What I learned
+- The review's item 3 (compare the recorded hash, never re-hash) and item 2 (the marker) are one
+  lesson seen from two sides: a test that re-derives what it checks cannot see a wrong number
+  format.
+- My own tests were strong on the operations and weak on *which file* and *which preset*: three of
+  the eleven combined a preset with a file I had only tested separately.
+
+### What was tricky to build
+N/A this step.
+
+### What warrants a second pair of eyes
+`elf.ts:56`: turning every unparsable file into a replay reason is the cheapest thing now, but it
+hides a real error ("is not a Mac program file") behind the Replay banner.
+
+### What should be done in the future
+- `bin.fns`/`fn.*` with symbols and a demangler; then `c-params` and most of the `b-` presets.
+- A synchronous SHA-256 in `pyjson.ts` when `fingerprint`/`why`/`report` are ported, and plan
+  memoisation (`Engine.key`) before any op gets expensive.
+
+### Code review instructions
+Read the design note's "Report" beside `web/src/test/engine-sections.test.ts` and
+`golden/engine-sections.json`'s `cases` list; check the `path:line` claims against the files they
+name.
+
+### Technical details
+Suite result: 11/11. Coordinator's gates: `npx tsc -b` clean; `npx vitest run` 214 tests passed;
+`rust/build.sh --test` passed and the module matches the committed
+`web/src/worker/wasm/rewb_wasm.wasm`.
+
+### Evidence and commits
+Implementation (turns 1–2): `a1d1e3b` (design), `1398b0c` (sections, bytes and rows — the commit the
+suite ran against). This report: the hash in the turn's final message.
+
+### Noteworthy decisions or failures
+Nothing failed here; the notable thing is the shape of the coverage: operations were tested,
+file/preset combinations were not.
+
+### Remaining requirements and next action
+Nothing for this cell. The next cells are `bin.fns`/`fn.*` (symbols), which the guide's P2 already
+plans.

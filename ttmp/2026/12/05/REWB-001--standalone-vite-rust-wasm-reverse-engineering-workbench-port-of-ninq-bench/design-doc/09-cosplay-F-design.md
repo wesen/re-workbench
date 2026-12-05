@@ -143,3 +143,41 @@ reports a machine file as `file:<path>` first, so `/usr/bin/ls` still replays wi
 hint for a misspelt column comes from it; it is tested against pairs recorded from the original.
 
 **Rejected.** Nothing.
+
+## Report
+
+**1. Why the eleven cases passed.** Every tile they compare goes through one path: `bin.open` →
+`elf.ts` → `rewb_elf_*` → `bin.sections`/`bin.bytes` → the rows/value ops. The pieces that could
+have differed were pinned by measurement, not by opinion: LIEF's section and segment tables (Rust
+test), Python's `round(x, 3)` and `Counter` sum order (recorded table), and the tile hash over
+Python's `0.0`. My own tests already covered `sections-dwx` (the same preset, recorded), `all-proto`,
+`first-empty`, `text-bytes`, `bad-column`, `bss-and-big`, and `control-files` (via the whole suite).
+`sections-libtlv` (the preset on a file whose `.rodata` is 16 bytes), `code-stripped` and
+`dense-shapes` were only covered piecewise — the `.rodata` refusal by `f-sections-errors`, the
+`entropy > 5` comparison by `f-sections-compare`. `no-file` I never tested: it passes on
+`vfs.resolve`'s existing message.
+
+**2. Still wrong, missing or fragile.**
+- `web/src/worker/elf.ts:56`: any non-ELF is reported as needing the Mach-O loader; a corrupt or
+  unknown file that Python calls "is not a Mac program file" instead replays.
+- `web/src/worker/ops_ui.ts:76`: `parseInt(at, 16)` is not `int(at, 16)` (`'1_0'`, `'10x'`).
+- `web/src/worker/ops_ui.ts:66`: up to 1 MB per section is copied out of wasm, one call per section —
+  fine for the demos, slow for a real ELF.
+- `web/src/worker/engine.ts:144`: `uses()` records no `sha256`, so `fingerprint`, `why` and `report`
+  cannot be ported without a synchronous hash.
+- No plan memoisation (`engine.py: Engine.key`/`memo`): a repeated `sections()` node is re-read per
+  tile.
+- `web/src/worker/closest.ts:9`: only nine recorded pairs; the `autojunk` path (≥ 200 elements) is
+  untested.
+- `rust/rewb-wasm/src/lib.rs:215`: the file table never shrinks or reuses a closed slot.
+- `web/src/worker/app.ts:219`: a forced run of a replayed bench now always pays a live attempt first.
+
+**3. The review item that changed the implementation.** The float marker (2). Without "hash with the
+markers, then plain numbers in the value" the tiles holding an integral entropy (`all-proto`'s
+`.bss` 0.0, `bss-and-big`, every `c-sections` ribbon) would have hashed `0` instead of `0.0`, and
+`wire()` would have sent a `Number` object as `{}` — most of the eleven would have failed. Without
+item 3 (compare the recorded hash directly) my test would have re-hashed those tiles and hidden it.
+
+**4. What cost the most time.** Reading the original to find where a word lives (`b.sections()` is
+not in `prelude.js` but added by `ui.js`; `ui.hex({title: …})` needs `.run()` first) — plus the two
+places a Python float escaped (`host.ts:363`, `engine.ts:156`), each found only by a failing tile.
