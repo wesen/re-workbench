@@ -303,3 +303,18 @@ Read each review next to its pack file; rerun the probes in `scripts/06-review-r
 ### Technical details
 Probe files: `01-sections-oracle.py/.json`, `02-equality.test.ts`, `03-ws-oracle.py/.json`, `04-nested-run.test.ts`,
 `05-object-offline.sh`.
+
+## Step 5: Commit
+
+Committed the diary (Steps 1-4) and the probes in `scripts/06-review-r2-probes/` on branch `review-r2`; nothing under
+`web/src/worker`, `rust/` or `imports/` changed, and no probe was left in `web/src/test/`. Not pushed.
+
+### Evidence and commits
+- `3fab522` — "REWB-001 review-r2: diary and probes for the round-2 design reviews".
+- `git status --short` before the commit listed only the diary and the probe folder.
+
+### Noteworthy decisions or failures
+The reviews are not in the repository: they live in the review folder, as the task asks.
+
+### Remaining requirements and next action
+Report to the caller: one line per review with its main must-change item, the unverified claims, and the commit hash.
