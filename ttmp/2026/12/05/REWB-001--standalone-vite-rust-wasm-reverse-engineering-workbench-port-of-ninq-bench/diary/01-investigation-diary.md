@@ -1141,3 +1141,98 @@ Eight Pi cells: 2 tasks × thinking low/high × 2 runs. In parallel, a Claude ju
 
 ### Technical details
 - Turn 1: `AGENT_TIMEOUT=5400`. Turn 2 will use `03-resume-turn.sh` with per-cell prompts and `AGENT_TIMEOUT=10800`.
+
+## Step 15: Round 1's blind judge, a bug it found, and round 2's design turn
+
+Two things finished in this step.
+
+Round 1's blind judge (a Claude subagent, diary `03-diary-judge-r1.md`) mostly agreed with my scores: A 8.5 and C 9.5
+out of 10, against my 9.0 and 9.5. It found a bug in the merged eval port that the hidden suite could not see, and
+I fixed it (`558ff16`).
+
+All eight of round 2's design turns finished with exit 0, in 5–12 minutes each, each with one commit and nothing
+under `web/` or `rust/`. They are now judged and reviewed blind, in parallel.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 13.
+**Assistant interpretation:** Carry on with round 2's protocol; act on what the round-1 judge found.
+**Inferred user intent:** Find out what cheap agents can do, and keep the port correct along the way.
+**Commit (code):**
+- 558ff16 — "REWB-001: an eval snippet's missing op no longer switches a live bench to replay"
+- 7b305ff — the judge's diary merged
+- 8d03987 — the verdict, and the round-1 write-up's judge section
+
+### What I did
+- **The bug.** `Runner.eval` runs on the bench's host. An op the snippet needs and the worker lacks stayed in
+  `host.engine.missing`. `Runner.run` reset only its own set, while `App.fallback` reads both.
+  - I first wrote a test that reproduces it (an eval of `bin('demo:proto').fns().run()` on `firmware`, then
+    `app.run('firmware', true)`), and saw it fail: `expected true to be false`.
+  - Then the fix: a run clears the engine's set, and eval saves and restores both sets.
+  - After the fix: `tsc -b` is clean and the suite passes, 174/174.
+- **Round-1 verdict.** Copied to `scripts/04-cosplay-r1/results/judge-verdict.md`, with its key, and summarized in a new
+  section of `reference/01`.
+- **Round 2, turn 1.** All eight cells exited 0 between 16:37 and 16:44.
+  - `r2/scripts/04-isolation-r2.sh` found all eight clean. A's four `cargo add` hits were offline probes on a copy
+    in `/tmp`. The shared venv's `site-packages` is unchanged since 15:24.
+- **Turn-1 transcript metrics** (`r2/results/transcript-analysis-turn1.md`):
+
+  | Cell | Task | Thinking | Minutes | Tool calls | Thinking chars | Diary started (min) | Guide lines read |
+  |---|---|---|---|---|---|---|---|
+  | A | S | high | 11.8 | 112 | 126k | 10.3 | ~455 |
+  | F | S | high | 9.8 | 105 | 109k | 6.8 | 0 |
+  | B | S | low | 8.3 | 82 | 86k | 7.2 | ~121 |
+  | H | S | low | 6.9 | 107 | 83k | 5.7 | ~299 |
+  | C | W | high | 6.7 | 63 | 79k | 5.3 | 0 |
+  | G | W | high | 8.0 | 64 | 129k | 6.5 | 0 |
+  | D | W | low | 5.3 | 64 | 42k | 3.2 | 0 |
+  | E | W | low | 8.3 | 68 | 71k | 6.3 | 0 |
+
+- **The blind pack** (`r2/scripts/05-blind-pack.py`).
+  - Within each task the designs are shuffled, the letters and numbers scrubbed, and the frontmatter dropped.
+  - The pack and the briefs live in a folder of their own, `../2026-12-05--re-workbench-judge-r2/`, so that the
+    judge and the reviewer cannot come across the hidden oracle in the coordinator folder.
+  - The key is `r2/results/judge-r2-key.json`.
+- **Judge and reviewer.** Two Claude subagents, launched in parallel. Each has a clean checkout at `e678a11`
+  (branches `judge-r2` and `review-r2`), diaries 12 and 13, and access to the original through the shared folder.
+
+### Why
+- The reviewer's reviews go back to the cells for turn 2, so they must be verified before they are sent. A wrong
+  "must change" would steer an implementation wrong.
+
+### What worked
+- The cells used the original this time: every cell's commands name the shared folder, except C's (0 hits). A and
+  H recorded section answers in the design turn, and E recorded 9,208 lines of eval answers.
+
+### What didn't work
+- My first pack leaked a letter. S-design-4 names `web/src/test/cosplay-b.test.ts`, which my case-sensitive scrub
+  missed. The scrub also renamed the real path `04-cosplay-r1` to `NN-cosplay-r1`. Both were fixed (`re.I`, `(?!-r1)`)
+  and the pack rebuilt before either agent started.
+
+### What I learned
+- **Diaries are written at the end.** Every cell wrote its diary in the last 15–40% of the turn, after its probes.
+  Round 1's D did the same. "As you go" in AGENTS.md does not change this habit.
+- **Thinking level and effort.** High thinking does not reliably mean more effort. G (W, high) thought 129k
+  characters, while C (W, high) thought 79k; D (W, low) was the shortest at 5.3 min and 42k.
+- **Task W reads no guide.** No W cell read the guide; two of the four S cells did. As in round 1, the task decides
+  how much orientation a cell does.
+- **Word limits.** D's design is 850 words, over the brief's 800.
+
+### What was tricky to build
+- Blinding prose that cites its own files: authors name their scripts, tests and diaries by number and letter.
+
+### What warrants a second pair of eyes
+- The turn-1 metrics are the analysis script's heuristics. "First code edit" counts any write outside `ttmp/`;
+  C's 3.0 min is a probe test placed temporarily in `web/src/test/`.
+
+### What should be done in the future
+- When the reviews arrive:
+  - verify their load-bearing claims;
+  - send each cell its own review with `r2/scripts/03-resume-turn.sh` (turn 2: revise, implement, commit);
+  - then the hidden suite, then the report turn.
+
+### Code review instructions
+- `web/src/worker/runner.ts` (`run`, `eval`/`evalNow`), and the new test at the end of `web/src/test/eval.test.ts`.
+
+### Technical details
+- Judge and reviewer folder: `/home/manuel/code/wesen/2026-12-05--re-workbench-judge-r2/`.
+- Worktrees: `../2026-12-05--re-workbench-worktrees/{judge-r2,review-r2}`.
