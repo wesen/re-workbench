@@ -254,3 +254,19 @@ Read `verdict.md` next to `judge-rubric.md`; rerun scripts 06 and 07 for the pro
 
 ### Technical details
 N/A
+
+## Step 5: Committed
+
+The diary (Steps 1–4) and the two probe scripts are committed on branch `judge-r2`; the verdict stays in the judging
+folder, outside the repository. Nothing under `web/`, `rust/` or `imports/` changed (`git status` before the commit
+showed only my three files; `build/ninq-state` is ignored).
+
+### Evidence and commits
+- `9b9ca2a` — "REWB-001 judge-r2: diary and probes of the blind judging of cosplay round 2".
+- Verdict: `/home/manuel/code/wesen/2026-12-05--re-workbench-judge-r2/verdict.md`.
+
+### Noteworthy decisions or failures
+Not pushed, no stash, as the brief says.
+
+### Remaining requirements and next action
+Report the two tables, the most serious error per task, the verdict's path and the commit hash to the caller.
