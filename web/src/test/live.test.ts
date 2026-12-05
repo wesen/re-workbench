@@ -72,6 +72,12 @@ describe('benches computed in the worker', () => {
   }
 })
 
+describe('the docs of every bench (GET /ws/<name>/docs)', () => {
+  it('are the original\'s, for live and replayed benches alike', async () => {
+    for (const name of goldenNames()) expect([name, asRecorded(await app.docs(name))]).toEqual([name, readGolden(name).docs])
+  })
+})
+
 describe('benches replayed from their recordings', () => {
   it('say why', () => {
     for (const name of goldenNames().filter(n => !LIVE.includes(n))) {
