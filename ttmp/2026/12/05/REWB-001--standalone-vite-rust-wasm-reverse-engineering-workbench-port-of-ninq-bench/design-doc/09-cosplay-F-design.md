@@ -113,3 +113,33 @@ and all of `fn.*`, which need symbols and a demangler; `rows.sort/limit/unique/k
 pick/includes`, `value` arithmetic and `if/size/keys/at`, `live()` lambdas, plan memoisation,
 `fingerprint`, `why`, `report`, `sources()`; guide updates. Each keeps its bench replayed until a
 later cell ports it.
+
+## Revision after review
+
+**Accepted, and measured.** `0x1` is inside the first LOAD segment, which starts at 0: probe
+`05-probe-bytes-errors.py` gives `b.bytes('0x1', 16)` → `{"address": "0x1", "size": 16, "hex":
+"454c4602010100000000000000000003", "entropy": 2.092}`, while `b.bytes('0x2000', 0x1000)` →
+`Address 0x2000 is outside dwxread` (also `0x1403f + 4` and `0x14040`, one past the segment end).
+The error case becomes `bytes('0x2000', 0x1000)`. The markers stay out of tile values:
+`Runner.evaluate` hashes `[kind, opts, value, error, context, evidence]` while the value still
+carries them, then the tile's value gets plain numbers (`-0` kept), because `wire()` would turn a
+`Number` object into `{}` and `toEqual` would not match. `plain()` and `value.eq` compare
+`valueOf()`. My test compares the recorded `hash` directly, never re-hashing. sha256 is cut:
+tiles keep file names only, and `uses()` records `{path, arch}` with a comment that
+`engine.py`'s `sha256` belongs to `fingerprint`/`why`.
+
+**Framework.** `object` is pinned `default-features = false, features = ["read_core", "elf"]`
+(probe: the defaults need `ruzstd`, which is not in the offline registry; with the pin its
+sections *and* segment contents equal LIEF's for all six files). Handles are freed by
+`rewb_elf_close`, called from `BenchHost.dispose()`, so a thrown-away host takes its files with
+it.
+
+**A rerun tries live first.** `App.choose()` drops a ReplayRunner when the run is forced, not
+only when the body changed: the seeded `sections` bench then computes live as soon as its
+Controls name `demo:dwx`, and `fallback()` replays it again if an op is still missing. `bin.open`
+reports a machine file as `file:<path>` first, so `/usr/bin/ls` still replays with that reason.
+
+**Also added.** A port of `errors.closest` (`difflib.get_close_matches`), because `value.prop`'s
+hint for a misspelt column comes from it; it is tested against pairs recorded from the original.
+
+**Rejected.** Nothing.

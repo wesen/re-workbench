@@ -9,10 +9,14 @@ type Exports = {
   rewb_out_len(): number
   rewb_version(): number
   rewb_codec(codec: number, mode: number, ptr: number, len: number, limit: number): number
+  rewb_elf_open(ptr: number, len: number): number
+  rewb_elf_sections(file: number): number
+  rewb_elf_read(file: number, addr_lo: number, addr_hi: number, size: number): number
+  rewb_elf_close(file: number): void
 }
 
 /** rust/rewb-wasm/Cargo.toml's version: the worker refuses a module built from another one. */
-export const REWB_VERSION = '0.1.0'
+export const REWB_VERSION = '0.2.0'
 let X: Exports | null = null
 
 export async function loadRewb(bytes: () => Promise<BufferSource>) {
@@ -42,6 +46,47 @@ function call(data: Uint8Array, f: (x: Exports, ptr: number, len: number) => num
     x.rewb_free(ptr, data.length)
   }
 }
+
+// --- ELF files (rust/rewb-wasm/src/elf.rs) ----------------------------------------------------------------------
+// The rc the module answers with: 0 the answer is in the out buffer; 1 no segment holds the range, and the out buffer
+// holds the address (0x…); 2 a message for the person; 3 the file is for a processor binq does not read, and the out
+// buffer holds LIEF's name for the machine (elf.py's message needs it).
+
+const OK = 0, OUTSIDE = 1, FAILED = 2, OTHER_MACHINE = 3
+
+const text = (out: Uint8Array) => new TextDecoder().decode(out)
+
+export type ElfOpened = { file: number; arch: string } | { machine: string } | { error: string }
+
+/** Open a file's bytes as an ELF (elf.py: open_program). */
+export function rewbElfOpen(data: Uint8Array): ElfOpened {
+  const [rc, out] = call(data, (x, p, n) => x.rewb_elf_open(p, n))
+  if (rc === OK) return JSON.parse(text(out))
+  if (rc === OTHER_MACHINE) return { machine: text(out) }
+  return { error: text(out) }
+}
+
+/** The file's sections: [{name, address: '0x…', size}] */
+export function rewbElfSections(file: number): { name: string; address: string; size: number }[] {
+  const [rc, out] = call(EMPTY, x => x.rewb_elf_sections(file))
+  if (rc === OK) return JSON.parse(text(out))
+  throw new Error(`rewb_elf_sections: ${text(out)}`)
+}
+
+/** The bytes at an address: from the file, or the address when no segment holds that range. */
+export function rewbElfRead(file: number, address: bigint, size: number): { data: Uint8Array } | { outside: string } | { error: string } {
+  const lo = Number(address & 0xffffffffn), hi = Number((address >> 32n) & 0xffffffffn)
+  const [rc, out] = call(EMPTY, x => x.rewb_elf_read(file, lo, hi, size))
+  if (rc === OK) return { data: out }
+  if (rc === OUTSIDE) return { outside: text(out) }
+  if (rc === FAILED) return { error: text(out) }
+  throw new Error(`rewb_elf_read: ${rc}`)
+}
+
+/** Forget a file: a BenchHost going away takes the files it opened with it. */
+export function rewbElfClose(file: number) { exports().rewb_elf_close(file) }
+
+const EMPTY = new Uint8Array(0)
 
 const CODECS: Record<string, number> = { lzma: 1, xz: 2, bz2: 3 }
 export const rustCodec = (codec: string) => codec in CODECS

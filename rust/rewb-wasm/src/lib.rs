@@ -1,11 +1,16 @@
 //! The workbench's Rust side, as a plain wasm32 module with a C ABI (no wasm-bindgen): the worker copies bytes in
 //! with `rewb_alloc`, calls a function, and reads the answer from `rewb_out_ptr`/`rewb_out_len`. P1: the codecs the
-//! browser has no JavaScript for (`ninqlib/host.py: do_fmt_codec`: lzma, xz, bz2).
+//! browser has no JavaScript for (`ninqlib/host.py: do_fmt_codec`: lzma, xz, bz2). cosplay-F: ELF files, for
+//! `bin.sections` and `bin.bytes` (`binqlib/elf.py` through LIEF, as far as sections and bytes go).
 use std::cell::RefCell;
 use std::io::Write;
 
+pub mod elf;
+
 thread_local! {
     static OUT: RefCell<Vec<u8>> = RefCell::new(Vec::new());
+    /// open ELF files; a handle is its index plus one, 0 is nobody's
+    static FILES: RefCell<Vec<Option<elf::Elf>>> = RefCell::new(Vec::new());
 }
 
 fn set_out(bytes: Vec<u8>) { OUT.with(|o| *o.borrow_mut() = bytes); }
@@ -184,6 +189,77 @@ fn bz2_one(data: &[u8], limit: usize) -> Result<(Vec<u8>, usize), String> {
     }
     if out.len() > limit { return Err(format!("more than {} MB when decompressed", limit >> 20)) }
     Ok((out, d.total_in() as usize))
+}
+
+// --- ELF files -------------------------------------------------------------------------------------------------
+
+/// rc of the `rewb_elf_*` calls. 0: the answer is in the out buffer. 1: no segment holds that range; the out buffer
+/// holds the address (`0x…`), which the worker turns into the original's "Address 0x… is outside <name>". 2: a
+/// message for the person in the out buffer. 3: the file is an ELF for a processor binq does not read; the out
+/// buffer holds LIEF's name for the machine.
+pub const OK: u32 = 0;
+pub const OUTSIDE: u32 = 1;
+pub const FAILED: u32 = 2;
+pub const OTHER_MACHINE: u32 = 3;
+
+/// Open a file's bytes as an ELF; the answer is `{"file": handle, "arch": "x86_64"}`.
+/// # Safety
+/// `ptr`/`len` must name `len` readable bytes (from `rewb_alloc`).
+#[no_mangle]
+pub unsafe extern "C" fn rewb_elf_open(ptr: *const u8, len: usize) -> u32 {
+    let data = std::slice::from_raw_parts(ptr, len);
+    match elf::open(data) {
+        elf::Open::Ok(file, arch) => {
+            let handle = FILES.with(|files| {
+                let mut files = files.borrow_mut();
+                files.push(Some(file));
+                files.len() as u32
+            });
+            set_out(format!("{{\"file\":{handle},\"arch\":\"{arch}\"}}").into_bytes());
+            OK
+        }
+        elf::Open::NotElf => { set_out(b"not an ELF file".to_vec()); FAILED }
+        elf::Open::OtherMachine(machine) => { set_out(machine.into_bytes()); OTHER_MACHINE }
+    }
+}
+
+/// The sections of an open file, as JSON: `[{"name", "address": "0x…", "size"}]`.
+#[no_mangle]
+pub extern "C" fn rewb_elf_sections(file: u32) -> u32 {
+    FILES.with(|files| {
+        let files = files.borrow();
+        match files.get(file.wrapping_sub(1) as usize).and_then(|f| f.as_ref()) {
+            Some(f) => { set_out(f.sections_json().into_bytes()); OK }
+            None => { set_out(b"that file is not open".to_vec()); FAILED }
+        }
+    })
+}
+
+/// The bytes of `[address, address + size)`: in the out buffer, or the address when no segment holds them.
+#[no_mangle]
+pub extern "C" fn rewb_elf_read(file: u32, addr_lo: u32, addr_hi: u32, size: u32) -> u32 {
+    let address = (addr_hi as u64) << 32 | addr_lo as u64;
+    FILES.with(|files| {
+        let files = files.borrow();
+        match files.get(file.wrapping_sub(1) as usize).and_then(|f| f.as_ref()) {
+            Some(f) => match f.read(address, size as u64) {
+                Some(bytes) => { set_out(bytes); OK }
+                None => { set_out(format!("0x{address:x}").into_bytes()); OUTSIDE }
+            },
+            None => { set_out(b"that file is not open".to_vec()); FAILED }
+        }
+    })
+}
+
+/// Forget an open file (the worker closes a host's files when the host is thrown away).
+#[no_mangle]
+pub extern "C" fn rewb_elf_close(file: u32) {
+    FILES.with(|files| {
+        let mut files = files.borrow_mut();
+        if let Some(slot) = files.get_mut(file.wrapping_sub(1) as usize) {
+            *slot = None;
+        }
+    });
 }
 
 #[cfg(test)]

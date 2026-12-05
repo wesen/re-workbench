@@ -184,3 +184,227 @@ probe); sha256 in JavaScript (no `sha2` offline); recordings in `golden/engine-s
 Turn 2: revise this note for the review, then implement — Rust ELF (`object`) behind the crate's
 C ABI, `elf.ts`, `ops_ui.ts`, the engine ops, the float marker and sha256, the recorder and the
 conformance test — and run `npx tsc -b`, `npx vitest run`, `rust/build.sh --test`.
+
+## Step 2: The review's must-changes, checked; the ELF loader in Rust
+
+The reviewer said `0x1` is inside the file, that a float marker must not reach a tile, that my test
+must compare the recorded hash directly, and cut sha256; it also pinned `object`'s features, asked
+when a handle is freed, and asked whether a rerun of a replayed bench tries live. Three of those are
+testable claims, so I recorded the original first and only then changed the plan.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1; this step answers "## Must change 1./2./3.", "## Cut",
+"## Framework changes" of the review in turn 2.
+**Assistant interpretation:** verify each must-change against the original; accept what holds, say
+what does not; then build the Rust side.
+**Inferred user intent:** no claim in the design survives on assertion — it survives on a recorded
+answer.
+**Commit (code):** see Step 3 (Rust and worker land together, one validated boundary).
+
+### What I did
+- `scripts/06-cosplay-F/05-probe-bytes-errors.py`: `b.bytes('0x1', 16)` → `{"address": "0x1",
+  "size": 16, "hex": "454c4602010100000000000000000003", "entropy": 2.092}`; `b.bytes('0x2000',
+  0x1000)` → `Address 0x2000 is outside dwxread`; `0x1403f + 4` and `0x14040 + 4` are refused the
+  same way; `0x4020 + 65536` fits (`.bss`, zero-padded). The reviewer is right on all three counts;
+  the design's error case is now `bytes('0x2000', 0x1000)`.
+- Probed `object`'s features: `default-features = false, features = ["read_core", "elf"]` builds
+  offline; the defaults stop at `no matching package named 'ruzstd' found`. With the pin, its
+  sections **and** segments (address, end, content length) equal LIEF's for all six demo files.
+- Wrote `rust/rewb-wasm/src/elf.rs` and the `rewb_elf_*` C ABI in `src/lib.rs`; pinned `object`
+  0.36.7; version 0.2.0.
+- `rust/build.sh --test`: 3 tests pass, among them the section table, the segment table and four
+  reads per demo file against the recorded ones.
+
+### Why
+ELF parsing is Rust's job (the brief), and everything the TS ops need from a file — sections with
+address and size, bytes by address — comes through four C-ABI calls, in the style the codecs
+already use (bytes in with `rewb_alloc`, answer in the out buffer).
+
+### What worked
+- The `object` crate gives LIEF's section list and segment contents for every demo file (probe,
+  then asserted in `elf::tests::as_the_original_answers` against `golden/engine-sections.json`).
+- The refusals match exactly: the address is formatted by the module (`0x{:x}`) and the worker adds
+  "is outside <name>", so the message is the original's without duplicating the number formatting.
+
+### What didn't work
+- First `rust/build.sh`:
+  - `error[E0532]: expected tuple struct or tuple variant, found unit variant object::Architecture::Aarch64` — `Aarch64` has no payload in `object` 0.36.7 (only `SubArchitecture` does); fixed with `Aarch64 | Aarch64_Ilp32`.
+  - `error[E0308]: mismatched types … expected &[u8], found Result<&[u8], object::Error>` — `ObjectSection::name_bytes()` returns a `Result`; fixed with `unwrap_or(&[])` + `from_utf8_lossy`, which is what LIEF's Python names amount to.
+  - `error[E0599]: no variant … named Ppc` — the variants are `PowerPc`/`PowerPc64`.
+
+### What I learned
+- `object::File::parse` also parses Mach-O, PE and wasm: the format has to be checked
+  (`f.format() == BinaryFormat::Elf`) or a Mach-O would come back as "not an ELF" only by accident.
+- The LIEF machine name in `<name> is for <machine>, which binq does not read` needs a table;
+  `object` calls them `I386`, `Arm`, `Riscv64`, `PowerPc64` where LIEF says `I386`, `ARM`, `RISCV`,
+  `PPC64`.
+
+### What was tricky to build
+The read semantics: Python's `Binary.read` wants *one* segment that holds the whole range and
+zero-pads the part beyond the file's bytes; `.bss` relies on that (`0x4020 + 65536` succeeds) while
+`0x2000 + 0x1000` is refused because the range leaves `.rodata`'s segment.
+
+### What warrants a second pair of eyes
+- `elf::read`'s `saturating_add`/`checked_add`: a range that overflows `u64` is "outside", which is
+  the only sensible answer, but it is not something the original can be asked about.
+- The handle table is a `Vec<Option<Elf>>` that never shrinks its indices; closed slots are reused
+  only by never being reused. Fine at this scale (a handful of demo files per session), worth a
+  look if a session opens thousands.
+
+### What should be done in the future
+- Symbols and functions in the same crate (`bin.fns`, `fn.*`), which is what most other presets
+  need; `cpp_demangle` for names.
+
+### Code review instructions
+Read `rust/rewb-wasm/src/elf.rs` beside `binqlib/elf.py` (`ElfFile`, `ElfBinary.sections`,
+`Binary.read`) and `macho.py:120-126`. Re-run `rust/build.sh --test`; the golden table it compares
+with is `golden/engine-sections.json`'s `elf`, recorded by `04-record-sections.py`.
+
+### Technical details
+- ABI: `rewb_elf_open(ptr, len)` → `{"file": n, "arch": "x86_64"}`; `rewb_elf_sections(file)` →
+  `[{"name","address":"0x…","size"}]`; `rewb_elf_read(file, addr_lo, addr_hi, size)` → bytes, or
+  the address when no segment holds them (rc 1); `rewb_elf_close(file)`.
+- rc: 0 ok, 1 outside, 2 a message, 3 another machine.
+- `Cargo.toml`: `object = { version = "0.36.7", default-features = false, features = ["read_core", "elf"] }`.
+
+## Step 3: The ops, the float marker and the rows on the worker side
+
+With the loader answering, the worker got the plan ops (`bin.open`, `bin.sections`, `bin.bytes`,
+`value.prop`, the six comparisons, `rows.map/where/first`), the Python-float marker `pyjson.ts` now
+needs, `errors.closest`, and the two behaviour changes the review asked for (hash first, plain
+numbers in the value; a rerun tries live first). Then the recorder and the conformance test.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1; turn 2 items 2–4 ("Implement the revised design… Test
+against answers recorded from the original… Validate before your last commit").
+**Assistant interpretation:** build the TypeScript half of the design, record the original's
+answers, and make the test compare against them.
+**Inferred user intent:** working code, proven against the original, not against my expectations.
+**Commit (code):** see the end of this step.
+
+### What I did
+- `web/src/worker/elf.ts`: `ElfFile`/`ElfBinary` (elf.py) and `bin.open` — resolve, machine check,
+  `may_read`, one file per path in `engine.files` (engine.py: `g.files`), closed with the host.
+- `web/src/worker/ops_ui.ts`: `bin.sections`, `bin.bytes`, `kind_of`, `entropy` (with `round3`,
+  Python's half-even rounding), line for line from `ops_ui.py`.
+- `web/src/worker/engine.ts`: `EngineHost`, `files`, `apply()`, `json()`, `uses()`, `plain`,
+  `prop`, `needRows`, `pythonType`, `hex`, and the ops `value.prop`, `value.eq/ne/lt/le/gt/ge`,
+  `rows.map/where/first` — engine.py's own ops, where the original keeps them.
+- `web/src/worker/pyjson.ts`: `PyFloat` and `plainNumbers()`.
+- `web/src/worker/closest.ts`: `difflib.get_close_matches` (SequenceMatcher ratio, autojunk, and
+  `heapq.nlargest`'s tie handling).
+- `web/src/worker/host.ts`: `engine.host = this`, the four `EngineHost` methods, `machine()` made
+  public for `bin.open`, `dispose()` closes the engine's files, `import './ops_ui'`.
+- `web/src/worker/runner.ts`: hash the tile with the markers in the value, then `plainNumbers()`.
+- `web/src/worker/app.ts`: `choose(name, source, r, force)` — a forced run drops a ReplayRunner.
+- `scripts/06-cosplay-F/04-record-sections.py` → `golden/engine-sections.json` (12 cases, the six
+  demo files, a rounding table, a `closest` table).
+- `web/src/test/engine-sections.test.ts` (41 tests).
+
+### Why
+The ops are TypeScript because the original's engine is Python (`binqlib/engine.py`,
+`ninqlib/ops_ui.py`); only parsing is Rust. The float marker exists because a tile's hash is the
+SHA-1 of a json text in which Python writes `0.0` — proven in Step 1 (`747af4aa4c2bf885` vs
+`5f555e1a705ba116`).
+
+### What worked
+- `npx vitest run src/test/engine-sections.test.ts`: 41 passed. The suite: `npx vitest run` → 211
+  passed, 7 files — the `choose(force)` change did not disturb the preset replays.
+- The recorded tiles compare field by field *and* by hash with no re-hashing: the evidence, the
+  entropy of every section of every demo, the refusals, the typo's hint, and the preset on
+  `demo:dwx` (whose `hex` tile is an error: `bytes` = 512 of `.rodata` leaves the segment).
+- `app.dispatch('sections', params/set file=demo:dwx)` now drops the recording and computes live —
+  the reviewer's framework point, tested in "a bench that was replayed is computed again once its
+  ops are here".
+
+### What didn't work
+- The tile `first` came out with `entropy: {value: 4.236}` instead of `4.236`: `host.ts`'s `big()`
+  (which writes a value for QuickJS) walked the `PyFloat` with `Object.entries` and turned it into
+  a plain object. Fixed by handling `PyFloat` first in `big()`; a Python float is a number to the
+  script, which is what the original's json does.
+- `f-sections-open` produced a tile where the original produced none: `Engine.json()` treated any
+  object as a dict, so an `ElfFile` was printed as `{path, handle, archName, slices}` instead of
+  raising. Fixed: only a plain object (`Object.getPrototypeOf(v) === Object.prototype`) prints;
+  anything else raises `A <Class> has no printed form` — the original's message for `bin().run()`.
+- The value test reported `-0` expected, `0` received: the test's own `asRecorded` did a
+  `JSON.stringify`/`parse` round trip, and `JSON.stringify(-0)` is `"0"`. Fixed by walking the
+  value and replacing `<state>` in strings only — an entropy of `-0.0` is one of the values under
+  comparison (`libtlv`'s `.eh_frame` and `.got`).
+- `closest` disagreed with difflib on `('size', ['sizes','sized','sizer','size'])`: mine said
+  `['size','sizes','sized']`, Python `['size','sizes','sizer']`. The cause is `heapq.nlargest`,
+  which keeps the best n in a heap and drops the *smallest* `(ratio, text)` entry — not the last of
+  the ties. Replaced the sort with a faithful heap; the recorded table now passes.
+
+### What I learned
+- `Engine.json()` runs over the *whole* value, so no class instance may leak into a tile: the check
+  that separates "a dict" from "an object with a meaning" is the prototype.
+- A marker for Python floats has two exits to close, not one: `dumps` (for the hash) and every
+  door that re-serializes a value for QuickJS.
+
+### What was tricky to build
+Keeping the numbers right: entropy is a `Counter`-ordered float sum, rounded half-to-even, and
+`-sum(…)` keeps the sign of zero; the recorded `-0.0` and `0.0` both appear in `libtlv`'s
+sections, so `round3` had to reproduce Python's rounding of the exact value, not `toFixed`.
+
+### What warrants a second pair of eyes
+- `choose(force)`: every forced run of a bench that is replayed now costs a live attempt before
+  `fallback()` records why. Correct, but it is a behaviour change for every preset.
+- `ops_ui.ts`'s `bin.bytes` calls `parseInt(at, 16)` for a text address; Python's `int(at, 16)`
+  also accepts `+`/`_` and unicode digits. Not reachable from a row (`'0x2000'`) or a number.
+- `closest.ts` is a port of difflib including autojunk; only its recorded cases are tested.
+
+### What should be done in the future
+- `bin.fns`/`fn.*` (symbols) — then `c-params` on `demo:shapes` and most section-adjacent presets
+  become live; `rows.sort/limit/count` are two lines each when something needs them.
+
+### Code review instructions
+`web/src/worker/{elf,ops_ui}.ts` beside `binqlib/elf.py`, `ninqlib/ops_ui.py`;
+`web/src/worker/engine.ts` beside `binqlib/engine.py` (`value.prop`, `rows.*`, `apply`, `json`,
+`uses`); `pyjson.ts`'s `PyFloat` and `runner.ts`'s hash-then-unwrap. Then
+`npx vitest run src/test/engine-sections.test.ts`.
+
+### Technical details
+- `golden/engine-sections.json`: `cases` (12), `elf` (6 files: arch, sections, segments, reads),
+  `rounding` (17 values), `closest` (9 pairs).
+- The test compares `RUN_FIELDS` (as `live.test.ts` does), every `TILE_FIELDS` entry, and
+  `tiles[tid].hash` against the recorded hash itself.
+- `PyFloat`: `toJSON()` for the door and the page, `valueOf()` for comparisons, `plainNumbers()`
+  for tile values, `engine.plain()` where the original wants the number.
+
+### Evidence and commits
+Committed as the second commit of this turn — "REWB-001 cosplay-F: sections, bytes and rows
+computed in the worker" (Rust loader, worker ops, the recorded answers, the conformance test, the
+design revision; the Step 2 and Step 3 work is one validated boundary). Its hash is quoted in the
+turn's report, not here: every correction to this diary amends the commit that contains it.
+
+### Noteworthy decisions or failures
+`-0.0` vs `0.0` in a tile; `big()` and `json()` as the two places a marker could escape; the
+`nlargest` tie order; `choose(force)` for a replayed bench.
+
+### Remaining requirements and next action
+Turn 3: explain the hidden acceptance results. Later cells: `bin.fns`/`fn.*`.
+
+## Step 4: Validation and commit
+
+The three checks the brief names, on the committed tree, plus the two smaller self-checks the code
+needed after the first pass.
+
+### Evidence and commits
+- `npx tsc -b` → no output (clean).
+- `npx vitest run` → `Test Files 7 passed (7)`, `Tests 214 passed (214)`, 32 s. Among them
+  `src/test/engine-sections.test.ts` with 41 tests (12 recorded benches × 3 + 4 + 1).
+- `rust/build.sh --test` → `test result: ok. 3 passed; 0 failed`, and the wasm module rebuilt and
+  copied (`wasm/rewb_wasm.wasm`, version 0.2.0, 194 KB).
+- Two late fixes after the first green run: `pythonType` says `dict` for a plain object (Python's
+  name, for `Expected rows, found dict`), and the errors bench keeps its five tiles — an attempt to
+  reach that message from a script died earlier, in the JavaScript (`A Value has no method where();
+  .where here would be a column`), which the original says too.
+- Recorded answers re-made after those changes and the suite re-run green.
+
+### Noteworthy decisions or failures
+The `f-sections-errors` case is the one to read for messages: `Address 0x2000 is outside dwxread`,
+`Address 0x400000 is outside dwxread`, `Expected at least 1 row, found 0`, `There is no 'entropi'
+here`, and an empty table for a filter that keeps nothing.
+
+### Remaining requirements and next action
+Nothing for this turn.

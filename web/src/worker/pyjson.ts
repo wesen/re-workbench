@@ -1,5 +1,6 @@
 // JSON text exactly as Python's json.dumps writes it, and SHA-1, so that what the original hashed (a tile's
 // [kind, opts, value, error, context, evidence]) hashes the same here, and saved state is written the same way.
+// A number Python holds as a float has to say so: see PyFloat, below.
 //
 // Numbers: the original's values came from JavaScript as JSON text, so an integral number up to 1e21 was a Python
 // int (written as digits) and anything else a Python float (written with repr(): '0.5', '1e-05', '1e+21').
@@ -49,6 +50,26 @@ export function pyNumber(x: number): string {
 
 type Opts = { sortKeys?: boolean; ensureAscii?: boolean }
 
+/** A number the original has as a Python float: `ops_ui.py: entropy` returns `round(…, 3)`, which is one even when
+ *  it is whole (0.0, not 0). A tile's hash is the SHA-1 of the tile's json text, and Python writes that float `0.0`
+ *  where JavaScript would write `0` — so the value has to know. Ops that return a float return this; `dumps` writes
+ *  it as repr() does. Tiles hold plain numbers: `Runner.evaluate` hashes first, then `plainNumbers()` takes it out
+ *  (`wire()` would turn a Number object into `{}`). `valueOf()` is what makes `PyFloat(0) === 0`-style comparisons,
+ *  sorting and arithmetic behave; `engine.plain()` unwraps it where the original's own value is wanted. */
+export class PyFloat {
+  constructor(public value: number) { Object.freeze(this) }
+  toJSON() { return this.value }                                   // the door (QuickJS) and the page see a number
+  valueOf() { return this.value }
+}
+
+/** The same value with every PyFloat replaced by its number: what a tile, a wire answer or saved state holds. */
+export function plainNumbers(v: unknown): unknown {
+  if (v instanceof PyFloat) return v.value
+  if (Array.isArray(v)) return v.map(plainNumbers)
+  if (v && typeof v === 'object' && !(v instanceof Uint8Array)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainNumbers(x)]))
+  return v
+}
+
 /** json.dumps(v, sort_keys=…, ensure_ascii=…, default=str) with the default separators ', ' and ': '. */
 export function dumps(v: unknown, opts: Opts = {}): string {
   const ea = opts.ensureAscii ?? true
@@ -56,6 +77,7 @@ export function dumps(v: unknown, opts: Opts = {}): string {
     if (x === null || x === undefined) return 'null'
     if (x === true) return 'true'
     if (x === false) return 'false'
+    if (x instanceof PyFloat) return pyFloat(x.value)
     if (typeof x === 'number') return pyNumber(x)
     if (typeof x === 'bigint') return x.toString()
     if (typeof x === 'string') return pyString(x, ea)

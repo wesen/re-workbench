@@ -213,14 +213,15 @@ export class App implements HostApp {
   }
 
   /** Can this bench be computed here? If its tiles need ops that are not ported, and the script is the one that was
-   *  recorded, it is replayed from the recording. */
-  private async choose(name: string, source: string, r: Runner): Promise<Runner> {
-    if (r instanceof ReplayRunner) {
-      if (r.context?.body === body(source)) return r
-      r = new Runner(this, name)                                  // the script changed: try it live again
+   *  recorded, it is replayed from the recording. A run that is asked for again (the script changed, or the state did:
+   *  `force`) tries it live first — the ops it lacked may have been ported since, or the file it read may not be the
+   *  machine's any more — and `fallback()` replays it again if they are still missing. */
+  private async choose(name: string, source: string, r: Runner, force: boolean): Promise<Runner> {
+    if (r instanceof ReplayRunner && (force || r.context?.body !== body(source))) {
+      r.dispose()
+      r = new Runner(this, name)
       this.runners.set(name, r)
       this.replays.delete(name)
-      return r
     }
     return r
   }
@@ -249,7 +250,7 @@ export class App implements HostApp {
 
   private async runNow(name: string, force = false): Promise<any> {
     const source = this.workspaces.read(name)
-    let r = await this.choose(name, source, this.runner(name))
+    let r = await this.choose(name, source, this.runner(name), force)
     if (r.last && r.last.script === source && !force) return this.result(name, r.last)
     const gen = r.bump()
     let out = r.run(source, this.overlay(name), this.budget, gen)
