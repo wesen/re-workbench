@@ -1593,3 +1593,81 @@ The branch is public at https://github.com/wesen/re-workbench, with PR #1 to `ma
   - B: 6/2/0, 9;
   - D: 13/0/0, 26;
   - C: 8/0/0, 17.
+
+## Step 19: The vault report, with screenshots
+
+I wrote the project report for the vault and pushed the vault (`go-go-parc` `4b37fde`):
+`Projects/2026/12/05/PROJECT REPORT - re-workbench - Porting a Reverse-Engineering Workbench to the Browser and
+Testing the Port with Low-Cost Agents - A Technical Deep Dive.md`, about 7,500 words. It has 13 figures in
+`_assets/rewb-*.png`. While taking the screenshots I saw two things on the page, now tasks j7ld and kvr0.
+
+### Prompt Context
+**User prompt (verbatim):** "add screenshots" (sent while the report was being written; the report request is quoted
+in Step 16).
+**Assistant interpretation:** Illustrate the report with the app as it is, not only the agents' screenshots.
+**Inferred user intent:** A report a reader can follow by looking at the bench.
+**Commit (code):** 9db03b7 — the two observations as tasks (code unchanged).
+
+### What I did
+- **The text.** Textbook style, no analogies:
+  - the original's design (scripts, plans, the door);
+  - D12, D11 and D15;
+  - the port's architecture: the routes over `postMessage`, release-sync QuickJS and its measured stack limit, D3 and
+    the C ABI, replay;
+  - conformance, including the `PyFloat` hash case;
+  - the three experiments with their numbers;
+  - what is merged, lessons, and next steps.
+  - Mermaid diagrams for both architectures and the round-2 protocol.
+- **Screenshots.**
+  - Taken with a headless Chromium of my own (a playwright-core script, dev server on 127.0.0.1:5393, stopped by PID
+    afterwards), a fresh context each, so the agent drawer is closed.
+  - From the page: `navigate` (replayed, banner), `unknown`, `firmware`, `escpr`, `traffic`, the History, Store and
+    New dialogs, and the Script drawer.
+  - From before: the ELF sections smoke workspace (cropped).
+  - From the agents: C's `logo-chunks`, and D's stuck producer, cropped to remove the agent drawer.
+- **Checks on what the figures show.**
+  - `escpr`'s "undefined TI" is in the original's recording (`grep -c 'undefined TI' golden/ws/escpr.json` → 14),
+    and the caption says so.
+- **Corrections on rereading.** "Twelve implementation cells" became ten (2 in round 1, 8 in round 2). "Two" merged
+  features became three (`eval()`, sections, `workspace.*`). "About 6,000 lines" became "over 6,000" (the libraries
+  that run unchanged add up to about 6,300).
+- **Vault commit.** Only the note and the 13 `rewb-*` files were staged; the untracked `Research/2026/11/26/` files
+  were left alone.
+
+### Why
+- I retook the History figure through the page's inputs because the first version would have shown a state the page
+  did not display consistently (below).
+
+### What worked
+- Every capture loaded without page errors (console errors other than the favicon were collected and empty).
+
+### What didn't work
+- **The first History capture.** I dispatched two `params/set` actions with a second client id (`client: 'shot'`).
+  The tiles updated ("Rename preset 12 to"), but the controls kept showing "Graduation" and 7.
+  - Retaken through the page's own inputs (fill + Enter, slider ArrowRight ×5), the controls show "Matinee" and 12,
+    with six history entries.
+  - Whether the original page's controls follow another client's changes is not checked: task j7ld.
+- **A drawing defect.** In `unknown`, one row of the grammar tree is drawn over its hex column. The widget is the
+  original's (behind the legacy bridge); task kvr0.
+- **A failed edit.** My first set of corrections failed (`AssertionError: Twelve implementation cells passed their
+  hidden acceptance suites`): the anchors crossed line breaks. Redone with regular expressions.
+
+### What I learned
+- Screenshots are a test of their own: two of the observations above came from looking at figures, not from any check.
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- The report's summary of each experiment against `reference/01` and `reference/02` (numbers copied from them).
+
+### What should be done in the future
+- Codex's review on PR #1.
+- Tasks j7ld and kvr0.
+
+### Code review instructions
+- N/A (no code changed).
+
+### Technical details
+- Capture script: a playwright-core `index.mjs` from the npx cache, `chromium.launch()`, viewport 1440×900, waiting
+  for `#title` to leave '…' plus 3.5 s.
