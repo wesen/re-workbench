@@ -912,7 +912,7 @@ there is no proxy: the key stays in the user's browser.
   API key, so an escaping reducer would reach both. Until phase 6, do not keep the key in
   `localStorage` by default (D9 already keeps it in memory unless the user opts in).
 
-### D12 — Frontend only: no backend of any kind (decided, 2026-12-05)
+### D12 — Frontend only: no backend of any kind (decided, 2026-12-05; amended by D15)
 
 - **Context.** The user asked for the workbench to be entirely frontend. Sections 13–14 already
   move every server role into the browser; this record makes it a rule rather than a default and
@@ -935,6 +935,41 @@ there is no proxy: the key stays in the user's browser.
   arrive by file picker, drag-and-drop or a granted directory (D6); the golden-file recorder
   (`tools/golden/record.py`) still uses the Python original, but only at development time, and
   is not shipped.
+- **Amended (D15, 2026-12-05).** Running real programs (gdb, the vendor's engine as an oracle,
+  printing, installing) comes back through one optional local runner. Everything else in this
+  record stands, and the app works without the runner.
+
+### D15 — An optional local runner for running programs (decided, 2026-12-05)
+
+- **Context.** The user asked whether the app needs a backend, given the original's dynamic
+  features. D12 had dropped everything that starts a native process:
+  - live debugging (`debug.py`: gdb MI, lldb), the gdb crash capture (`ninq crash`);
+  - the oracle ops that run Epson's own engine binary (`engine.py: oracle.*`, `epson.py`);
+  - printing (`printer.py`, `ipptool`), and installing and signing a patched binary
+    (`actions.py`).
+
+  A browser cannot start processes. D14's emulator runs `demo:proto` and nothing like a real,
+  dynamically linked vendor driver.
+- **Decision.** The app stays a static site that works on its own. An optional native helper, the
+  **local runner**, runs on the user's machine and does only process work:
+  - debug sessions (the `Session` operations of `debug.py`);
+  - `oracle.*`, printing, `install`/`sign`.
+
+  The worker routes these ops to the runner when one is paired. Without it they fail with a
+  message that names the runner, the way `NotPorted` names a missing op. The runner can wrap the
+  original's tested `debug.py` and `epson.py` code.
+- **Constraints.**
+  - It listens on localhost only, and is paired with a token the user copies into the page.
+  - It checks the page's `Origin`, because any website can reach localhost.
+  - It runs only what its configuration allows (the original's `allow`/`read`/`write` lists).
+- **Alternatives.**
+  - Strict D12: loses the observed and tested evidence of real binaries.
+  - Emulating real binaries in WebAssembly: an unverified research project.
+  - Keeping the Python server: gives up the standalone goal.
+- **Consequences.**
+  - D14 stays for the demo presets, which must run without a runner.
+  - The runner's protocol, pairing and op routing need their own design (a task).
+  - No runner code is written yet.
 
 ### D13 — Every preset in the first release (decided, 2026-12-05)
 
@@ -956,7 +991,7 @@ there is no proxy: the key stays in the user's browser.
     there is one (D9).
   - The deferred list in Section 20 shrinks to things no preset needs.
 
-### D14 — The debugger presets run on an emulator (proposed)
+### D14 — The debugger presets run on an emulator (proposed; real binaries go to the local runner, D15)
 
 - **Context.** `debug(binary, { stdin }, d => …)` (`debug.py`) starts the program under gdb (lldb
   on macOS) and sets breakpoints from plans: `d.breakAt(calls)` stops at every match of a code

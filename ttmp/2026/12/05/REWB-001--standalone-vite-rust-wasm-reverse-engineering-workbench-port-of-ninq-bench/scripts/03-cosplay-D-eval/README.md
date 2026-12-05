@@ -40,6 +40,10 @@ No separate probe was needed for the QuickJS pieces: `web/src/test/live.test.ts`
 - The appended snippet runs in the same async module wrapper as the script, so a snippet error's stack line is
   past the script's last line; `Runner.execute` rewrites that trailing line to `at eval:N` (already ported), and
   the probe confirmed `throw new Error('boom')` on line 1 answers `… at eval:1`.
+> **Correction (main agent, 2026-12-05, diary Step 13):** the next item is wrong. The original answers
+> `evidence: {basis: 'static', assumes: []}` for a snippet that returns a tile, e.g. `return ui.table({ title: 'T' }).of([{ a: 1 }])`
+> on `scan` (`scripts/04-cosplay-r1/results/eval-oracle.json`), and this cell's own port passed that hidden case.
+
 - `evidence` in the eval answer is `null` for every snippet the live benches can evaluate:
   - `file()` (a fmt handle in the *files* workspace) does not even answer: `__ninq_eval_result` reaches
     `Object.values(v)` on the handle proxy, the proxy refuses its internal `result` method, and the answer is

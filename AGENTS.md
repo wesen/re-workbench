@@ -60,7 +60,9 @@ Routine, successful checkpoints (a publish, a validation with no surprises) may 
   a commit that says why. Running it must not modify it either (`tools/golden/prepare.sh` syncs with
   `uv sync --frozen` for that reason).
 - **The app is frontend only** (decision D12 in the guide): no backend, no proxy, no Python at run time. The Python
-  original is used only at development time, to record golden files.
+  original is used only at development time, to record golden files. The one exception is running real programs
+  (gdb, the vendor engine as an oracle, printing, installing): an optional local runner (D15, not built yet). The
+  app must work fully without it.
 - **Golden files** (`golden/ws/*.json`, `golden/bundle/`) are recordings of the original, made by
   `tools/golden/prepare.sh` (fresh clone) or `tools/golden/record.py`. Commit them when they change on purpose;
   the port is tested against them, not against expectations derived by hand.

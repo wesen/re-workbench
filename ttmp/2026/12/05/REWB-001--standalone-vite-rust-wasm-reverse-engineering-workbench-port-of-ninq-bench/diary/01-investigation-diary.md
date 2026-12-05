@@ -944,3 +944,102 @@ cosplay-C; 42e27ed — cosplay-D's diary and probe
   | B | 6.4 | 81 | 37 196 | 5.01 M |
   | C | 3.9 | 70 | 24 758 | 4.42 M |
   | D | 7.7 | 86 | 39 110 | 5.23 M |
+
+## Step 13: What round 1 did not measure, a transcript analysis, and an optional local runner (D15)
+
+The user asked whether the agents' work had been analysed and judged. My honest answer: the outputs
+were checked (an objective hidden suite for `eval()`, compliance, isolation). But the intern answers
+were scored only by me, against my own key, knowing which cell was which. Before this step I had not
+analysed how the agents worked. The playbook's blind judge, blind review and report turn were
+skipped. I wrote a transcript analysis
+(`scripts/05-transcript-analysis.py`), whose findings are below. The user then asked whether the app
+needs a backend, given the original's dynamic features. They chose an optional local runner (D15)
+and asked me to launch round 2 now.
+
+### Prompt Context
+**User prompt (verbatim):** "any improvements? suggested? did you analyze their work / transcripts? were they judged? then yes, make harder tasks"
+and, during the turn: "do we need a backend ? i forgot we have dynamic runner functionality."
+Answers to my two questions: "Optional local runner (Recommended)"; "Launch now (Recommended)".
+**Assistant interpretation:** Do the evaluation round 1 lacked, run round 2 with harder tasks and the full turn
+structure, and settle the backend question.
+**Inferred user intent:** Trustworthy evidence about what cheap agents can do here, and an architecture that keeps the
+original's dynamic analysis.
+**Commit (code):** N/A (documents; this step's commit is noted in Step 14)
+
+### What I did
+- `scripts/05-transcript-analysis.py` reads each Pi session and reports, per cell:
+  - a timeline (first code edit, diary start, first commit);
+  - the orientation documents read, and guide lines read;
+  - test and type-check runs, and failing tool calls with their output;
+  - thinking volume.
+
+  Output: `scripts/04-cosplay-r1/results/transcript-analysis.md`.
+- Re-surveyed the 31 replayed benches for every op in their plans, not just the first missing one:
+  50 ops in all; `bin.open` is in 25 of them.
+- Listed the original's process-running code:
+  - `debug.py` (gdb MI, lldb);
+  - `epson.py` and `engine.py: oracle.*`, which run the vendor engine;
+  - `printer.py` (`ipptool`), and `actions.py` (install, codesign);
+  - `demos.py`/`toy.py` (`cc`, `strip`, `objcopy`).
+
+  Wrote D15, amended D12 and D14, updated AGENTS.md, and added task 8a3o (the runner's design).
+- Added an attributed correction to cosplay-D's README (its claim about `evidence` is false).
+
+### Why
+- A hidden suite that a 20-line port passes says little about how an agent works. The transcripts
+  show whether it oriented, tested against the original, and kept its diary as it went.
+
+### What worked
+- The analysis script gives, per cell, the minute of its first code edit, diary and commit, and every
+  test run, from the session records alone.
+
+### What didn't work
+- My round-1 brief told the agents "The Python original is not set up in your worktree and you do not
+  need to run it". So neither eval porter could check an expected value against the original. Both
+  wrote expectations by guessing and then changed them to the port's output. For example, B replaced
+  `['nav', 'params', 'settings', 'tasks']` with `['events', 'layout', 'nav', 'settings', 'tasks']`,
+  and D's first run had 3 failing tests. That breaks the repository's own rule: tested against the
+  original, "not against expectations derived by hand". The hidden suite found nothing only because
+  the port is a transcription.
+
+### What I learned
+- **Orientation differs by task, not by thinking level.** Both Q cells read the whole guide (~1800
+  lines). The E cells read none of it: Pi loads AGENTS.md as context, and the brief named the files.
+- **Diary timing.** D (low) started its diary at 6.3 min, after all its work (first code edit at 1.2
+  min), against "as you go". A, B and C started theirs within 1.5 min.
+- **Thinking volume does not follow the level.** A (high) thought 43.6 k characters and C (low)
+  24.5 k; but B (high) thought 64.7 k and D (low) 69.4 k.
+- **D committed a false generalization.** Its README says "evidence is null for every live snippet",
+  but the original answers `{basis: 'static'}` for a snippet that returns a tile. Its own port passed
+  that case. A report turn, where an agent explains its results, is where such a claim would surface.
+- **The dynamic side.** No preset uses `oracle.*` (only binq scripts do, through `prelude.js`).
+  `e-debugger` and `e-stream` run `demo:proto` under gdb. Real targets, such as the Epson driver
+  itself, need a native process, hence D15.
+
+### What was tricky to build
+- Reading Pi's sessions: a tool call and its result are separate messages, joined by `toolCallId`.
+  A failure is either `isError` or "Command exited with code N" in the text.
+
+### What warrants a second pair of eyes
+- D15's security constraints (localhost only, token, `Origin` check, allow lists) are a sketch; the
+  runner needs a design review before any code (task 8a3o).
+
+### What should be done in the future
+- Round 2 (next step):
+  - harder tasks;
+  - the original made available to the agents, with a recipe;
+  - assigned diary numbers;
+  - a design turn, then a blind judge and a blind review, then implementation and hidden
+    acceptance, then a report turn;
+  - two runs per cell.
+- A blind judge for round 1's outputs, in parallel.
+
+### Code review instructions
+- `scripts/05-transcript-analysis.py`, `scripts/04-cosplay-r1/results/transcript-analysis.md`.
+- Guide D12, D14, D15; AGENTS.md "Repository rules".
+
+### Technical details
+- Ops per replayed bench (full plans), for choosing tasks:
+  - `sections`: `bin.open bin.sections rows.first rows.where value.eq value.gt value.prop`.
+  - `sections` reads `/usr/bin/ls` by default, a file of the recording machine, so even with its ops
+    it stays replayed for that parameter. A task built on it must use the demo binaries.

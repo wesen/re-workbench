@@ -25,3 +25,4 @@
 - [ ] P1b: producers (ui.producer feeds), eval() with workspace.* (ws, wss, POST /state) <!-- t:rd76 -->
 - [ ] D11 on the page: the page reduces in-flight actions with store.js natively (reduceAll in web/src/app/store.ts), so a script's reducer runs as plain page JavaScript; decide whether the page should reduce in QuickJS too (found by cosplay-C) <!-- t:roml -->
 - [ ] Cosplay round 2: harder tasks whose answer is not in the brief (workspace.* in eval, OPFS, producers, a first P2 op); the brief assigns each cell its diary number <!-- t:c2gj -->
+- [ ] D15: design the local runner (protocol, pairing token + Origin check, allow/read/write config, op routing for debug/oracle/print/install, tests); then build it wrapping debug.py/epson.py <!-- t:8a3o -->
