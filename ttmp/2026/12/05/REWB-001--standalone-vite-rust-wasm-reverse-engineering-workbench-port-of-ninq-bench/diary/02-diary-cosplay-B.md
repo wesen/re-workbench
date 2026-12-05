@@ -56,7 +56,7 @@ What is fixed: `App.eval(name, code)` returns the same answer object as the orig
 - A hidden suite compares `App.eval` with the Python original's answers for a set of snippets."
 **Assistant interpretation:** Port the eval route end to end in the worker: `Runner.eval`, `App.eval`, the router branch, with tests, matching the Python original's answers field for field.
 **Inferred user intent:** The console/agent use of the bench (evaluate a snippet against a workspace) must work in the browser build exactly as it does against the Python server.
-**Commit (code):** 7d77515 — "REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval"
+**Commit (code):** N/A (reading step; the code is in Step 2's commit 7d77515) — "REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval"
 
 ### What I did
 - Read `imports/epson-driver-2026-12-05/tools/ninqlib/bench.py` `Runner.eval` (lines 766–782), `Runner.execute` (444–474) and `BenchHost.do_eval_result` / `do_ws`.
