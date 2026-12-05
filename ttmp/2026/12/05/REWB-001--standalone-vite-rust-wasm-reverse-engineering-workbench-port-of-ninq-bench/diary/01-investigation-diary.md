@@ -1492,3 +1492,104 @@ the branch that goes to the PR.
 ### Technical details
 - Hidden suite on the branch: `R2_ORACLE=…/scripts/07-cosplay-r2/results/oracle-r2.json npx vitest run
   <copy of results/hidden-r2.test.ts>` gives 47/47.
+
+## Step 18: Published (public repository and PR), the agent drawer closed by default, the user-report judge merged
+
+The branch is public at https://github.com/wesen/re-workbench, with PR #1 to `main`
+(https://github.com/wesen/re-workbench/pull/1).
+- Before pushing:
+  - a secret scan of the tracked files;
+  - a top-level README;
+  - a production build checked in a browser after the merges.
+- The agent drawer now starts closed.
+- The blind judge of the user reports finished, and its diary, probes and verdict are in the ticket.
+
+### Prompt Context
+**User prompt (verbatim):**
+- "close the agent tab per default, it aso makes sthe screenshots hard to read".
+- The publishing requests are quoted in Step 16 ("… create public repo and push to github." / "and create PR to main
+  (with the whole implementation, that way we get a codex review").
+
+**Assistant interpretation:**
+- Publish the branch with a PR.
+- Make the agent drawer closed unless the user opened it.
+- Fold in the last judge.
+
+**Inferred user intent:** An external review of the whole port, and a page whose screenshots show the tiles.
+**Commit (code):**
+- 268170d — README
+- a810560 — agent drawer closed by default
+- 8836ef6 — merge judge-u
+
+### What I did
+- **Secret scan.** `git grep` for API keys, tokens, private keys and the user's address found nothing, including in
+  `imports/`.
+- **`pnpm build`.** It builds. `vite preview` with Playwright: a new workspace over `demo:proto` computes
+  `bin.sections` and `rows.where/first` live, and an eval answers with `workspace.name()`, `workspace.script()` and
+  `workspace.tiles()`. `files` stays live, with no tile errors.
+- **README.md.** What the port is, its status as measured (the 9 live presets come from `live.test.ts`'s assertion),
+  how to run it, and where the documentation is.
+- **Publishing.** `gh repo create wesen/re-workbench --public`, then push `main` and `rewb-001/standalone-port`, then
+  `gh pr create`. The cosplay branches are not pushed.
+- **`pageSlice.ts: agentOn`.**
+  - It was `localStorage.getItem('ninq.agent') !== 'off'`, the original's default (open, `app.js:1366`).
+  - It is now `=== 'on'`, so the drawer is closed unless opened.
+  - Checked in a headless Chromium of my own (a playwright-core script, not the shared MCP browser): closed on first
+    load; opened, it stays open across a reload; closed, it stays closed.
+  - `tsc` clean, 220/220.
+- **judge-u.** Merged its diary (18) and probes with `git checkout judge-u -- <added ticket files>`, without
+  `user-base`'s fixture. Its verdict, rubric and key are in `scripts/08-cosplay-u/judge/`. Two new tasks: overflowing
+  tab strips, and the decode handle's methods in `agent.md`.
+
+### Why
+- I scanned and added a README because a public repository is read by people with no context.
+- I checked the merged build in a browser because the tests run in Node, not in a bundled worker.
+
+### What worked
+- The production build after both merges. The Rust ELF reader and `workspace.*` work in the browser.
+
+### What didn't work
+- **My first browser check reached the judge's dev server.**
+  - `npx vite preview --port 5321 --strictPort` failed, because judge-u's `vite --port 5321` already held
+    127.0.0.1:5321. I did not read the log first.
+  - My navigation to `http://localhost:5321/#files` therefore reached the judge's dev server, at `user-base`.
+  - There, the merged features failed: `'bin.sections' is not in the browser version yet`, `'rows.first' is not in
+    the browser version yet`.
+  - The resource list showed `/src/worker/*.ts`, a dev server, with the old 9.8 kB `engine.ts`. `ss -ltnp` named the
+    owner: `/home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/judge-u/web`.
+  - I reran on 127.0.0.1:5391, my own preview.
+- **I disturbed the judge's work.** The browser is shared between agents. My navigations and my `browser_close`
+  (22:56–22:58 UTC) hit the judge while it was using the browser.
+  - I sent it a message naming the window.
+  - It discarded what it saw then and redid those checks in its own contexts (its diary, Step 4).
+- **A wrong snippet of mine.** `workspace.read()` gave `not a function`: the original has no `workspace.read`; the
+  call is `workspace.script()`.
+
+### What I learned
+- **Before using a port or the browser, check who holds them.** Read-isolation does not cover ports or a shared
+  browser.
+- **A `--strictPort` server that fails leaves the old server answering, and nothing says so.** I would have seen it
+  in the log.
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- The PR's description of fragile spots, which comes from the cells' reports and is not all re-verified by me.
+  - Checked: the Script drawer (`ScriptPanel.tsx:9`).
+  - Not checked: D's `runForEval` context and `runMainNow`.
+
+### What should be done in the future
+- The vault report.
+- Read Codex's review on PR #1.
+
+### Code review instructions
+- `web/src/app/pageSlice.ts:8-11`.
+- `README.md`.
+
+### Technical details
+- judge-u's scores (valid/invalid/unverified, usefulness):
+  - A: 8/1/1, 21;
+  - B: 6/2/0, 9;
+  - D: 13/0/0, 26;
+  - C: 8/0/0, 17.
