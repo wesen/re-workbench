@@ -1,0 +1,74 @@
+// app.js's dispatch(), open(), undo(): the page applies an action at once (it goes into page.inflight, and
+// selectLocal shows it), then sends it; answers are applied in the order the actions were sent.
+import { Store, type Action } from '../shared/ninq'
+import { benchApi, acceptAnswer } from './benchApi'
+import { noteOf, showInto } from './bench'
+import { page } from './pageSlice'
+import { reduceAll, selectBench, selectLocal, type AppDispatch, type RootState } from './store'
+
+type Thunk<R = void> = (dispatch: AppDispatch, getState: () => RootState) => R
+
+let chain: Promise<unknown> = Promise.resolve()
+
+export const toast = (text: string, info?: boolean): Thunk => d => {
+  const a = d(page.actions.toast(text, info))
+  setTimeout(() => d(page.actions.dismiss(a.payload.id)), info ? 2200 : 6000)
+}
+
+export const sendActions = (actions: (Action | null | undefined | false)[]): Thunk => (d, get) => {
+  const acts = actions.filter(Boolean) as Action[]
+  const s = get(), bench = selectBench(s), name = s.page.name
+  if (!acts.length || !bench || !name) return
+  const before = selectLocal(s)
+  let next
+  try { next = reduceAll(bench, before, acts) } catch (e: any) { d(toast(e.message)); return }
+  const changed = Store.diff(before, next)
+  if (!changed.length) return
+  d(page.actions.send(acts))
+  const rerun = Store.touches(changed, bench.reads || []).length > 0
+  d(page.actions.note(rerun ? 'running…' : ''))
+  chain = chain.then(async () => {
+    const res = await d(benchApi.endpoints.dispatch.initiate({ name, actions: acts }))
+    if (get().page.name !== name) return
+    d(page.actions.answered())
+    if ('error' in res) { d(toast((res.error as any).error ?? String(res.error))); return }
+    d(acceptAnswer(name, res.data))
+    d(page.actions.note(noteOf(res.data)))
+  })
+}
+
+export const openWorkspace = (name: string, force = false): Thunk<Promise<void>> => async (d, get) => {
+  if (!name) return
+  d(page.actions.open(name))
+  if (force) {
+    const res = await d(benchApi.endpoints.rerun.initiate(name))
+    if ('error' in res) d(toast((res.error as any).error))
+    return
+  }
+  // the bench query is subscribed by the component that shows it (useBenchQuery); nothing else to do here
+  void get
+}
+
+const answer = (name: string, res: any): Thunk => d => {
+  if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return }
+  d(acceptAnswer(name, res.data))
+  d(page.actions.note(noteOf(res.data)))
+}
+
+export const undo = (redo: boolean): Thunk<Promise<void>> => async (d, get) => {
+  const name = get().page.name
+  if (!name) return
+  d(answer(name, await d(benchApi.endpoints.undo.initiate({ name, redo }))))
+}
+
+export const restore = (n: number): Thunk<Promise<void>> => async (d, get) => {
+  const name = get().page.name
+  if (!name) return
+  d(answer(name, await d(benchApi.endpoints.restore.initiate({ name, n }))))
+}
+
+/** A whole bench the worker sent outside of a query (a tray's Apply): shown as a run's result. */
+export const showBench = (bench: any): Thunk => (d, get) => {
+  const name = get().page.name
+  if (name) d(benchApi.util.updateQueryData('bench', name, x => showInto(x, bench)))
+}
