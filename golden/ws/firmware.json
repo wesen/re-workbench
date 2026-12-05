@@ -1,0 +1,2177 @@
+{
+ "name": "firmware",
+ "ms": 89,
+ "full": {
+  "name": "firmware",
+  "title": "A memory image in Intel HEX",
+  "script": "// A memory image in Intel HEX\n// objcopy wrote demo:proto's code and data as Intel HEX and as S-records: text that says which bytes go at which\n// address. src.ihex() reads the records (each one's checksum checked), and gives a memory image: its map, its gaps,\n// and the bytes at any address. The S-records must hold the same bytes; scan() and explore() look inside.\nimport { ui } from 'ninq/ui'\nimport { src, decode, scan, explore, param, bytes } from 'ninq/fmt'\nimport { ihex } from 'ninq/fmt/formats'\n\nconst image = src.ihex(ui.fixture('formats/proto.hex'))\nconst srec = src.srec(ui.fixture('formats/proto.srec'))\nconst at = param.hex('address', { value: 0x1090, doc: 'Where to look in the image.' })\nconst same = image.segments.every((s, i) => srec.segments[i] && s.at === srec.segments[i].at && s.data.length === srec.segments[i].data.length && s.data.every((b, k) => b === srec.segments[i].data[k]))\n\nexport default ui.bench('A memory image in Intel HEX', {\n  controls: ui.controls(),\n  map: ui.table({ title: 'Memory map', doc: 'Contiguous runs of records.' }).of(image.map()),\n  gaps: ui.table({ title: 'Gaps', doc: 'Addresses no record fills: reported, never read as zeros.' }).of(image.gaps().length ? image.gaps() : [{ gap: 'none' }]),\n  records: decode(src.file(ui.fixture('formats/proto.hex')), ihex).select((r, i) => ({ n: i, type: r.type, addr: r.addr, count: r.count })).limit(400).as(ui.table({ title: 'Records' })),\n  check: ui.table({ title: 'Intel HEX and S-records' }).of([\n    { what: 'records with a bad checksum', hex: image.issues().length, srec: srec.issues().length },\n    { what: 'same segments and bytes', hex: same ? 'yes' : 'no', srec: same ? 'yes' : 'no' },\n    { what: 'entry', hex: image.entry ?? '(none)', srec: srec.entry ?? '(none)' },\n  ]),\n  bytes: s => decode(image.at(at.value), bytes(512)).as(ui.hex({ title: `Bytes at 0x${at.value.toString(16)}`, fields: false })),\n  strings: explore(image.flat()).strings({ min: 6 }).as(ui.table({ title: 'Strings in the image' })),\n  entropy: explore(image.flat()).entropy({ window: 128 }).as(ui.heat({ title: 'Entropy (0 to 1)' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [34, 36, 30],\n    children: [\n      { split: 'col', sizes: [11, 30, 61], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['map', 'gaps', 'check'], active: 'map' }, { tabs: ['records'], active: 'records' }] },\n      { tabs: ['bytes'], active: 'bytes' },\n      { tabs: ['strings', 'entropy'], active: 'strings' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     34,
+     36,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       29.41,
+       59.8
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "map",
+         "gaps",
+         "check"
+        ],
+        "active": "map"
+       },
+       {
+        "tabs": [
+         "records"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "bytes"
+      ],
+      "active": "bytes"
+     },
+     {
+      "tabs": [
+       "strings",
+       "entropy"
+      ],
+      "active": "strings"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "address",
+      "kind": "hex",
+      "value": "0x1090",
+      "doc": "Where to look in the image."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f01beda66d97d441",
+    "builder": false
+   },
+   "map": {
+    "id": "map",
+    "kind": "table",
+    "title": "Memory map",
+    "opts": {
+     "title": "Memory map",
+     "doc": {
+      "summary": "Contiguous runs of records."
+     }
+    },
+    "value": [
+     {
+      "at": 4240,
+      "end": 5275,
+      "size": 1035
+     },
+     {
+      "at": 8192,
+      "end": 8288,
+      "size": 96
+     },
+     {
+      "at": 16384,
+      "end": 16400,
+      "size": 16
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c5b4c1e0ebac6a21",
+    "builder": false
+   },
+   "gaps": {
+    "id": "gaps",
+    "kind": "table",
+    "title": "Gaps",
+    "opts": {
+     "title": "Gaps",
+     "doc": {
+      "summary": "Addresses no record fills: reported, never read as zeros."
+     }
+    },
+    "value": [
+     {
+      "from": 5275,
+      "to": 8192,
+      "size": 2917
+     },
+     {
+      "from": 8288,
+      "to": 16384,
+      "size": 8096
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "700f55b249fe7022",
+    "builder": false
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "n": 0,
+      "type": "data",
+      "addr": 4240,
+      "count": 16
+     },
+     {
+      "n": 1,
+      "type": "data",
+      "addr": 4256,
+      "count": 16
+     },
+     {
+      "n": 2,
+      "type": "data",
+      "addr": 4272,
+      "count": 16
+     },
+     {
+      "n": 3,
+      "type": "data",
+      "addr": 4288,
+      "count": 16
+     },
+     {
+      "n": 4,
+      "type": "data",
+      "addr": 4304,
+      "count": 16
+     },
+     {
+      "n": 5,
+      "type": "data",
+      "addr": 4320,
+      "count": 16
+     },
+     {
+      "n": 6,
+      "type": "data",
+      "addr": 4336,
+      "count": 16
+     },
+     {
+      "n": 7,
+      "type": "data",
+      "addr": 4352,
+      "count": 16
+     },
+     {
+      "n": 8,
+      "type": "data",
+      "addr": 4368,
+      "count": 16
+     },
+     {
+      "n": 9,
+      "type": "data",
+      "addr": 4384,
+      "count": 16
+     },
+     {
+      "n": 10,
+      "type": "data",
+      "addr": 4400,
+      "count": 16
+     },
+     {
+      "n": 11,
+      "type": "data",
+      "addr": 4416,
+      "count": 16
+     },
+     {
+      "n": 12,
+      "type": "data",
+      "addr": 4432,
+      "count": 16
+     },
+     {
+      "n": 13,
+      "type": "data",
+      "addr": 4448,
+      "count": 16
+     },
+     {
+      "n": 14,
+      "type": "data",
+      "addr": 4464,
+      "count": 16
+     },
+     {
+      "n": 15,
+      "type": "data",
+      "addr": 4480,
+      "count": 16
+     },
+     {
+      "n": 16,
+      "type": "data",
+      "addr": 4496,
+      "count": 16
+     },
+     {
+      "n": 17,
+      "type": "data",
+      "addr": 4512,
+      "count": 16
+     },
+     {
+      "n": 18,
+      "type": "data",
+      "addr": 4528,
+      "count": 16
+     },
+     {
+      "n": 19,
+      "type": "data",
+      "addr": 4544,
+      "count": 16
+     },
+     {
+      "n": 20,
+      "type": "data",
+      "addr": 4560,
+      "count": 16
+     },
+     {
+      "n": 21,
+      "type": "data",
+      "addr": 4576,
+      "count": 16
+     },
+     {
+      "n": 22,
+      "type": "data",
+      "addr": 4592,
+      "count": 16
+     },
+     {
+      "n": 23,
+      "type": "data",
+      "addr": 4608,
+      "count": 16
+     },
+     {
+      "n": 24,
+      "type": "data",
+      "addr": 4624,
+      "count": 16
+     },
+     {
+      "n": 25,
+      "type": "data",
+      "addr": 4640,
+      "count": 16
+     },
+     {
+      "n": 26,
+      "type": "data",
+      "addr": 4656,
+      "count": 16
+     },
+     {
+      "n": 27,
+      "type": "data",
+      "addr": 4672,
+      "count": 16
+     },
+     {
+      "n": 28,
+      "type": "data",
+      "addr": 4688,
+      "count": 16
+     },
+     {
+      "n": 29,
+      "type": "data",
+      "addr": 4704,
+      "count": 16
+     },
+     {
+      "n": 30,
+      "type": "data",
+      "addr": 4720,
+      "count": 16
+     },
+     {
+      "n": 31,
+      "type": "data",
+      "addr": 4736,
+      "count": 16
+     },
+     {
+      "n": 32,
+      "type": "data",
+      "addr": 4752,
+      "count": 16
+     },
+     {
+      "n": 33,
+      "type": "data",
+      "addr": 4768,
+      "count": 16
+     },
+     {
+      "n": 34,
+      "type": "data",
+      "addr": 4784,
+      "count": 16
+     },
+     {
+      "n": 35,
+      "type": "data",
+      "addr": 4800,
+      "count": 16
+     },
+     {
+      "n": 36,
+      "type": "data",
+      "addr": 4816,
+      "count": 16
+     },
+     {
+      "n": 37,
+      "type": "data",
+      "addr": 4832,
+      "count": 16
+     },
+     {
+      "n": 38,
+      "type": "data",
+      "addr": 4848,
+      "count": 16
+     },
+     {
+      "n": 39,
+      "type": "data",
+      "addr": 4864,
+      "count": 16
+     },
+     {
+      "n": 40,
+      "type": "data",
+      "addr": 4880,
+      "count": 16
+     },
+     {
+      "n": 41,
+      "type": "data",
+      "addr": 4896,
+      "count": 16
+     },
+     {
+      "n": 42,
+      "type": "data",
+      "addr": 4912,
+      "count": 16
+     },
+     {
+      "n": 43,
+      "type": "data",
+      "addr": 4928,
+      "count": 16
+     },
+     {
+      "n": 44,
+      "type": "data",
+      "addr": 4944,
+      "count": 16
+     },
+     {
+      "n": 45,
+      "type": "data",
+      "addr": 4960,
+      "count": 16
+     },
+     {
+      "n": 46,
+      "type": "data",
+      "addr": 4976,
+      "count": 16
+     },
+     {
+      "n": 47,
+      "type": "data",
+      "addr": 4992,
+      "count": 16
+     },
+     {
+      "n": 48,
+      "type": "data",
+      "addr": 5008,
+      "count": 16
+     },
+     {
+      "n": 49,
+      "type": "data",
+      "addr": 5024,
+      "count": 16
+     },
+     {
+      "n": 50,
+      "type": "data",
+      "addr": 5040,
+      "count": 16
+     },
+     {
+      "n": 51,
+      "type": "data",
+      "addr": 5056,
+      "count": 16
+     },
+     {
+      "n": 52,
+      "type": "data",
+      "addr": 5072,
+      "count": 16
+     },
+     {
+      "n": 53,
+      "type": "data",
+      "addr": 5088,
+      "count": 16
+     },
+     {
+      "n": 54,
+      "type": "data",
+      "addr": 5104,
+      "count": 16
+     },
+     {
+      "n": 55,
+      "type": "data",
+      "addr": 5120,
+      "count": 16
+     },
+     {
+      "n": 56,
+      "type": "data",
+      "addr": 5136,
+      "count": 16
+     },
+     {
+      "n": 57,
+      "type": "data",
+      "addr": 5152,
+      "count": 16
+     },
+     {
+      "n": 58,
+      "type": "data",
+      "addr": 5168,
+      "count": 16
+     },
+     {
+      "n": 59,
+      "type": "data",
+      "addr": 5184,
+      "count": 16
+     },
+     {
+      "n": 60,
+      "type": "data",
+      "addr": 5200,
+      "count": 16
+     },
+     {
+      "n": 61,
+      "type": "data",
+      "addr": 5216,
+      "count": 16
+     },
+     {
+      "n": 62,
+      "type": "data",
+      "addr": 5232,
+      "count": 16
+     },
+     {
+      "n": 63,
+      "type": "data",
+      "addr": 5248,
+      "count": 16
+     },
+     {
+      "n": 64,
+      "type": "data",
+      "addr": 5264,
+      "count": 11
+     },
+     {
+      "n": 65,
+      "type": "data",
+      "addr": 8192,
+      "count": 16
+     },
+     {
+      "n": 66,
+      "type": "data",
+      "addr": 8208,
+      "count": 16
+     },
+     {
+      "n": 67,
+      "type": "data",
+      "addr": 8224,
+      "count": 16
+     },
+     {
+      "n": 68,
+      "type": "data",
+      "addr": 8240,
+      "count": 16
+     },
+     {
+      "n": 69,
+      "type": "data",
+      "addr": 8256,
+      "count": 16
+     },
+     {
+      "n": 70,
+      "type": "data",
+      "addr": 8272,
+      "count": 16
+     },
+     {
+      "n": 71,
+      "type": "data",
+      "addr": 16384,
+      "count": 16
+     },
+     {
+      "n": 72,
+      "type": "startSegment",
+      "addr": 0,
+      "count": 4
+     },
+     {
+      "n": 73,
+      "type": "eof",
+      "addr": 0,
+      "count": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "298ddfc2cab5ee3e",
+    "builder": false
+   },
+   "check": {
+    "id": "check",
+    "kind": "table",
+    "title": "Intel HEX and S-records",
+    "opts": {
+     "title": "Intel HEX and S-records"
+    },
+    "value": [
+     {
+      "what": "records with a bad checksum",
+      "hex": 0,
+      "srec": 0
+     },
+     {
+      "what": "same segments and bytes",
+      "hex": "yes",
+      "srec": "yes"
+     },
+     {
+      "what": "entry",
+      "hex": "(none)",
+      "srec": 4240
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "77636fa40ccd3774",
+    "builder": false
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "Bytes at 0x1090",
+    "opts": {
+     "title": "Bytes at 0x1090",
+     "fields": false
+    },
+    "value": {
+     "hex": {
+      "hex": "f30f1efa31ed4989d15e4889e24883e4f050544531c031c9488d3dc5030000ff15132f0000f4662e0f1f840000000000488d3d492f0000488d05422f00004839f87415488b05f62e00004885c07409ffe00f1f8000000000c30f1f8000000000488d3d192f0000488d35122f00004829fe4889f048c1ee3f48c1f8034801c648d1fe7414488b05c52e00004885c07408ffe0660f1f440000c30f1f8000000000f30f1efa803de52e000000752b5548833da22e0000004889e5740c488b3db62e0000e829ffffffe864ffffffc605bd2e0000015dc30f1f00c30f1f8000000000f30f1efae977ffffff554889e5448b05c02e00008b0dbe2e00008b15c02e00008b35b62e0000488d3d670e0000b800000000e8a9feffffb8000000005dc383fe017e2e554889e50fb637c1e6080fb6470109c68935872e0000488d3d480e0000b800000000e876feffffb8000000005dc3b8ffffffffc3554889e5c705572e000000000000488d3d260e0000e82ffeffffb8000000005dc3554889e5c705362e000001000000488d3d0a0e0000e80efeffffb8000000005dc3554889e5488d3df90d0000e8f7fdffffb8000000005dc385f67e424989f84863f64801f7b8ffffffffeb094983c0014939f87428410fb610c1e20831d0b9080000008d14006681f221108d34006685c089d00f49c683e90175e8ebcfc3b8ffffffffc3554889e589f84889f73c0174323c2174483c30744b3c31744e3c40741b0fb6f0488d3d7f0d0000b800000000e893fdffffb8ffffffff5dc3b804000000eb05b80000000089c0488d0c4089d6488d05412a0000ff54c808ebddb801000000ebe4b802000000ebddb803000000ebd6554889e541554154534883ec5864488b042528000000488945d831c0440fb625832d0000448865900fb61d772d00000fb6d34c8d6d90488d7d91488d35252d0000e830fdffff0fb6db8d73014c89efe8f2feffff663b05ff2c000074218305e62c000001488b45d864482b04252800000075264883c4585b415c415d5dc38305c92c000001410fb6fc89da488d35d42c0000e8fbfeffffebcbe8a8fcffff8b05a22c000085c075124080ff7e7401c3c7058d2c000001000000c383f801742883f802744483f803745c83f8040f8588000000c1e70866893d7e2c0000c705602c000005000000c340883dba2c0000c605b12c0000004080ff400f96c00fb6c001c089053f2c0000c340883d982c0000803d922c000001b80300000083d0008905222c0000c30fb6057a2c00008d50018815712c00000fb6c0488d0d272c000040883c013a155f2c00000f855fffffffc705ed2b000004000000c3554889e5400fb6ff66093df12b0000c705d32b000000000000e888feffff5dc3554889e5eb080fb6f8e816ffffffe8d9fbffff83f8ff75ee833db12b0000000f95c00fb6c05dc3",
+      "address": "0x1090",
+      "size": 1035,
+      "stream": "<state>/ui/fixtures/formats/proto.hex @ 0x1090"
+     },
+     "fields": [],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8327e10a0a73378d",
+    "builder": true,
+    "reads": [
+     "params.address"
+    ]
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings in the image",
+    "opts": {
+     "title": "Strings in the image"
+    },
+    "value": [
+     {
+      "at": 519,
+      "size": 17,
+      "text": "t2<!tH<0tK<1tN<@t"
+     },
+     {
+      "at": 622,
+      "size": 6,
+      "text": "AUATSH"
+     },
+     {
+      "at": 736,
+      "size": 7,
+      "text": "X[A\\A]]"
+     },
+     {
+      "at": 3956,
+      "size": 18,
+      "text": "status %d %d %u %u"
+     },
+     {
+      "at": 3976,
+      "size": 8,
+      "text": "speed %d"
+     },
+     {
+      "at": 4002,
+      "size": 22,
+      "text": "unknown command 0x%02x"
+     },
+     {
+      "at": 4031,
+      "size": 9,
+      "text": "set-speed"
+     },
+     {
+      "at": 4041,
+      "size": 6,
+      "text": "status"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "0d817a0cf3ecf295",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy (0 to 1)",
+    "opts": {
+     "title": "Entropy (0 to 1)"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.61,
+      "+80": 0.59,
+      "+100": 0.54,
+      "+180": 0.64,
+      "+200": 0.62,
+      "+280": 0.68,
+      "+300": 0.6,
+      "+380": 0.61,
+      "+400": 0.08,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 2048,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0.12,
+      "+780": 0.45
+     },
+     {
+      "at": 4096,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 6144,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 8192,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 10240,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0.08
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f22d3c20ef2eebb4",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "address",
+    "kind": "hex",
+    "value": "0x1090",
+    "doc": "Where to look in the image."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 82,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "map",
+   "gaps",
+   "records",
+   "check",
+   "bytes",
+   "strings",
+   "entropy"
+  ],
+  "body": "// A memory image in Intel HEX\n// objcopy wrote demo:proto's code and data as Intel HEX and as S-records: text that says which bytes go at which\n// address. src.ihex() reads the records (each one's checksum checked), and gives a memory image: its map, its gaps,\n// and the bytes at any address. The S-records must hold the same bytes; scan() and explore() look inside.\nimport { ui } from 'ninq/ui'\nimport { src, decode, scan, explore, param, bytes } from 'ninq/fmt'\nimport { ihex } from 'ninq/fmt/formats'\n\nconst image = src.ihex(ui.fixture('formats/proto.hex'))\nconst srec = src.srec(ui.fixture('formats/proto.srec'))\nconst at = param.hex('address', { value: 0x1090, doc: 'Where to look in the image.' })\nconst same = image.segments.every((s, i) => srec.segments[i] && s.at === srec.segments[i].at && s.data.length === srec.segments[i].data.length && s.data.every((b, k) => b === srec.segments[i].data[k]))\n\nexport default ui.bench('A memory image in Intel HEX', {\n  controls: ui.controls(),\n  map: ui.table({ title: 'Memory map', doc: 'Contiguous runs of records.' }).of(image.map()),\n  gaps: ui.table({ title: 'Gaps', doc: 'Addresses no record fills: reported, never read as zeros.' }).of(image.gaps().length ? image.gaps() : [{ gap: 'none' }]),\n  records: decode(src.file(ui.fixture('formats/proto.hex')), ihex).select((r, i) => ({ n: i, type: r.type, addr: r.addr, count: r.count })).limit(400).as(ui.table({ title: 'Records' })),\n  check: ui.table({ title: 'Intel HEX and S-records' }).of([\n    { what: 'records with a bad checksum', hex: image.issues().length, srec: srec.issues().length },\n    { what: 'same segments and bytes', hex: same ? 'yes' : 'no', srec: same ? 'yes' : 'no' },\n    { what: 'entry', hex: image.entry ?? '(none)', srec: srec.entry ?? '(none)' },\n  ]),\n  bytes: s => decode(image.at(at.value), bytes(512)).as(ui.hex({ title: `Bytes at 0x${at.value.toString(16)}`, fields: false })),\n  strings: explore(image.flat()).strings({ min: 6 }).as(ui.table({ title: 'Strings in the image' })),\n  entropy: explore(image.flat()).entropy({ window: 128 }).as(ui.heat({ title: 'Entropy (0 to 1)' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "map": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "gaps": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "records": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "check": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.address"
+     ],
+     "tags": []
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "firmware",
+  "title": "A memory image in Intel HEX",
+  "script": "// A memory image in Intel HEX\n// objcopy wrote demo:proto's code and data as Intel HEX and as S-records: text that says which bytes go at which\n// address. src.ihex() reads the records (each one's checksum checked), and gives a memory image: its map, its gaps,\n// and the bytes at any address. The S-records must hold the same bytes; scan() and explore() look inside.\nimport { ui } from 'ninq/ui'\nimport { src, decode, scan, explore, param, bytes } from 'ninq/fmt'\nimport { ihex } from 'ninq/fmt/formats'\n\nconst image = src.ihex(ui.fixture('formats/proto.hex'))\nconst srec = src.srec(ui.fixture('formats/proto.srec'))\nconst at = param.hex('address', { value: 0x1090, doc: 'Where to look in the image.' })\nconst same = image.segments.every((s, i) => srec.segments[i] && s.at === srec.segments[i].at && s.data.length === srec.segments[i].data.length && s.data.every((b, k) => b === srec.segments[i].data[k]))\n\nexport default ui.bench('A memory image in Intel HEX', {\n  controls: ui.controls(),\n  map: ui.table({ title: 'Memory map', doc: 'Contiguous runs of records.' }).of(image.map()),\n  gaps: ui.table({ title: 'Gaps', doc: 'Addresses no record fills: reported, never read as zeros.' }).of(image.gaps().length ? image.gaps() : [{ gap: 'none' }]),\n  records: decode(src.file(ui.fixture('formats/proto.hex')), ihex).select((r, i) => ({ n: i, type: r.type, addr: r.addr, count: r.count })).limit(400).as(ui.table({ title: 'Records' })),\n  check: ui.table({ title: 'Intel HEX and S-records' }).of([\n    { what: 'records with a bad checksum', hex: image.issues().length, srec: srec.issues().length },\n    { what: 'same segments and bytes', hex: same ? 'yes' : 'no', srec: same ? 'yes' : 'no' },\n    { what: 'entry', hex: image.entry ?? '(none)', srec: srec.entry ?? '(none)' },\n  ]),\n  bytes: s => decode(image.at(at.value), bytes(512)).as(ui.hex({ title: `Bytes at 0x${at.value.toString(16)}`, fields: false })),\n  strings: explore(image.flat()).strings({ min: 6 }).as(ui.table({ title: 'Strings in the image' })),\n  entropy: explore(image.flat()).entropy({ window: 128 }).as(ui.heat({ title: 'Entropy (0 to 1)' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [34, 36, 30],\n    children: [\n      { split: 'col', sizes: [11, 30, 61], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['map', 'gaps', 'check'], active: 'map' }, { tabs: ['records'], active: 'records' }] },\n      { tabs: ['bytes'], active: 'bytes' },\n      { tabs: ['strings', 'entropy'], active: 'strings' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     34,
+     36,
+     30
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       29.41,
+       59.8
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "map",
+         "gaps",
+         "check"
+        ],
+        "active": "map"
+       },
+       {
+        "tabs": [
+         "records"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "bytes"
+      ],
+      "active": "bytes"
+     },
+     {
+      "tabs": [
+       "strings",
+       "entropy"
+      ],
+      "active": "strings"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "address",
+      "kind": "hex",
+      "value": "0x1090",
+      "doc": "Where to look in the image."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f01beda66d97d441",
+    "builder": false
+   },
+   "map": {
+    "id": "map",
+    "kind": "table",
+    "title": "Memory map",
+    "opts": {
+     "title": "Memory map",
+     "doc": {
+      "summary": "Contiguous runs of records."
+     }
+    },
+    "value": [
+     {
+      "at": 4240,
+      "end": 5275,
+      "size": 1035
+     },
+     {
+      "at": 8192,
+      "end": 8288,
+      "size": 96
+     },
+     {
+      "at": 16384,
+      "end": 16400,
+      "size": 16
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "c5b4c1e0ebac6a21",
+    "builder": false
+   },
+   "gaps": {
+    "id": "gaps",
+    "kind": "table",
+    "title": "Gaps",
+    "opts": {
+     "title": "Gaps",
+     "doc": {
+      "summary": "Addresses no record fills: reported, never read as zeros."
+     }
+    },
+    "value": [
+     {
+      "from": 5275,
+      "to": 8192,
+      "size": 2917
+     },
+     {
+      "from": 8288,
+      "to": 16384,
+      "size": 8096
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "700f55b249fe7022",
+    "builder": false
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "n": 0,
+      "type": "data",
+      "addr": 4240,
+      "count": 16
+     },
+     {
+      "n": 1,
+      "type": "data",
+      "addr": 4256,
+      "count": 16
+     },
+     {
+      "n": 2,
+      "type": "data",
+      "addr": 4272,
+      "count": 16
+     },
+     {
+      "n": 3,
+      "type": "data",
+      "addr": 4288,
+      "count": 16
+     },
+     {
+      "n": 4,
+      "type": "data",
+      "addr": 4304,
+      "count": 16
+     },
+     {
+      "n": 5,
+      "type": "data",
+      "addr": 4320,
+      "count": 16
+     },
+     {
+      "n": 6,
+      "type": "data",
+      "addr": 4336,
+      "count": 16
+     },
+     {
+      "n": 7,
+      "type": "data",
+      "addr": 4352,
+      "count": 16
+     },
+     {
+      "n": 8,
+      "type": "data",
+      "addr": 4368,
+      "count": 16
+     },
+     {
+      "n": 9,
+      "type": "data",
+      "addr": 4384,
+      "count": 16
+     },
+     {
+      "n": 10,
+      "type": "data",
+      "addr": 4400,
+      "count": 16
+     },
+     {
+      "n": 11,
+      "type": "data",
+      "addr": 4416,
+      "count": 16
+     },
+     {
+      "n": 12,
+      "type": "data",
+      "addr": 4432,
+      "count": 16
+     },
+     {
+      "n": 13,
+      "type": "data",
+      "addr": 4448,
+      "count": 16
+     },
+     {
+      "n": 14,
+      "type": "data",
+      "addr": 4464,
+      "count": 16
+     },
+     {
+      "n": 15,
+      "type": "data",
+      "addr": 4480,
+      "count": 16
+     },
+     {
+      "n": 16,
+      "type": "data",
+      "addr": 4496,
+      "count": 16
+     },
+     {
+      "n": 17,
+      "type": "data",
+      "addr": 4512,
+      "count": 16
+     },
+     {
+      "n": 18,
+      "type": "data",
+      "addr": 4528,
+      "count": 16
+     },
+     {
+      "n": 19,
+      "type": "data",
+      "addr": 4544,
+      "count": 16
+     },
+     {
+      "n": 20,
+      "type": "data",
+      "addr": 4560,
+      "count": 16
+     },
+     {
+      "n": 21,
+      "type": "data",
+      "addr": 4576,
+      "count": 16
+     },
+     {
+      "n": 22,
+      "type": "data",
+      "addr": 4592,
+      "count": 16
+     },
+     {
+      "n": 23,
+      "type": "data",
+      "addr": 4608,
+      "count": 16
+     },
+     {
+      "n": 24,
+      "type": "data",
+      "addr": 4624,
+      "count": 16
+     },
+     {
+      "n": 25,
+      "type": "data",
+      "addr": 4640,
+      "count": 16
+     },
+     {
+      "n": 26,
+      "type": "data",
+      "addr": 4656,
+      "count": 16
+     },
+     {
+      "n": 27,
+      "type": "data",
+      "addr": 4672,
+      "count": 16
+     },
+     {
+      "n": 28,
+      "type": "data",
+      "addr": 4688,
+      "count": 16
+     },
+     {
+      "n": 29,
+      "type": "data",
+      "addr": 4704,
+      "count": 16
+     },
+     {
+      "n": 30,
+      "type": "data",
+      "addr": 4720,
+      "count": 16
+     },
+     {
+      "n": 31,
+      "type": "data",
+      "addr": 4736,
+      "count": 16
+     },
+     {
+      "n": 32,
+      "type": "data",
+      "addr": 4752,
+      "count": 16
+     },
+     {
+      "n": 33,
+      "type": "data",
+      "addr": 4768,
+      "count": 16
+     },
+     {
+      "n": 34,
+      "type": "data",
+      "addr": 4784,
+      "count": 16
+     },
+     {
+      "n": 35,
+      "type": "data",
+      "addr": 4800,
+      "count": 16
+     },
+     {
+      "n": 36,
+      "type": "data",
+      "addr": 4816,
+      "count": 16
+     },
+     {
+      "n": 37,
+      "type": "data",
+      "addr": 4832,
+      "count": 16
+     },
+     {
+      "n": 38,
+      "type": "data",
+      "addr": 4848,
+      "count": 16
+     },
+     {
+      "n": 39,
+      "type": "data",
+      "addr": 4864,
+      "count": 16
+     },
+     {
+      "n": 40,
+      "type": "data",
+      "addr": 4880,
+      "count": 16
+     },
+     {
+      "n": 41,
+      "type": "data",
+      "addr": 4896,
+      "count": 16
+     },
+     {
+      "n": 42,
+      "type": "data",
+      "addr": 4912,
+      "count": 16
+     },
+     {
+      "n": 43,
+      "type": "data",
+      "addr": 4928,
+      "count": 16
+     },
+     {
+      "n": 44,
+      "type": "data",
+      "addr": 4944,
+      "count": 16
+     },
+     {
+      "n": 45,
+      "type": "data",
+      "addr": 4960,
+      "count": 16
+     },
+     {
+      "n": 46,
+      "type": "data",
+      "addr": 4976,
+      "count": 16
+     },
+     {
+      "n": 47,
+      "type": "data",
+      "addr": 4992,
+      "count": 16
+     },
+     {
+      "n": 48,
+      "type": "data",
+      "addr": 5008,
+      "count": 16
+     },
+     {
+      "n": 49,
+      "type": "data",
+      "addr": 5024,
+      "count": 16
+     },
+     {
+      "n": 50,
+      "type": "data",
+      "addr": 5040,
+      "count": 16
+     },
+     {
+      "n": 51,
+      "type": "data",
+      "addr": 5056,
+      "count": 16
+     },
+     {
+      "n": 52,
+      "type": "data",
+      "addr": 5072,
+      "count": 16
+     },
+     {
+      "n": 53,
+      "type": "data",
+      "addr": 5088,
+      "count": 16
+     },
+     {
+      "n": 54,
+      "type": "data",
+      "addr": 5104,
+      "count": 16
+     },
+     {
+      "n": 55,
+      "type": "data",
+      "addr": 5120,
+      "count": 16
+     },
+     {
+      "n": 56,
+      "type": "data",
+      "addr": 5136,
+      "count": 16
+     },
+     {
+      "n": 57,
+      "type": "data",
+      "addr": 5152,
+      "count": 16
+     },
+     {
+      "n": 58,
+      "type": "data",
+      "addr": 5168,
+      "count": 16
+     },
+     {
+      "n": 59,
+      "type": "data",
+      "addr": 5184,
+      "count": 16
+     },
+     {
+      "n": 60,
+      "type": "data",
+      "addr": 5200,
+      "count": 16
+     },
+     {
+      "n": 61,
+      "type": "data",
+      "addr": 5216,
+      "count": 16
+     },
+     {
+      "n": 62,
+      "type": "data",
+      "addr": 5232,
+      "count": 16
+     },
+     {
+      "n": 63,
+      "type": "data",
+      "addr": 5248,
+      "count": 16
+     },
+     {
+      "n": 64,
+      "type": "data",
+      "addr": 5264,
+      "count": 11
+     },
+     {
+      "n": 65,
+      "type": "data",
+      "addr": 8192,
+      "count": 16
+     },
+     {
+      "n": 66,
+      "type": "data",
+      "addr": 8208,
+      "count": 16
+     },
+     {
+      "n": 67,
+      "type": "data",
+      "addr": 8224,
+      "count": 16
+     },
+     {
+      "n": 68,
+      "type": "data",
+      "addr": 8240,
+      "count": 16
+     },
+     {
+      "n": 69,
+      "type": "data",
+      "addr": 8256,
+      "count": 16
+     },
+     {
+      "n": 70,
+      "type": "data",
+      "addr": 8272,
+      "count": 16
+     },
+     {
+      "n": 71,
+      "type": "data",
+      "addr": 16384,
+      "count": 16
+     },
+     {
+      "n": 72,
+      "type": "startSegment",
+      "addr": 0,
+      "count": 4
+     },
+     {
+      "n": 73,
+      "type": "eof",
+      "addr": 0,
+      "count": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "298ddfc2cab5ee3e",
+    "builder": false
+   },
+   "check": {
+    "id": "check",
+    "kind": "table",
+    "title": "Intel HEX and S-records",
+    "opts": {
+     "title": "Intel HEX and S-records"
+    },
+    "value": [
+     {
+      "what": "records with a bad checksum",
+      "hex": 0,
+      "srec": 0
+     },
+     {
+      "what": "same segments and bytes",
+      "hex": "yes",
+      "srec": "yes"
+     },
+     {
+      "what": "entry",
+      "hex": "(none)",
+      "srec": 4240
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "77636fa40ccd3774",
+    "builder": false
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "Bytes at 0x1090",
+    "opts": {
+     "title": "Bytes at 0x1090",
+     "fields": false
+    },
+    "value": {
+     "hex": {
+      "hex": "f30f1efa31ed4989d15e4889e24883e4f050544531c031c9488d3dc5030000ff15132f0000f4662e0f1f840000000000488d3d492f0000488d05422f00004839f87415488b05f62e00004885c07409ffe00f1f8000000000c30f1f8000000000488d3d192f0000488d35122f00004829fe4889f048c1ee3f48c1f8034801c648d1fe7414488b05c52e00004885c07408ffe0660f1f440000c30f1f8000000000f30f1efa803de52e000000752b5548833da22e0000004889e5740c488b3db62e0000e829ffffffe864ffffffc605bd2e0000015dc30f1f00c30f1f8000000000f30f1efae977ffffff554889e5448b05c02e00008b0dbe2e00008b15c02e00008b35b62e0000488d3d670e0000b800000000e8a9feffffb8000000005dc383fe017e2e554889e50fb637c1e6080fb6470109c68935872e0000488d3d480e0000b800000000e876feffffb8000000005dc3b8ffffffffc3554889e5c705572e000000000000488d3d260e0000e82ffeffffb8000000005dc3554889e5c705362e000001000000488d3d0a0e0000e80efeffffb8000000005dc3554889e5488d3df90d0000e8f7fdffffb8000000005dc385f67e424989f84863f64801f7b8ffffffffeb094983c0014939f87428410fb610c1e20831d0b9080000008d14006681f221108d34006685c089d00f49c683e90175e8ebcfc3b8ffffffffc3554889e589f84889f73c0174323c2174483c30744b3c31744e3c40741b0fb6f0488d3d7f0d0000b800000000e893fdffffb8ffffffff5dc3b804000000eb05b80000000089c0488d0c4089d6488d05412a0000ff54c808ebddb801000000ebe4b802000000ebddb803000000ebd6554889e541554154534883ec5864488b042528000000488945d831c0440fb625832d0000448865900fb61d772d00000fb6d34c8d6d90488d7d91488d35252d0000e830fdffff0fb6db8d73014c89efe8f2feffff663b05ff2c000074218305e62c000001488b45d864482b04252800000075264883c4585b415c415d5dc38305c92c000001410fb6fc89da488d35d42c0000e8fbfeffffebcbe8a8fcffff8b05a22c000085c075124080ff7e7401c3c7058d2c000001000000c383f801742883f802744483f803745c83f8040f8588000000c1e70866893d7e2c0000c705602c000005000000c340883dba2c0000c605b12c0000004080ff400f96c00fb6c001c089053f2c0000c340883d982c0000803d922c000001b80300000083d0008905222c0000c30fb6057a2c00008d50018815712c00000fb6c0488d0d272c000040883c013a155f2c00000f855fffffffc705ed2b000004000000c3554889e5400fb6ff66093df12b0000c705d32b000000000000e888feffff5dc3554889e5eb080fb6f8e816ffffffe8d9fbffff83f8ff75ee833db12b0000000f95c00fb6c05dc3",
+      "address": "0x1090",
+      "size": 1035,
+      "stream": "<state>/ui/fixtures/formats/proto.hex @ 0x1090"
+     },
+     "fields": [],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8327e10a0a73378d",
+    "builder": true,
+    "reads": [
+     "params.address"
+    ]
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings in the image",
+    "opts": {
+     "title": "Strings in the image"
+    },
+    "value": [
+     {
+      "at": 519,
+      "size": 17,
+      "text": "t2<!tH<0tK<1tN<@t"
+     },
+     {
+      "at": 622,
+      "size": 6,
+      "text": "AUATSH"
+     },
+     {
+      "at": 736,
+      "size": 7,
+      "text": "X[A\\A]]"
+     },
+     {
+      "at": 3956,
+      "size": 18,
+      "text": "status %d %d %u %u"
+     },
+     {
+      "at": 3976,
+      "size": 8,
+      "text": "speed %d"
+     },
+     {
+      "at": 4002,
+      "size": 22,
+      "text": "unknown command 0x%02x"
+     },
+     {
+      "at": 4031,
+      "size": 9,
+      "text": "set-speed"
+     },
+     {
+      "at": 4041,
+      "size": 6,
+      "text": "status"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "0d817a0cf3ecf295",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy (0 to 1)",
+    "opts": {
+     "title": "Entropy (0 to 1)"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.61,
+      "+80": 0.59,
+      "+100": 0.54,
+      "+180": 0.64,
+      "+200": 0.62,
+      "+280": 0.68,
+      "+300": 0.6,
+      "+380": 0.61,
+      "+400": 0.08,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 2048,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0.12,
+      "+780": 0.45
+     },
+     {
+      "at": 4096,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 6144,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 8192,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0,
+      "+780": 0
+     },
+     {
+      "at": 10240,
+      "+0": 0,
+      "+80": 0,
+      "+100": 0,
+      "+180": 0,
+      "+200": 0,
+      "+280": 0,
+      "+300": 0,
+      "+380": 0,
+      "+400": 0,
+      "+480": 0,
+      "+500": 0,
+      "+580": 0,
+      "+600": 0,
+      "+680": 0,
+      "+700": 0.08
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f22d3c20ef2eebb4",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "address",
+    "kind": "hex",
+    "value": "0x1090",
+    "doc": "Where to look in the image."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 82,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "map",
+   "gaps",
+   "records",
+   "check",
+   "bytes",
+   "strings",
+   "entropy"
+  ],
+  "body": "// A memory image in Intel HEX\n// objcopy wrote demo:proto's code and data as Intel HEX and as S-records: text that says which bytes go at which\n// address. src.ihex() reads the records (each one's checksum checked), and gives a memory image: its map, its gaps,\n// and the bytes at any address. The S-records must hold the same bytes; scan() and explore() look inside.\nimport { ui } from 'ninq/ui'\nimport { src, decode, scan, explore, param, bytes } from 'ninq/fmt'\nimport { ihex } from 'ninq/fmt/formats'\n\nconst image = src.ihex(ui.fixture('formats/proto.hex'))\nconst srec = src.srec(ui.fixture('formats/proto.srec'))\nconst at = param.hex('address', { value: 0x1090, doc: 'Where to look in the image.' })\nconst same = image.segments.every((s, i) => srec.segments[i] && s.at === srec.segments[i].at && s.data.length === srec.segments[i].data.length && s.data.every((b, k) => b === srec.segments[i].data[k]))\n\nexport default ui.bench('A memory image in Intel HEX', {\n  controls: ui.controls(),\n  map: ui.table({ title: 'Memory map', doc: 'Contiguous runs of records.' }).of(image.map()),\n  gaps: ui.table({ title: 'Gaps', doc: 'Addresses no record fills: reported, never read as zeros.' }).of(image.gaps().length ? image.gaps() : [{ gap: 'none' }]),\n  records: decode(src.file(ui.fixture('formats/proto.hex')), ihex).select((r, i) => ({ n: i, type: r.type, addr: r.addr, count: r.count })).limit(400).as(ui.table({ title: 'Records' })),\n  check: ui.table({ title: 'Intel HEX and S-records' }).of([\n    { what: 'records with a bad checksum', hex: image.issues().length, srec: srec.issues().length },\n    { what: 'same segments and bytes', hex: same ? 'yes' : 'no', srec: same ? 'yes' : 'no' },\n    { what: 'entry', hex: image.entry ?? '(none)', srec: srec.entry ?? '(none)' },\n  ]),\n  bytes: s => decode(image.at(at.value), bytes(512)).as(ui.hex({ title: `Bytes at 0x${at.value.toString(16)}`, fields: false })),\n  strings: explore(image.flat()).strings({ min: 6 }).as(ui.table({ title: 'Strings in the image' })),\n  entropy: explore(image.flat()).entropy({ window: 128 }).as(ui.heat({ title: 'Entropy (0 to 1)' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "map": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "gaps": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "records": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "check": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.address"
+     ],
+     "tags": []
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A memory image in Intel HEX",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A memory image in Intel HEX.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "map",
+      "anchor": "Tiles.map",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Contiguous runs of records.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "gaps",
+      "anchor": "Tiles.gaps",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Addresses no record fills: reported, never read as zeros.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "records",
+      "anchor": "Tiles.records",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "check",
+      "anchor": "Tiles.check",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "bytes",
+      "anchor": "Tiles.bytes",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "strings",
+      "anchor": "Tiles.strings",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "entropy",
+      "anchor": "Tiles.entropy",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "address",
+      "anchor": "Parameters.address",
+      "type": "hex",
+      "offset": null,
+      "size": "varies",
+      "summary": "Where to look in the image.",
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.bytes"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

@@ -1,0 +1,4140 @@
+{
+ "name": "unknown",
+ "ms": 166,
+ "full": {
+  "name": "unknown",
+  "title": "A format nobody described (yet)",
+  "script": "// A format nobody described (yet)\n// A compiled terminfo entry, read as if its format were unknown. explore() looks at it (entropy, strings, record\n// strides, numbers that could be counts), and a session describes it step by step: select bytes in the hex view and\n// define them (u16.le, str…), or let the agent do it with s.at(0).define('u16.le', 'magic', { why }). Every step is an\n// action of this bench: History shows who did what and why, and it can be undone. The tree shows the grammar so far.\nimport { ui } from 'ninq/ui'\nimport { src, explore, session } from 'ninq/fmt'\n\nconst file = src.file(ui.fixture('formats/terminfo-xterm'))\nconst s = session('terminfo', file, { doc: 'The terminfo grammar, described so far.' })\n\nexport default ui.bench('A format nobody described (yet)', {\n  hex: st => s.decode().as(ui.hex({ title: 'Bytes (select some, then define them)', session: 'terminfo', size: 4096, follow: 'grammar' })),\n  grammar: st => s.decode().as(ui.tree({ title: 'The grammar so far', open: 2 })),\n  coverage: st => ui.table({ title: 'Not described yet' }).of(s.coverage().gaps),\n  code: st => ui.code({ title: 'As code' }).of(s.code()),\n  strings: explore(file).strings({ min: 3 }).as(ui.table({ title: 'Strings' })),\n  counts: explore(file).counts({ header: 12 }).as(ui.table({ title: 'Numbers that could be counts or sizes', doc: 'u16 and u32 values in the first 12 bytes, and what they could measure.' })),\n  entropy: explore(file).entropy({ window: 64 }).as(ui.heat({ title: 'Entropy' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 30, 24],\n    children: [\n      { tabs: ['hex'], active: 'hex' },\n      { split: 'col', sizes: [60, 40], children: [{ tabs: ['grammar', 'code'], active: 'grammar' }, { tabs: ['coverage'], active: 'coverage' }] },\n      { tabs: ['counts', 'strings', 'entropy'], active: 'counts' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     30,
+     24
+    ],
+    "children": [
+     {
+      "tabs": [
+       "hex"
+      ],
+      "active": "hex"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       60,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "grammar",
+         "code"
+        ],
+        "active": "grammar"
+       },
+       {
+        "tabs": [
+         "coverage"
+        ],
+        "active": "coverage"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "counts",
+       "strings",
+       "entropy"
+      ],
+      "active": "counts"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "terminfo": {
+    "defs": [],
+    "types": {},
+    "notes": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "Bytes (select some, then define them)",
+    "opts": {
+     "title": "Bytes (select some, then define them)",
+     "session": "terminfo",
+     "size": 4096,
+     "follow": "grammar"
+    },
+    "value": {
+     "hex": {
+      "hex": "1a013d0026000f009d011006787465726d7c787465726d2d64656269616e7c787465726d207465726d696e616c20656d756c61746f722028582057696e646f772053797374656d2900000100000100000001000000000101000000000000000100000100000100000000000000000100500008001800ffffffffffffffffffffffffffffffffffffffff08004000000004000600080019001e0026002a002e00ffff39004a004c0050005700ffff59006600ffff6a006e0078007c00ffffffff8000840089008e00ffffa000a500aa00ffffaf00b400b900be00c700cb00d200ffffe400e900ef00f500ffffffffffff0701ffffffffffff1901ffff1d01ffffffffffff1f01ffff2401ffffffffffffffff28012c01320136013a013e0144014a01500156015c016001ffff6501ffff69016e01730177017e01ffff850189019101ffffffffffffffffffffffffffffffffffffffffffff9901a201ab01ffffae01b701c001c901d201db01e401ed01f601ff01ffffffffffff08020c02110216022a022d02ffffffff3f0242024d02500252025502b202ffffb502ffffffffffffffffb702bb02bf02c302c702ffffffffcb02ffff0003ffffffff04030a03ffffffffffffffffffff1003ffffffffffffffffffff14031803ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1c03ffffffff2303ffffffffffffffff2a0331033803ffffffff3f03ffff4603ffffffffffff4d03ffffffffffffffffffff54035a03600367036e0375037c0384038c0394039c03a403ac03b403bc03c303ca03d103d803e003e803f003f80300040804100418041f0426042d0434043c0444044c0454045c0464046c0474047b048204890490049804a004a804b004b804c004c804d004d704de04e504ea04fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff104fc04010514051805ffffffffffffffff21056705ffffffffffffffffffffffffffffad05ffffffffffffffffffffffffffffffffffffb205ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb805c905ffffffffffffffffffffffffffffffffffffffffffffdb05ffffffffffffdf05e905fffffffffffffffffffffffffffff305ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0a060d061b5b5a0007000d001b5b256925703125643b257032256472001b5b3367001b5b481b5b324a001b5b4b001b5b4a001b5b2569257031256447001b5b256925703125643b257032256448000a001b5b48001b5b3f32356c0008001b5b3f31326c1b5b3f323568001b5b43001b5b41001b5b3f31323b323568001b5b50001b5b4d001b2830001b5b356d001b5b316d001b5b3f31303439681b5b32323b303b3074001b5b326d001b5b3468001b5b386d001b5b376d001b5b376d001b5b346d001b5b257031256458001b2842001b28421b5b6d001b5b3f313034396c1b5b32333b303b3074001b5b346c001b5b32376d001b5b32346d001b5b3f3568243c3130302f3e1b5b3f356c001b5b21701b5b3f333b346c1b5b346c1b3e001b5b4c007f001b5b337e001b4f42001b4f50001b5b32317e001b4f51001b4f52001b4f53001b5b31357e001b5b31377e001b5b31387e001b5b31397e001b5b32307e001b4f48001b5b327e001b4f44001b5b367e001b5b357e001b4f43001b5b313b3242001b5b313b3241001b4f41001b5b3f316c1b3e001b5b3f31681b3d001b5b3f313033346c001b5b3f3130333468001b45001b5b257031256450001b5b25703125644d001b5b257031256442001b5b257031256440001b5b257031256453001b5b25703125644c001b5b257031256444001b5b257031256443001b5b257031256454001b5b257031256441001b5b69001b5b3469001b5b35690025703125631b5b257032257b317d252d256462001b63001b5b21701b5b3f333b346c1b5b346c1b3e001b38001b5b2569257031256464001b37000a001b4d00253f25703925741b283025651b2842253b1b5b30253f25703625743b31253b253f25703525743b32253b253f25703225743b34253b253f257031257033257c25743b37253b253f25703425743b35253b253f25703725743b38253b6d001b480009001b4f77001b4f79001b4f75001b4f71001b4f7300606061616666676769696a6a6b6b6c6c6d6d6e6e6f6f70707171727273737474757576767777787879797a7a7b7b7c7c7d7d7e7e001b5b5a001b5b3f3768001b5b3f376c001b4f45001b4f46001b4f4d001b5b333b327e001b5b313b3246001b5b313b3248001b5b323b327e001b5b313b3244001b5b363b327e001b5b353b327e001b5b313b3243001b5b32337e001b5b32347e001b5b313b3250001b5b313b3251001b5b313b3252001b5b313b3253001b5b31353b327e001b5b31373b327e001b5b31383b327e001b5b31393b327e001b5b32303b327e001b5b32313b327e001b5b32333b327e001b5b32343b327e001b5b313b3550001b5b313b3551001b5b313b3552001b5b313b3553001b5b31353b357e001b5b31373b357e001b5b31383b357e001b5b31393b357e001b5b32303b357e001b5b32313b357e001b5b32333b357e001b5b32343b357e001b5b313b3650001b5b313b3651001b5b313b3652001b5b313b3653001b5b31353b367e001b5b31373b367e001b5b31383b367e001b5b31393b367e001b5b32303b367e001b5b32313b367e001b5b32333b367e001b5b32343b367e001b5b313b3350001b5b313b3351001b5b313b3352001b5b313b3353001b5b31353b337e001b5b31373b337e001b5b31383b337e001b5b31393b337e001b5b32303b337e001b5b32313b337e001b5b32333b337e001b5b32343b337e001b5b313b3450001b5b313b3451001b5b313b3452001b5b314b001b5b3f36396c001b5b256925643b256452001b5b366e001b5b3f255b3b303132333435363738395d63001b5b63001b5b33393b34396d001b5b33253f257031257b317d253d2574342565257031257b337d253d2574362565257031257b347d253d2574312565257031257b367d253d25743325652570312564253b6d001b5b34253f257031257b317d253d2574342565257031257b337d253d2574362565257031257b347d253d2574312565257031257b367d253d25743325652570312564253b6d001b5b336d001b5b32336d001b5b3f3639681b5b2569257031256473001b5b3f3639681b5b25693b257031256473001b5b3c001b5b3325703125646d001b5b3425703125646d001b5b3f3639681b5b256925703125643b257032256473001b6c001b6d00030000005600af00530401010100000009001200190025002a003c0043004a004f0055005f007f0085008e0097009e00a500ac00b300ba00c100c800cf00d600dd00e400eb00f200f900000107010e0115011c0123012a01310138013f0146014d0154015b0162016901700177017e0185018c0193019a01a101a801af01b601bd01c401cb01d201d901e001e701ee01f501fc01030207020b020f02130217021b021f02230227022b022f02330237023b0241025a025f02840200000300060009000c000f001200150018001b001e002100240027002a002d003000330036003b00400045004a004f00530058005d00620067006c00720078007e0084008a00900096009c00a200a800ad00b200b700bc00c100c700cd00d300d900df00e500eb00f100f700fd00030109010f0115011b01210127012d01330139013d01420147014c01510156015a015e01620166016a01700176017c01820188018e01940199019f01a401a701ac01af011b5b3f323030346c001b5b3f3230303468001b5d31313207001b5d31323b257031257307001b5b334a001b5d35323b25703125733b257032257307001b5b3230317e001b5b3230307e001b5b3e63001b5b322071001b5b25703125642071001b5b3f313030363b31303030253f257031257b317d253d25746825656c253b001b5b3e3071001b5b3f313030346c001b5b3f3130303468001b5b333b337e001b5b333b347e001b5b333b357e001b5b333b367e001b5b333b377e001b5b313b3242001b5b313b3342001b5b313b3442001b5b313b3542001b5b313b3642001b5b313b3742001b5b313b3346001b5b313b3446001b5b313b3546001b5b313b3646001b5b313b3746001b5b313b3348001b5b313b3448001b5b313b3548001b5b313b3648001b5b313b3748001b5b323b337e001b5b323b347e001b5b323b357e001b5b323b367e001b5b323b377e001b5b313b3344001b5b313b3444001b5b313b3544001b5b313b3644001b5b313b3744001b5b363b337e001b5b363b347e001b5b363b357e001b5b363b367e001b5b363b377e001b5b353b337e001b5b353b347e001b5b353b357e001b5b353b367e001b5b353b377e001b5b313b3343001b5b313b3443001b5b313b3543001b5b313b3643001b5b313b3743001b5b313b3241001b5b313b3341001b5b313b3441001b5b313b3541001b5b313b3641001b5b313b3741001b4f78001b4f74001b4f76001b4f72001b4f45001b4f6b001b4f6c001b4f6f001b4f6e001b4f6a001b4f6d001b4f70001b5b49001b5b4f001b5b32396d001b5c5b34313b5b312d365d5b302d395d5b302d395d3b3063001b5b396d001b5b3c256925703325643b25703125643b25703225643b253f25703425744d25656d253b001b503e5c7c585465726d5c285b312d395d5b302d395d2b5c291b5c5c004158005846005854004244004245004372004373004533004d7300504500505300525600536500537300584d005852006664006665006b444333006b444334006b444335006b444336006b444337006b444e006b444e33006b444e34006b444e35006b444e36006b444e37006b454e4433006b454e4434006b454e4435006b454e4436006b454e4437006b484f4d33006b484f4d34006b484f4d35006b484f4d36006b484f4d37006b494333006b494334006b494335006b494336006b494337006b4c465433006b4c465434006b4c465435006b4c465436006b4c465437006b4e585433006b4e585434006b4e585435006b4e585436006b4e585437006b50525633006b50525634006b50525635006b50525636006b50525637006b52495433006b52495434006b52495435006b52495436006b52495437006b5550006b555033006b555034006b555035006b555036006b555037006b6132006b6231006b6233006b6332006b7035006b70414444006b70434d41006b70444956006b70444f54006b704d554c006b70535542006b705a524f006b78494e006b784f555400726d787800727600736d787800786d00787200",
+      "address": "0x0",
+      "size": 3991,
+      "stream": "terminfo-xterm"
+     },
+     "fields": [
+      {
+       "name": "terminfo.rest",
+       "at": "0x0",
+       "size": 3991,
+       "value": "1a 01 3d 00 26 00 0f 00 9d 01 10 06 78 74 65 72 6d 7c 78 74 65 72 6d 2d 64 65 6…",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true,
+     "session": "terminfo"
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "301adb1c07cd36d3",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "grammar": {
+    "id": "grammar",
+    "kind": "tree",
+    "title": "The grammar so far",
+    "opts": {
+     "title": "The grammar so far",
+     "open": 2
+    },
+    "value": {
+     "name": "terminfo",
+     "path": "terminfo",
+     "kind": "terminfo",
+     "start": 0,
+     "end": 3991,
+     "children": [
+      {
+       "name": "rest",
+       "path": "terminfo.rest",
+       "kind": "bytes",
+       "start": 0,
+       "end": 3991,
+       "value": "1a 01 3d 00 26 00 0f 00 9d 01 10 06 78 74 65 72 6d 7c 78 74 65 72 6d 2d 64 65 62 69 61 6e 7c 78 74 65 72 6d 20 74 65 72 6d 69 6e 61 6c 20 65 6d … (3991 bytes)"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bb64183d37ca4fa5",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "coverage": {
+    "id": "coverage",
+    "kind": "table",
+    "title": "Not described yet",
+    "opts": {
+     "title": "Not described yet"
+    },
+    "value": [
+     {
+      "from": 0,
+      "to": 3991,
+      "size": 3991
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "995a1d21d215a3f2",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "code": {
+    "id": "code",
+    "kind": "code",
+    "title": "As code",
+    "opts": {
+     "title": "As code"
+    },
+    "value": "const Terminfo = struct('terminfo', {  })",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b54bc572aa921b6e",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings",
+    "opts": {
+     "title": "Strings"
+    },
+    "value": [
+     {
+      "at": 12,
+      "size": 60,
+      "text": "xterm|xterm-debian|xterm terminal emulator (X Window System)"
+     },
+     {
+      "at": 977,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%dr"
+     },
+     {
+      "at": 994,
+      "size": 3,
+      "text": "[3g"
+     },
+     {
+      "at": 1002,
+      "size": 3,
+      "text": "[2J"
+     },
+     {
+      "at": 1015,
+      "size": 9,
+      "text": "[%i%p1%dG"
+     },
+     {
+      "at": 1026,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%dH"
+     },
+     {
+      "at": 1049,
+      "size": 5,
+      "text": "[?25l"
+     },
+     {
+      "at": 1058,
+      "size": 5,
+      "text": "[?12l"
+     },
+     {
+      "at": 1064,
+      "size": 5,
+      "text": "[?25h"
+     },
+     {
+      "at": 1079,
+      "size": 8,
+      "text": "[?12;25h"
+     },
+     {
+      "at": 1101,
+      "size": 3,
+      "text": "[5m"
+     },
+     {
+      "at": 1106,
+      "size": 3,
+      "text": "[1m"
+     },
+     {
+      "at": 1111,
+      "size": 7,
+      "text": "[?1049h"
+     },
+     {
+      "at": 1119,
+      "size": 8,
+      "text": "[22;0;0t"
+     },
+     {
+      "at": 1129,
+      "size": 3,
+      "text": "[2m"
+     },
+     {
+      "at": 1134,
+      "size": 3,
+      "text": "[4h"
+     },
+     {
+      "at": 1139,
+      "size": 3,
+      "text": "[8m"
+     },
+     {
+      "at": 1144,
+      "size": 3,
+      "text": "[7m"
+     },
+     {
+      "at": 1149,
+      "size": 3,
+      "text": "[7m"
+     },
+     {
+      "at": 1154,
+      "size": 3,
+      "text": "[4m"
+     },
+     {
+      "at": 1159,
+      "size": 7,
+      "text": "[%p1%dX"
+     },
+     {
+      "at": 1179,
+      "size": 7,
+      "text": "[?1049l"
+     },
+     {
+      "at": 1187,
+      "size": 8,
+      "text": "[23;0;0t"
+     },
+     {
+      "at": 1197,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1202,
+      "size": 4,
+      "text": "[27m"
+     },
+     {
+      "at": 1208,
+      "size": 4,
+      "text": "[24m"
+     },
+     {
+      "at": 1214,
+      "size": 11,
+      "text": "[?5h$<100/>"
+     },
+     {
+      "at": 1226,
+      "size": 4,
+      "text": "[?5l"
+     },
+     {
+      "at": 1232,
+      "size": 3,
+      "text": "[!p"
+     },
+     {
+      "at": 1236,
+      "size": 6,
+      "text": "[?3;4l"
+     },
+     {
+      "at": 1243,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1256,
+      "size": 3,
+      "text": "[3~"
+     },
+     {
+      "at": 1269,
+      "size": 4,
+      "text": "[21~"
+     },
+     {
+      "at": 1287,
+      "size": 4,
+      "text": "[15~"
+     },
+     {
+      "at": 1293,
+      "size": 4,
+      "text": "[17~"
+     },
+     {
+      "at": 1299,
+      "size": 4,
+      "text": "[18~"
+     },
+     {
+      "at": 1305,
+      "size": 4,
+      "text": "[19~"
+     },
+     {
+      "at": 1311,
+      "size": 4,
+      "text": "[20~"
+     },
+     {
+      "at": 1321,
+      "size": 3,
+      "text": "[2~"
+     },
+     {
+      "at": 1330,
+      "size": 3,
+      "text": "[6~"
+     },
+     {
+      "at": 1335,
+      "size": 3,
+      "text": "[5~"
+     },
+     {
+      "at": 1344,
+      "size": 5,
+      "text": "[1;2B"
+     },
+     {
+      "at": 1351,
+      "size": 5,
+      "text": "[1;2A"
+     },
+     {
+      "at": 1362,
+      "size": 4,
+      "text": "[?1l"
+     },
+     {
+      "at": 1370,
+      "size": 4,
+      "text": "[?1h"
+     },
+     {
+      "at": 1378,
+      "size": 7,
+      "text": "[?1034l"
+     },
+     {
+      "at": 1387,
+      "size": 7,
+      "text": "[?1034h"
+     },
+     {
+      "at": 1399,
+      "size": 7,
+      "text": "[%p1%dP"
+     },
+     {
+      "at": 1408,
+      "size": 7,
+      "text": "[%p1%dM"
+     },
+     {
+      "at": 1417,
+      "size": 7,
+      "text": "[%p1%dB"
+     },
+     {
+      "at": 1426,
+      "size": 7,
+      "text": "[%p1%d@"
+     },
+     {
+      "at": 1435,
+      "size": 7,
+      "text": "[%p1%dS"
+     },
+     {
+      "at": 1444,
+      "size": 7,
+      "text": "[%p1%dL"
+     },
+     {
+      "at": 1453,
+      "size": 7,
+      "text": "[%p1%dD"
+     },
+     {
+      "at": 1462,
+      "size": 7,
+      "text": "[%p1%dC"
+     },
+     {
+      "at": 1471,
+      "size": 7,
+      "text": "[%p1%dT"
+     },
+     {
+      "at": 1480,
+      "size": 7,
+      "text": "[%p1%dA"
+     },
+     {
+      "at": 1493,
+      "size": 3,
+      "text": "[4i"
+     },
+     {
+      "at": 1498,
+      "size": 3,
+      "text": "[5i"
+     },
+     {
+      "at": 1502,
+      "size": 5,
+      "text": "%p1%c"
+     },
+     {
+      "at": 1508,
+      "size": 13,
+      "text": "[%p2%{1}%-%db"
+     },
+     {
+      "at": 1526,
+      "size": 3,
+      "text": "[!p"
+     },
+     {
+      "at": 1530,
+      "size": 6,
+      "text": "[?3;4l"
+     },
+     {
+      "at": 1537,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1547,
+      "size": 9,
+      "text": "[%i%p1%dd"
+     },
+     {
+      "at": 1565,
+      "size": 7,
+      "text": "%?%p9%t"
+     },
+     {
+      "at": 1573,
+      "size": 4,
+      "text": "(0%e"
+     },
+     {
+      "at": 1578,
+      "size": 4,
+      "text": "(B%;"
+     },
+     {
+      "at": 1583,
+      "size": 74,
+      "text": "[0%?%p6%t;1%;%?%p5%t;2%;%?%p2%t;4%;%?%p1%p3%|%t;7%;%?%p4%t;5%;%?%p7%t;8%;m"
+     },
+     {
+      "at": 1683,
+      "size": 52,
+      "text": "``aaffggiijjkkllmmnnooppqqrrssttuuvvwwxxyyzz{{||}}~~"
+     },
+     {
+      "at": 1741,
+      "size": 4,
+      "text": "[?7h"
+     },
+     {
+      "at": 1747,
+      "size": 4,
+      "text": "[?7l"
+     },
+     {
+      "at": 1765,
+      "size": 5,
+      "text": "[3;2~"
+     },
+     {
+      "at": 1772,
+      "size": 5,
+      "text": "[1;2F"
+     },
+     {
+      "at": 1779,
+      "size": 5,
+      "text": "[1;2H"
+     },
+     {
+      "at": 1786,
+      "size": 5,
+      "text": "[2;2~"
+     },
+     {
+      "at": 1793,
+      "size": 5,
+      "text": "[1;2D"
+     },
+     {
+      "at": 1800,
+      "size": 5,
+      "text": "[6;2~"
+     },
+     {
+      "at": 1807,
+      "size": 5,
+      "text": "[5;2~"
+     },
+     {
+      "at": 1814,
+      "size": 5,
+      "text": "[1;2C"
+     },
+     {
+      "at": 1821,
+      "size": 4,
+      "text": "[23~"
+     },
+     {
+      "at": 1827,
+      "size": 4,
+      "text": "[24~"
+     },
+     {
+      "at": 1833,
+      "size": 5,
+      "text": "[1;2P"
+     },
+     {
+      "at": 1840,
+      "size": 5,
+      "text": "[1;2Q"
+     },
+     {
+      "at": 1847,
+      "size": 5,
+      "text": "[1;2R"
+     },
+     {
+      "at": 1854,
+      "size": 5,
+      "text": "[1;2S"
+     },
+     {
+      "at": 1861,
+      "size": 6,
+      "text": "[15;2~"
+     },
+     {
+      "at": 1869,
+      "size": 6,
+      "text": "[17;2~"
+     },
+     {
+      "at": 1877,
+      "size": 6,
+      "text": "[18;2~"
+     },
+     {
+      "at": 1885,
+      "size": 6,
+      "text": "[19;2~"
+     },
+     {
+      "at": 1893,
+      "size": 6,
+      "text": "[20;2~"
+     },
+     {
+      "at": 1901,
+      "size": 6,
+      "text": "[21;2~"
+     },
+     {
+      "at": 1909,
+      "size": 6,
+      "text": "[23;2~"
+     },
+     {
+      "at": 1917,
+      "size": 6,
+      "text": "[24;2~"
+     },
+     {
+      "at": 1925,
+      "size": 5,
+      "text": "[1;5P"
+     },
+     {
+      "at": 1932,
+      "size": 5,
+      "text": "[1;5Q"
+     },
+     {
+      "at": 1939,
+      "size": 5,
+      "text": "[1;5R"
+     },
+     {
+      "at": 1946,
+      "size": 5,
+      "text": "[1;5S"
+     },
+     {
+      "at": 1953,
+      "size": 6,
+      "text": "[15;5~"
+     },
+     {
+      "at": 1961,
+      "size": 6,
+      "text": "[17;5~"
+     },
+     {
+      "at": 1969,
+      "size": 6,
+      "text": "[18;5~"
+     },
+     {
+      "at": 1977,
+      "size": 6,
+      "text": "[19;5~"
+     },
+     {
+      "at": 1985,
+      "size": 6,
+      "text": "[20;5~"
+     },
+     {
+      "at": 1993,
+      "size": 6,
+      "text": "[21;5~"
+     },
+     {
+      "at": 2001,
+      "size": 6,
+      "text": "[23;5~"
+     },
+     {
+      "at": 2009,
+      "size": 6,
+      "text": "[24;5~"
+     },
+     {
+      "at": 2017,
+      "size": 5,
+      "text": "[1;6P"
+     },
+     {
+      "at": 2024,
+      "size": 5,
+      "text": "[1;6Q"
+     },
+     {
+      "at": 2031,
+      "size": 5,
+      "text": "[1;6R"
+     },
+     {
+      "at": 2038,
+      "size": 5,
+      "text": "[1;6S"
+     },
+     {
+      "at": 2045,
+      "size": 6,
+      "text": "[15;6~"
+     },
+     {
+      "at": 2053,
+      "size": 6,
+      "text": "[17;6~"
+     },
+     {
+      "at": 2061,
+      "size": 6,
+      "text": "[18;6~"
+     },
+     {
+      "at": 2069,
+      "size": 6,
+      "text": "[19;6~"
+     },
+     {
+      "at": 2077,
+      "size": 6,
+      "text": "[20;6~"
+     },
+     {
+      "at": 2085,
+      "size": 6,
+      "text": "[21;6~"
+     },
+     {
+      "at": 2093,
+      "size": 6,
+      "text": "[23;6~"
+     },
+     {
+      "at": 2101,
+      "size": 6,
+      "text": "[24;6~"
+     },
+     {
+      "at": 2109,
+      "size": 5,
+      "text": "[1;3P"
+     },
+     {
+      "at": 2116,
+      "size": 5,
+      "text": "[1;3Q"
+     },
+     {
+      "at": 2123,
+      "size": 5,
+      "text": "[1;3R"
+     },
+     {
+      "at": 2130,
+      "size": 5,
+      "text": "[1;3S"
+     },
+     {
+      "at": 2137,
+      "size": 6,
+      "text": "[15;3~"
+     },
+     {
+      "at": 2145,
+      "size": 6,
+      "text": "[17;3~"
+     },
+     {
+      "at": 2153,
+      "size": 6,
+      "text": "[18;3~"
+     },
+     {
+      "at": 2161,
+      "size": 6,
+      "text": "[19;3~"
+     },
+     {
+      "at": 2169,
+      "size": 6,
+      "text": "[20;3~"
+     },
+     {
+      "at": 2177,
+      "size": 6,
+      "text": "[21;3~"
+     },
+     {
+      "at": 2185,
+      "size": 6,
+      "text": "[23;3~"
+     },
+     {
+      "at": 2193,
+      "size": 6,
+      "text": "[24;3~"
+     },
+     {
+      "at": 2201,
+      "size": 5,
+      "text": "[1;4P"
+     },
+     {
+      "at": 2208,
+      "size": 5,
+      "text": "[1;4Q"
+     },
+     {
+      "at": 2215,
+      "size": 5,
+      "text": "[1;4R"
+     },
+     {
+      "at": 2222,
+      "size": 3,
+      "text": "[1K"
+     },
+     {
+      "at": 2227,
+      "size": 5,
+      "text": "[?69l"
+     },
+     {
+      "at": 2234,
+      "size": 9,
+      "text": "[%i%d;%dR"
+     },
+     {
+      "at": 2245,
+      "size": 3,
+      "text": "[6n"
+     },
+     {
+      "at": 2250,
+      "size": 17,
+      "text": "[?%[;0123456789]c"
+     },
+     {
+      "at": 2273,
+      "size": 7,
+      "text": "[39;49m"
+     },
+     {
+      "at": 2282,
+      "size": 68,
+      "text": "[3%?%p1%{1}%=%t4%e%p1%{3}%=%t6%e%p1%{4}%=%t1%e%p1%{6}%=%t3%e%p1%d%;m"
+     },
+     {
+      "at": 2352,
+      "size": 68,
+      "text": "[4%?%p1%{1}%=%t4%e%p1%{3}%=%t6%e%p1%{4}%=%t1%e%p1%{6}%=%t3%e%p1%d%;m"
+     },
+     {
+      "at": 2422,
+      "size": 3,
+      "text": "[3m"
+     },
+     {
+      "at": 2427,
+      "size": 4,
+      "text": "[23m"
+     },
+     {
+      "at": 2433,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2439,
+      "size": 9,
+      "text": "[%i%p1%ds"
+     },
+     {
+      "at": 2450,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2456,
+      "size": 10,
+      "text": "[%i;%p1%ds"
+     },
+     {
+      "at": 2472,
+      "size": 8,
+      "text": "[3%p1%dm"
+     },
+     {
+      "at": 2482,
+      "size": 8,
+      "text": "[4%p1%dm"
+     },
+     {
+      "at": 2492,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2498,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%ds"
+     },
+     {
+      "at": 2885,
+      "size": 7,
+      "text": "[?2004l"
+     },
+     {
+      "at": 2894,
+      "size": 7,
+      "text": "[?2004h"
+     },
+     {
+      "at": 2903,
+      "size": 4,
+      "text": "]112"
+     },
+     {
+      "at": 2910,
+      "size": 9,
+      "text": "]12;%p1%s"
+     },
+     {
+      "at": 2922,
+      "size": 3,
+      "text": "[3J"
+     },
+     {
+      "at": 2927,
+      "size": 15,
+      "text": "]52;%p1%s;%p2%s"
+     },
+     {
+      "at": 2945,
+      "size": 5,
+      "text": "[201~"
+     },
+     {
+      "at": 2952,
+      "size": 5,
+      "text": "[200~"
+     },
+     {
+      "at": 2959,
+      "size": 3,
+      "text": "[>c"
+     },
+     {
+      "at": 2964,
+      "size": 4,
+      "text": "[2 q"
+     },
+     {
+      "at": 2970,
+      "size": 8,
+      "text": "[%p1%d q"
+     },
+     {
+      "at": 2980,
+      "size": 30,
+      "text": "[?1006;1000%?%p1%{1}%=%th%el%;"
+     },
+     {
+      "at": 3012,
+      "size": 4,
+      "text": "[>0q"
+     },
+     {
+      "at": 3018,
+      "size": 7,
+      "text": "[?1004l"
+     },
+     {
+      "at": 3027,
+      "size": 7,
+      "text": "[?1004h"
+     },
+     {
+      "at": 3036,
+      "size": 5,
+      "text": "[3;3~"
+     },
+     {
+      "at": 3043,
+      "size": 5,
+      "text": "[3;4~"
+     },
+     {
+      "at": 3050,
+      "size": 5,
+      "text": "[3;5~"
+     },
+     {
+      "at": 3057,
+      "size": 5,
+      "text": "[3;6~"
+     },
+     {
+      "at": 3064,
+      "size": 5,
+      "text": "[3;7~"
+     },
+     {
+      "at": 3071,
+      "size": 5,
+      "text": "[1;2B"
+     },
+     {
+      "at": 3078,
+      "size": 5,
+      "text": "[1;3B"
+     },
+     {
+      "at": 3085,
+      "size": 5,
+      "text": "[1;4B"
+     },
+     {
+      "at": 3092,
+      "size": 5,
+      "text": "[1;5B"
+     },
+     {
+      "at": 3099,
+      "size": 5,
+      "text": "[1;6B"
+     },
+     {
+      "at": 3106,
+      "size": 5,
+      "text": "[1;7B"
+     },
+     {
+      "at": 3113,
+      "size": 5,
+      "text": "[1;3F"
+     },
+     {
+      "at": 3120,
+      "size": 5,
+      "text": "[1;4F"
+     },
+     {
+      "at": 3127,
+      "size": 5,
+      "text": "[1;5F"
+     },
+     {
+      "at": 3134,
+      "size": 5,
+      "text": "[1;6F"
+     },
+     {
+      "at": 3141,
+      "size": 5,
+      "text": "[1;7F"
+     },
+     {
+      "at": 3148,
+      "size": 5,
+      "text": "[1;3H"
+     },
+     {
+      "at": 3155,
+      "size": 5,
+      "text": "[1;4H"
+     },
+     {
+      "at": 3162,
+      "size": 5,
+      "text": "[1;5H"
+     },
+     {
+      "at": 3169,
+      "size": 5,
+      "text": "[1;6H"
+     },
+     {
+      "at": 3176,
+      "size": 5,
+      "text": "[1;7H"
+     },
+     {
+      "at": 3183,
+      "size": 5,
+      "text": "[2;3~"
+     },
+     {
+      "at": 3190,
+      "size": 5,
+      "text": "[2;4~"
+     },
+     {
+      "at": 3197,
+      "size": 5,
+      "text": "[2;5~"
+     },
+     {
+      "at": 3204,
+      "size": 5,
+      "text": "[2;6~"
+     },
+     {
+      "at": 3211,
+      "size": 5,
+      "text": "[2;7~"
+     },
+     {
+      "at": 3218,
+      "size": 5,
+      "text": "[1;3D"
+     },
+     {
+      "at": 3225,
+      "size": 5,
+      "text": "[1;4D"
+     },
+     {
+      "at": 3232,
+      "size": 5,
+      "text": "[1;5D"
+     },
+     {
+      "at": 3239,
+      "size": 5,
+      "text": "[1;6D"
+     },
+     {
+      "at": 3246,
+      "size": 5,
+      "text": "[1;7D"
+     },
+     {
+      "at": 3253,
+      "size": 5,
+      "text": "[6;3~"
+     },
+     {
+      "at": 3260,
+      "size": 5,
+      "text": "[6;4~"
+     },
+     {
+      "at": 3267,
+      "size": 5,
+      "text": "[6;5~"
+     },
+     {
+      "at": 3274,
+      "size": 5,
+      "text": "[6;6~"
+     },
+     {
+      "at": 3281,
+      "size": 5,
+      "text": "[6;7~"
+     },
+     {
+      "at": 3288,
+      "size": 5,
+      "text": "[5;3~"
+     },
+     {
+      "at": 3295,
+      "size": 5,
+      "text": "[5;4~"
+     },
+     {
+      "at": 3302,
+      "size": 5,
+      "text": "[5;5~"
+     },
+     {
+      "at": 3309,
+      "size": 5,
+      "text": "[5;6~"
+     },
+     {
+      "at": 3316,
+      "size": 5,
+      "text": "[5;7~"
+     },
+     {
+      "at": 3323,
+      "size": 5,
+      "text": "[1;3C"
+     },
+     {
+      "at": 3330,
+      "size": 5,
+      "text": "[1;4C"
+     },
+     {
+      "at": 3337,
+      "size": 5,
+      "text": "[1;5C"
+     },
+     {
+      "at": 3344,
+      "size": 5,
+      "text": "[1;6C"
+     },
+     {
+      "at": 3351,
+      "size": 5,
+      "text": "[1;7C"
+     },
+     {
+      "at": 3358,
+      "size": 5,
+      "text": "[1;2A"
+     },
+     {
+      "at": 3365,
+      "size": 5,
+      "text": "[1;3A"
+     },
+     {
+      "at": 3372,
+      "size": 5,
+      "text": "[1;4A"
+     },
+     {
+      "at": 3379,
+      "size": 5,
+      "text": "[1;5A"
+     },
+     {
+      "at": 3386,
+      "size": 5,
+      "text": "[1;6A"
+     },
+     {
+      "at": 3393,
+      "size": 5,
+      "text": "[1;7A"
+     },
+     {
+      "at": 3456,
+      "size": 4,
+      "text": "[29m"
+     },
+     {
+      "at": 3462,
+      "size": 23,
+      "text": "\\[41;[1-6][0-9][0-9];0c"
+     },
+     {
+      "at": 3487,
+      "size": 3,
+      "text": "[9m"
+     },
+     {
+      "at": 3492,
+      "size": 35,
+      "text": "[<%i%p3%d;%p1%d;%p2%d;%?%p4%tM%em%;"
+     },
+     {
+      "at": 3529,
+      "size": 24,
+      "text": "P>\\|XTerm\\([1-9][0-9]+\\)"
+     },
+     {
+      "at": 3611,
+      "size": 4,
+      "text": "kDC3"
+     },
+     {
+      "at": 3616,
+      "size": 4,
+      "text": "kDC4"
+     },
+     {
+      "at": 3621,
+      "size": 4,
+      "text": "kDC5"
+     },
+     {
+      "at": 3626,
+      "size": 4,
+      "text": "kDC6"
+     },
+     {
+      "at": 3631,
+      "size": 4,
+      "text": "kDC7"
+     },
+     {
+      "at": 3636,
+      "size": 3,
+      "text": "kDN"
+     },
+     {
+      "at": 3640,
+      "size": 4,
+      "text": "kDN3"
+     },
+     {
+      "at": 3645,
+      "size": 4,
+      "text": "kDN4"
+     },
+     {
+      "at": 3650,
+      "size": 4,
+      "text": "kDN5"
+     },
+     {
+      "at": 3655,
+      "size": 4,
+      "text": "kDN6"
+     },
+     {
+      "at": 3660,
+      "size": 4,
+      "text": "kDN7"
+     },
+     {
+      "at": 3665,
+      "size": 5,
+      "text": "kEND3"
+     },
+     {
+      "at": 3671,
+      "size": 5,
+      "text": "kEND4"
+     },
+     {
+      "at": 3677,
+      "size": 5,
+      "text": "kEND5"
+     },
+     {
+      "at": 3683,
+      "size": 5,
+      "text": "kEND6"
+     },
+     {
+      "at": 3689,
+      "size": 5,
+      "text": "kEND7"
+     },
+     {
+      "at": 3695,
+      "size": 5,
+      "text": "kHOM3"
+     },
+     {
+      "at": 3701,
+      "size": 5,
+      "text": "kHOM4"
+     },
+     {
+      "at": 3707,
+      "size": 5,
+      "text": "kHOM5"
+     },
+     {
+      "at": 3713,
+      "size": 5,
+      "text": "kHOM6"
+     },
+     {
+      "at": 3719,
+      "size": 5,
+      "text": "kHOM7"
+     },
+     {
+      "at": 3725,
+      "size": 4,
+      "text": "kIC3"
+     },
+     {
+      "at": 3730,
+      "size": 4,
+      "text": "kIC4"
+     },
+     {
+      "at": 3735,
+      "size": 4,
+      "text": "kIC5"
+     },
+     {
+      "at": 3740,
+      "size": 4,
+      "text": "kIC6"
+     },
+     {
+      "at": 3745,
+      "size": 4,
+      "text": "kIC7"
+     },
+     {
+      "at": 3750,
+      "size": 5,
+      "text": "kLFT3"
+     },
+     {
+      "at": 3756,
+      "size": 5,
+      "text": "kLFT4"
+     },
+     {
+      "at": 3762,
+      "size": 5,
+      "text": "kLFT5"
+     },
+     {
+      "at": 3768,
+      "size": 5,
+      "text": "kLFT6"
+     },
+     {
+      "at": 3774,
+      "size": 5,
+      "text": "kLFT7"
+     },
+     {
+      "at": 3780,
+      "size": 5,
+      "text": "kNXT3"
+     },
+     {
+      "at": 3786,
+      "size": 5,
+      "text": "kNXT4"
+     },
+     {
+      "at": 3792,
+      "size": 5,
+      "text": "kNXT5"
+     },
+     {
+      "at": 3798,
+      "size": 5,
+      "text": "kNXT6"
+     },
+     {
+      "at": 3804,
+      "size": 5,
+      "text": "kNXT7"
+     },
+     {
+      "at": 3810,
+      "size": 5,
+      "text": "kPRV3"
+     },
+     {
+      "at": 3816,
+      "size": 5,
+      "text": "kPRV4"
+     },
+     {
+      "at": 3822,
+      "size": 5,
+      "text": "kPRV5"
+     },
+     {
+      "at": 3828,
+      "size": 5,
+      "text": "kPRV6"
+     },
+     {
+      "at": 3834,
+      "size": 5,
+      "text": "kPRV7"
+     },
+     {
+      "at": 3840,
+      "size": 5,
+      "text": "kRIT3"
+     },
+     {
+      "at": 3846,
+      "size": 5,
+      "text": "kRIT4"
+     },
+     {
+      "at": 3852,
+      "size": 5,
+      "text": "kRIT5"
+     },
+     {
+      "at": 3858,
+      "size": 5,
+      "text": "kRIT6"
+     },
+     {
+      "at": 3864,
+      "size": 5,
+      "text": "kRIT7"
+     },
+     {
+      "at": 3870,
+      "size": 3,
+      "text": "kUP"
+     },
+     {
+      "at": 3874,
+      "size": 4,
+      "text": "kUP3"
+     },
+     {
+      "at": 3879,
+      "size": 4,
+      "text": "kUP4"
+     },
+     {
+      "at": 3884,
+      "size": 4,
+      "text": "kUP5"
+     },
+     {
+      "at": 3889,
+      "size": 4,
+      "text": "kUP6"
+     },
+     {
+      "at": 3894,
+      "size": 4,
+      "text": "kUP7"
+     },
+     {
+      "at": 3899,
+      "size": 3,
+      "text": "ka2"
+     },
+     {
+      "at": 3903,
+      "size": 3,
+      "text": "kb1"
+     },
+     {
+      "at": 3907,
+      "size": 3,
+      "text": "kb3"
+     },
+     {
+      "at": 3911,
+      "size": 3,
+      "text": "kc2"
+     },
+     {
+      "at": 3915,
+      "size": 3,
+      "text": "kp5"
+     },
+     {
+      "at": 3919,
+      "size": 5,
+      "text": "kpADD"
+     },
+     {
+      "at": 3925,
+      "size": 5,
+      "text": "kpCMA"
+     },
+     {
+      "at": 3931,
+      "size": 5,
+      "text": "kpDIV"
+     },
+     {
+      "at": 3937,
+      "size": 5,
+      "text": "kpDOT"
+     },
+     {
+      "at": 3943,
+      "size": 5,
+      "text": "kpMUL"
+     },
+     {
+      "at": 3949,
+      "size": 5,
+      "text": "kpSUB"
+     },
+     {
+      "at": 3955,
+      "size": 5,
+      "text": "kpZRO"
+     },
+     {
+      "at": 3961,
+      "size": 4,
+      "text": "kxIN"
+     },
+     {
+      "at": 3966,
+      "size": 5,
+      "text": "kxOUT"
+     },
+     {
+      "at": 3972,
+      "size": 4,
+      "text": "rmxx"
+     },
+     {
+      "at": 3980,
+      "size": 4,
+      "text": "smxx"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "828191dc0981635a",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "table",
+    "title": "Numbers that could be counts or sizes",
+    "opts": {
+     "title": "Numbers that could be counts or sizes",
+     "doc": {
+      "summary": "u16 and u32 values in the first 12 bytes, and what they could measure."
+     }
+    },
+    "value": [
+     {
+      "at": 2,
+      "as": "u16.le",
+      "value": 61,
+      "means": "the size of the NUL-terminated block right after the 12-byte header"
+     },
+     {
+      "at": 6,
+      "as": "u16.be",
+      "value": 3840,
+      "means": "the size of the NUL-terminated block right after the 12-byte header"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "791cb6f3a417bdc0",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy",
+    "opts": {
+     "title": "Entropy"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.57,
+      "+40": 0.29,
+      "+80": 0.37,
+      "+c0": 0.4,
+      "+100": 0.39,
+      "+140": 0.34,
+      "+180": 0.39,
+      "+1c0": 0.08,
+      "+200": 0.2,
+      "+240": 0.49,
+      "+280": 0.39,
+      "+2c0": 0.19,
+      "+300": 0.08,
+      "+340": 0.1,
+      "+380": 0,
+      "+3c0": 0.5
+     },
+     {
+      "at": 1024,
+      "+0": 0.48,
+      "+40": 0.45,
+      "+80": 0.49,
+      "+c0": 0.52,
+      "+100": 0.43,
+      "+140": 0.49,
+      "+180": 0.41,
+      "+1c0": 0.5,
+      "+200": 0.5,
+      "+240": 0.43,
+      "+280": 0.58,
+      "+2c0": 0.49,
+      "+300": 0.42,
+      "+340": 0.42,
+      "+380": 0.42,
+      "+3c0": 0.44
+     },
+     {
+      "at": 2048,
+      "+0": 0.42,
+      "+40": 0.44,
+      "+80": 0.48,
+      "+c0": 0.55,
+      "+100": 0.44,
+      "+140": 0.46,
+      "+180": 0.48,
+      "+1c0": 0.49,
+      "+200": 0.49,
+      "+240": 0.49,
+      "+280": 0.47,
+      "+2c0": 0.44,
+      "+300": 0.44,
+      "+340": 0.52,
+      "+380": 0.51,
+      "+3c0": 0.46
+     },
+     {
+      "at": 3072,
+      "+0": 0.41,
+      "+40": 0.43,
+      "+80": 0.43,
+      "+c0": 0.4,
+      "+100": 0.41,
+      "+140": 0.41,
+      "+180": 0.52,
+      "+1c0": 0.58,
+      "+200": 0.47,
+      "+240": 0.43,
+      "+280": 0.45,
+      "+2c0": 0.44,
+      "+300": 0.42,
+      "+340": 0.49,
+      "+380": 0.35
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8a6ebde51f39a9e3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 158,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {
+   "terminfo": {
+    "initial": {
+     "defs": [],
+     "types": {},
+     "notes": []
+    },
+    "reducers": {
+     "define": "(s, a) => ({ ...s, defs: [...(s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)), { at: a.at, as: a.as, name: a.name, target: a.target || 'root' }].sort((x, y) => x.target < y.target ? -1 : x.target > y.target ? 1 : x.at - y.at) })",
+     "remove": "(s, a) => ({ ...s, defs: (s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)) })",
+     "rename": "(s, a) => ({ ...s, defs: (s.defs || []).map(d => d.target === (a.target || 'root') && d.at === a.at ? { ...d, name: a.name } : d) })",
+     "type": "(s, a) => ({ ...s, types: { ...(s.types || {}), [a.name]: { size: a.size } } })",
+     "note": "(s, a) => ({ ...s, notes: [...(s.notes || []), { at: a.at, text: a.text }] })",
+     "clear": "(s) => ({ defs: [], types: {}, notes: [] })"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "hex",
+   "grammar",
+   "coverage",
+   "code",
+   "strings",
+   "counts",
+   "entropy"
+  ],
+  "body": "// A format nobody described (yet)\n// A compiled terminfo entry, read as if its format were unknown. explore() looks at it (entropy, strings, record\n// strides, numbers that could be counts), and a session describes it step by step: select bytes in the hex view and\n// define them (u16.le, str…), or let the agent do it with s.at(0).define('u16.le', 'magic', { why }). Every step is an\n// action of this bench: History shows who did what and why, and it can be undone. The tree shows the grammar so far.\nimport { ui } from 'ninq/ui'\nimport { src, explore, session } from 'ninq/fmt'\n\nconst file = src.file(ui.fixture('formats/terminfo-xterm'))\nconst s = session('terminfo', file, { doc: 'The terminfo grammar, described so far.' })\n\nexport default ui.bench('A format nobody described (yet)', {\n  hex: st => s.decode().as(ui.hex({ title: 'Bytes (select some, then define them)', session: 'terminfo', size: 4096, follow: 'grammar' })),\n  grammar: st => s.decode().as(ui.tree({ title: 'The grammar so far', open: 2 })),\n  coverage: st => ui.table({ title: 'Not described yet' }).of(s.coverage().gaps),\n  code: st => ui.code({ title: 'As code' }).of(s.code()),\n  strings: explore(file).strings({ min: 3 }).as(ui.table({ title: 'Strings' })),\n  counts: explore(file).counts({ header: 12 }).as(ui.table({ title: 'Numbers that could be counts or sizes', doc: 'u16 and u32 values in the first 12 bytes, and what they could measure.' })),\n  entropy: explore(file).entropy({ window: 64 }).as(ui.heat({ title: 'Entropy' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {
+   "slice": {
+    "terminfo": {
+     "summary": "The terminfo grammar, described so far."
+    }
+   }
+  },
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "terminfo": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "define",
+      "note",
+      "remove",
+      "rename",
+      "type"
+     ],
+     "persist": true,
+     "scope": "bench",
+     "doc": {
+      "summary": "The terminfo grammar, described so far."
+     }
+    }
+   },
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "grammar": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "coverage": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "unknown",
+  "title": "A format nobody described (yet)",
+  "script": "// A format nobody described (yet)\n// A compiled terminfo entry, read as if its format were unknown. explore() looks at it (entropy, strings, record\n// strides, numbers that could be counts), and a session describes it step by step: select bytes in the hex view and\n// define them (u16.le, str…), or let the agent do it with s.at(0).define('u16.le', 'magic', { why }). Every step is an\n// action of this bench: History shows who did what and why, and it can be undone. The tree shows the grammar so far.\nimport { ui } from 'ninq/ui'\nimport { src, explore, session } from 'ninq/fmt'\n\nconst file = src.file(ui.fixture('formats/terminfo-xterm'))\nconst s = session('terminfo', file, { doc: 'The terminfo grammar, described so far.' })\n\nexport default ui.bench('A format nobody described (yet)', {\n  hex: st => s.decode().as(ui.hex({ title: 'Bytes (select some, then define them)', session: 'terminfo', size: 4096, follow: 'grammar' })),\n  grammar: st => s.decode().as(ui.tree({ title: 'The grammar so far', open: 2 })),\n  coverage: st => ui.table({ title: 'Not described yet' }).of(s.coverage().gaps),\n  code: st => ui.code({ title: 'As code' }).of(s.code()),\n  strings: explore(file).strings({ min: 3 }).as(ui.table({ title: 'Strings' })),\n  counts: explore(file).counts({ header: 12 }).as(ui.table({ title: 'Numbers that could be counts or sizes', doc: 'u16 and u32 values in the first 12 bytes, and what they could measure.' })),\n  entropy: explore(file).entropy({ window: 64 }).as(ui.heat({ title: 'Entropy' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 30, 24],\n    children: [\n      { tabs: ['hex'], active: 'hex' },\n      { split: 'col', sizes: [60, 40], children: [{ tabs: ['grammar', 'code'], active: 'grammar' }, { tabs: ['coverage'], active: 'coverage' }] },\n      { tabs: ['counts', 'strings', 'entropy'], active: 'counts' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     30,
+     24
+    ],
+    "children": [
+     {
+      "tabs": [
+       "hex"
+      ],
+      "active": "hex"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       60,
+       40
+      ],
+      "children": [
+       {
+        "tabs": [
+         "grammar",
+         "code"
+        ],
+        "active": "grammar"
+       },
+       {
+        "tabs": [
+         "coverage"
+        ],
+        "active": "coverage"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "counts",
+       "strings",
+       "entropy"
+      ],
+      "active": "counts"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "terminfo": {
+    "defs": [],
+    "types": {},
+    "notes": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "Bytes (select some, then define them)",
+    "opts": {
+     "title": "Bytes (select some, then define them)",
+     "session": "terminfo",
+     "size": 4096,
+     "follow": "grammar"
+    },
+    "value": {
+     "hex": {
+      "hex": "1a013d0026000f009d011006787465726d7c787465726d2d64656269616e7c787465726d207465726d696e616c20656d756c61746f722028582057696e646f772053797374656d2900000100000100000001000000000101000000000000000100000100000100000000000000000100500008001800ffffffffffffffffffffffffffffffffffffffff08004000000004000600080019001e0026002a002e00ffff39004a004c0050005700ffff59006600ffff6a006e0078007c00ffffffff8000840089008e00ffffa000a500aa00ffffaf00b400b900be00c700cb00d200ffffe400e900ef00f500ffffffffffff0701ffffffffffff1901ffff1d01ffffffffffff1f01ffff2401ffffffffffffffff28012c01320136013a013e0144014a01500156015c016001ffff6501ffff69016e01730177017e01ffff850189019101ffffffffffffffffffffffffffffffffffffffffffff9901a201ab01ffffae01b701c001c901d201db01e401ed01f601ff01ffffffffffff08020c02110216022a022d02ffffffff3f0242024d02500252025502b202ffffb502ffffffffffffffffb702bb02bf02c302c702ffffffffcb02ffff0003ffffffff04030a03ffffffffffffffffffff1003ffffffffffffffffffff14031803ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1c03ffffffff2303ffffffffffffffff2a0331033803ffffffff3f03ffff4603ffffffffffff4d03ffffffffffffffffffff54035a03600367036e0375037c0384038c0394039c03a403ac03b403bc03c303ca03d103d803e003e803f003f80300040804100418041f0426042d0434043c0444044c0454045c0464046c0474047b048204890490049804a004a804b004b804c004c804d004d704de04e504ea04fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff104fc04010514051805ffffffffffffffff21056705ffffffffffffffffffffffffffffad05ffffffffffffffffffffffffffffffffffffb205ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb805c905ffffffffffffffffffffffffffffffffffffffffffffdb05ffffffffffffdf05e905fffffffffffffffffffffffffffff305ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0a060d061b5b5a0007000d001b5b256925703125643b257032256472001b5b3367001b5b481b5b324a001b5b4b001b5b4a001b5b2569257031256447001b5b256925703125643b257032256448000a001b5b48001b5b3f32356c0008001b5b3f31326c1b5b3f323568001b5b43001b5b41001b5b3f31323b323568001b5b50001b5b4d001b2830001b5b356d001b5b316d001b5b3f31303439681b5b32323b303b3074001b5b326d001b5b3468001b5b386d001b5b376d001b5b376d001b5b346d001b5b257031256458001b2842001b28421b5b6d001b5b3f313034396c1b5b32333b303b3074001b5b346c001b5b32376d001b5b32346d001b5b3f3568243c3130302f3e1b5b3f356c001b5b21701b5b3f333b346c1b5b346c1b3e001b5b4c007f001b5b337e001b4f42001b4f50001b5b32317e001b4f51001b4f52001b4f53001b5b31357e001b5b31377e001b5b31387e001b5b31397e001b5b32307e001b4f48001b5b327e001b4f44001b5b367e001b5b357e001b4f43001b5b313b3242001b5b313b3241001b4f41001b5b3f316c1b3e001b5b3f31681b3d001b5b3f313033346c001b5b3f3130333468001b45001b5b257031256450001b5b25703125644d001b5b257031256442001b5b257031256440001b5b257031256453001b5b25703125644c001b5b257031256444001b5b257031256443001b5b257031256454001b5b257031256441001b5b69001b5b3469001b5b35690025703125631b5b257032257b317d252d256462001b63001b5b21701b5b3f333b346c1b5b346c1b3e001b38001b5b2569257031256464001b37000a001b4d00253f25703925741b283025651b2842253b1b5b30253f25703625743b31253b253f25703525743b32253b253f25703225743b34253b253f257031257033257c25743b37253b253f25703425743b35253b253f25703725743b38253b6d001b480009001b4f77001b4f79001b4f75001b4f71001b4f7300606061616666676769696a6a6b6b6c6c6d6d6e6e6f6f70707171727273737474757576767777787879797a7a7b7b7c7c7d7d7e7e001b5b5a001b5b3f3768001b5b3f376c001b4f45001b4f46001b4f4d001b5b333b327e001b5b313b3246001b5b313b3248001b5b323b327e001b5b313b3244001b5b363b327e001b5b353b327e001b5b313b3243001b5b32337e001b5b32347e001b5b313b3250001b5b313b3251001b5b313b3252001b5b313b3253001b5b31353b327e001b5b31373b327e001b5b31383b327e001b5b31393b327e001b5b32303b327e001b5b32313b327e001b5b32333b327e001b5b32343b327e001b5b313b3550001b5b313b3551001b5b313b3552001b5b313b3553001b5b31353b357e001b5b31373b357e001b5b31383b357e001b5b31393b357e001b5b32303b357e001b5b32313b357e001b5b32333b357e001b5b32343b357e001b5b313b3650001b5b313b3651001b5b313b3652001b5b313b3653001b5b31353b367e001b5b31373b367e001b5b31383b367e001b5b31393b367e001b5b32303b367e001b5b32313b367e001b5b32333b367e001b5b32343b367e001b5b313b3350001b5b313b3351001b5b313b3352001b5b313b3353001b5b31353b337e001b5b31373b337e001b5b31383b337e001b5b31393b337e001b5b32303b337e001b5b32313b337e001b5b32333b337e001b5b32343b337e001b5b313b3450001b5b313b3451001b5b313b3452001b5b314b001b5b3f36396c001b5b256925643b256452001b5b366e001b5b3f255b3b303132333435363738395d63001b5b63001b5b33393b34396d001b5b33253f257031257b317d253d2574342565257031257b337d253d2574362565257031257b347d253d2574312565257031257b367d253d25743325652570312564253b6d001b5b34253f257031257b317d253d2574342565257031257b337d253d2574362565257031257b347d253d2574312565257031257b367d253d25743325652570312564253b6d001b5b336d001b5b32336d001b5b3f3639681b5b2569257031256473001b5b3f3639681b5b25693b257031256473001b5b3c001b5b3325703125646d001b5b3425703125646d001b5b3f3639681b5b256925703125643b257032256473001b6c001b6d00030000005600af00530401010100000009001200190025002a003c0043004a004f0055005f007f0085008e0097009e00a500ac00b300ba00c100c800cf00d600dd00e400eb00f200f900000107010e0115011c0123012a01310138013f0146014d0154015b0162016901700177017e0185018c0193019a01a101a801af01b601bd01c401cb01d201d901e001e701ee01f501fc01030207020b020f02130217021b021f02230227022b022f02330237023b0241025a025f02840200000300060009000c000f001200150018001b001e002100240027002a002d003000330036003b00400045004a004f00530058005d00620067006c00720078007e0084008a00900096009c00a200a800ad00b200b700bc00c100c700cd00d300d900df00e500eb00f100f700fd00030109010f0115011b01210127012d01330139013d01420147014c01510156015a015e01620166016a01700176017c01820188018e01940199019f01a401a701ac01af011b5b3f323030346c001b5b3f3230303468001b5d31313207001b5d31323b257031257307001b5b334a001b5d35323b25703125733b257032257307001b5b3230317e001b5b3230307e001b5b3e63001b5b322071001b5b25703125642071001b5b3f313030363b31303030253f257031257b317d253d25746825656c253b001b5b3e3071001b5b3f313030346c001b5b3f3130303468001b5b333b337e001b5b333b347e001b5b333b357e001b5b333b367e001b5b333b377e001b5b313b3242001b5b313b3342001b5b313b3442001b5b313b3542001b5b313b3642001b5b313b3742001b5b313b3346001b5b313b3446001b5b313b3546001b5b313b3646001b5b313b3746001b5b313b3348001b5b313b3448001b5b313b3548001b5b313b3648001b5b313b3748001b5b323b337e001b5b323b347e001b5b323b357e001b5b323b367e001b5b323b377e001b5b313b3344001b5b313b3444001b5b313b3544001b5b313b3644001b5b313b3744001b5b363b337e001b5b363b347e001b5b363b357e001b5b363b367e001b5b363b377e001b5b353b337e001b5b353b347e001b5b353b357e001b5b353b367e001b5b353b377e001b5b313b3343001b5b313b3443001b5b313b3543001b5b313b3643001b5b313b3743001b5b313b3241001b5b313b3341001b5b313b3441001b5b313b3541001b5b313b3641001b5b313b3741001b4f78001b4f74001b4f76001b4f72001b4f45001b4f6b001b4f6c001b4f6f001b4f6e001b4f6a001b4f6d001b4f70001b5b49001b5b4f001b5b32396d001b5c5b34313b5b312d365d5b302d395d5b302d395d3b3063001b5b396d001b5b3c256925703325643b25703125643b25703225643b253f25703425744d25656d253b001b503e5c7c585465726d5c285b312d395d5b302d395d2b5c291b5c5c004158005846005854004244004245004372004373004533004d7300504500505300525600536500537300584d005852006664006665006b444333006b444334006b444335006b444336006b444337006b444e006b444e33006b444e34006b444e35006b444e36006b444e37006b454e4433006b454e4434006b454e4435006b454e4436006b454e4437006b484f4d33006b484f4d34006b484f4d35006b484f4d36006b484f4d37006b494333006b494334006b494335006b494336006b494337006b4c465433006b4c465434006b4c465435006b4c465436006b4c465437006b4e585433006b4e585434006b4e585435006b4e585436006b4e585437006b50525633006b50525634006b50525635006b50525636006b50525637006b52495433006b52495434006b52495435006b52495436006b52495437006b5550006b555033006b555034006b555035006b555036006b555037006b6132006b6231006b6233006b6332006b7035006b70414444006b70434d41006b70444956006b70444f54006b704d554c006b70535542006b705a524f006b78494e006b784f555400726d787800727600736d787800786d00787200",
+      "address": "0x0",
+      "size": 3991,
+      "stream": "terminfo-xterm"
+     },
+     "fields": [
+      {
+       "name": "terminfo.rest",
+       "at": "0x0",
+       "size": 3991,
+       "value": "1a 01 3d 00 26 00 0f 00 9d 01 10 06 78 74 65 72 6d 7c 78 74 65 72 6d 2d 64 65 6…",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": true,
+     "session": "terminfo"
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "301adb1c07cd36d3",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "grammar": {
+    "id": "grammar",
+    "kind": "tree",
+    "title": "The grammar so far",
+    "opts": {
+     "title": "The grammar so far",
+     "open": 2
+    },
+    "value": {
+     "name": "terminfo",
+     "path": "terminfo",
+     "kind": "terminfo",
+     "start": 0,
+     "end": 3991,
+     "children": [
+      {
+       "name": "rest",
+       "path": "terminfo.rest",
+       "kind": "bytes",
+       "start": 0,
+       "end": 3991,
+       "value": "1a 01 3d 00 26 00 0f 00 9d 01 10 06 78 74 65 72 6d 7c 78 74 65 72 6d 2d 64 65 62 69 61 6e 7c 78 74 65 72 6d 20 74 65 72 6d 69 6e 61 6c 20 65 6d … (3991 bytes)"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bb64183d37ca4fa5",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "coverage": {
+    "id": "coverage",
+    "kind": "table",
+    "title": "Not described yet",
+    "opts": {
+     "title": "Not described yet"
+    },
+    "value": [
+     {
+      "from": 0,
+      "to": 3991,
+      "size": 3991
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "995a1d21d215a3f2",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "code": {
+    "id": "code",
+    "kind": "code",
+    "title": "As code",
+    "opts": {
+     "title": "As code"
+    },
+    "value": "const Terminfo = struct('terminfo', {  })",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b54bc572aa921b6e",
+    "builder": true,
+    "reads": [
+     "terminfo.defs.length",
+     "terminfo.types"
+    ]
+   },
+   "strings": {
+    "id": "strings",
+    "kind": "table",
+    "title": "Strings",
+    "opts": {
+     "title": "Strings"
+    },
+    "value": [
+     {
+      "at": 12,
+      "size": 60,
+      "text": "xterm|xterm-debian|xterm terminal emulator (X Window System)"
+     },
+     {
+      "at": 977,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%dr"
+     },
+     {
+      "at": 994,
+      "size": 3,
+      "text": "[3g"
+     },
+     {
+      "at": 1002,
+      "size": 3,
+      "text": "[2J"
+     },
+     {
+      "at": 1015,
+      "size": 9,
+      "text": "[%i%p1%dG"
+     },
+     {
+      "at": 1026,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%dH"
+     },
+     {
+      "at": 1049,
+      "size": 5,
+      "text": "[?25l"
+     },
+     {
+      "at": 1058,
+      "size": 5,
+      "text": "[?12l"
+     },
+     {
+      "at": 1064,
+      "size": 5,
+      "text": "[?25h"
+     },
+     {
+      "at": 1079,
+      "size": 8,
+      "text": "[?12;25h"
+     },
+     {
+      "at": 1101,
+      "size": 3,
+      "text": "[5m"
+     },
+     {
+      "at": 1106,
+      "size": 3,
+      "text": "[1m"
+     },
+     {
+      "at": 1111,
+      "size": 7,
+      "text": "[?1049h"
+     },
+     {
+      "at": 1119,
+      "size": 8,
+      "text": "[22;0;0t"
+     },
+     {
+      "at": 1129,
+      "size": 3,
+      "text": "[2m"
+     },
+     {
+      "at": 1134,
+      "size": 3,
+      "text": "[4h"
+     },
+     {
+      "at": 1139,
+      "size": 3,
+      "text": "[8m"
+     },
+     {
+      "at": 1144,
+      "size": 3,
+      "text": "[7m"
+     },
+     {
+      "at": 1149,
+      "size": 3,
+      "text": "[7m"
+     },
+     {
+      "at": 1154,
+      "size": 3,
+      "text": "[4m"
+     },
+     {
+      "at": 1159,
+      "size": 7,
+      "text": "[%p1%dX"
+     },
+     {
+      "at": 1179,
+      "size": 7,
+      "text": "[?1049l"
+     },
+     {
+      "at": 1187,
+      "size": 8,
+      "text": "[23;0;0t"
+     },
+     {
+      "at": 1197,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1202,
+      "size": 4,
+      "text": "[27m"
+     },
+     {
+      "at": 1208,
+      "size": 4,
+      "text": "[24m"
+     },
+     {
+      "at": 1214,
+      "size": 11,
+      "text": "[?5h$<100/>"
+     },
+     {
+      "at": 1226,
+      "size": 4,
+      "text": "[?5l"
+     },
+     {
+      "at": 1232,
+      "size": 3,
+      "text": "[!p"
+     },
+     {
+      "at": 1236,
+      "size": 6,
+      "text": "[?3;4l"
+     },
+     {
+      "at": 1243,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1256,
+      "size": 3,
+      "text": "[3~"
+     },
+     {
+      "at": 1269,
+      "size": 4,
+      "text": "[21~"
+     },
+     {
+      "at": 1287,
+      "size": 4,
+      "text": "[15~"
+     },
+     {
+      "at": 1293,
+      "size": 4,
+      "text": "[17~"
+     },
+     {
+      "at": 1299,
+      "size": 4,
+      "text": "[18~"
+     },
+     {
+      "at": 1305,
+      "size": 4,
+      "text": "[19~"
+     },
+     {
+      "at": 1311,
+      "size": 4,
+      "text": "[20~"
+     },
+     {
+      "at": 1321,
+      "size": 3,
+      "text": "[2~"
+     },
+     {
+      "at": 1330,
+      "size": 3,
+      "text": "[6~"
+     },
+     {
+      "at": 1335,
+      "size": 3,
+      "text": "[5~"
+     },
+     {
+      "at": 1344,
+      "size": 5,
+      "text": "[1;2B"
+     },
+     {
+      "at": 1351,
+      "size": 5,
+      "text": "[1;2A"
+     },
+     {
+      "at": 1362,
+      "size": 4,
+      "text": "[?1l"
+     },
+     {
+      "at": 1370,
+      "size": 4,
+      "text": "[?1h"
+     },
+     {
+      "at": 1378,
+      "size": 7,
+      "text": "[?1034l"
+     },
+     {
+      "at": 1387,
+      "size": 7,
+      "text": "[?1034h"
+     },
+     {
+      "at": 1399,
+      "size": 7,
+      "text": "[%p1%dP"
+     },
+     {
+      "at": 1408,
+      "size": 7,
+      "text": "[%p1%dM"
+     },
+     {
+      "at": 1417,
+      "size": 7,
+      "text": "[%p1%dB"
+     },
+     {
+      "at": 1426,
+      "size": 7,
+      "text": "[%p1%d@"
+     },
+     {
+      "at": 1435,
+      "size": 7,
+      "text": "[%p1%dS"
+     },
+     {
+      "at": 1444,
+      "size": 7,
+      "text": "[%p1%dL"
+     },
+     {
+      "at": 1453,
+      "size": 7,
+      "text": "[%p1%dD"
+     },
+     {
+      "at": 1462,
+      "size": 7,
+      "text": "[%p1%dC"
+     },
+     {
+      "at": 1471,
+      "size": 7,
+      "text": "[%p1%dT"
+     },
+     {
+      "at": 1480,
+      "size": 7,
+      "text": "[%p1%dA"
+     },
+     {
+      "at": 1493,
+      "size": 3,
+      "text": "[4i"
+     },
+     {
+      "at": 1498,
+      "size": 3,
+      "text": "[5i"
+     },
+     {
+      "at": 1502,
+      "size": 5,
+      "text": "%p1%c"
+     },
+     {
+      "at": 1508,
+      "size": 13,
+      "text": "[%p2%{1}%-%db"
+     },
+     {
+      "at": 1526,
+      "size": 3,
+      "text": "[!p"
+     },
+     {
+      "at": 1530,
+      "size": 6,
+      "text": "[?3;4l"
+     },
+     {
+      "at": 1537,
+      "size": 3,
+      "text": "[4l"
+     },
+     {
+      "at": 1547,
+      "size": 9,
+      "text": "[%i%p1%dd"
+     },
+     {
+      "at": 1565,
+      "size": 7,
+      "text": "%?%p9%t"
+     },
+     {
+      "at": 1573,
+      "size": 4,
+      "text": "(0%e"
+     },
+     {
+      "at": 1578,
+      "size": 4,
+      "text": "(B%;"
+     },
+     {
+      "at": 1583,
+      "size": 74,
+      "text": "[0%?%p6%t;1%;%?%p5%t;2%;%?%p2%t;4%;%?%p1%p3%|%t;7%;%?%p4%t;5%;%?%p7%t;8%;m"
+     },
+     {
+      "at": 1683,
+      "size": 52,
+      "text": "``aaffggiijjkkllmmnnooppqqrrssttuuvvwwxxyyzz{{||}}~~"
+     },
+     {
+      "at": 1741,
+      "size": 4,
+      "text": "[?7h"
+     },
+     {
+      "at": 1747,
+      "size": 4,
+      "text": "[?7l"
+     },
+     {
+      "at": 1765,
+      "size": 5,
+      "text": "[3;2~"
+     },
+     {
+      "at": 1772,
+      "size": 5,
+      "text": "[1;2F"
+     },
+     {
+      "at": 1779,
+      "size": 5,
+      "text": "[1;2H"
+     },
+     {
+      "at": 1786,
+      "size": 5,
+      "text": "[2;2~"
+     },
+     {
+      "at": 1793,
+      "size": 5,
+      "text": "[1;2D"
+     },
+     {
+      "at": 1800,
+      "size": 5,
+      "text": "[6;2~"
+     },
+     {
+      "at": 1807,
+      "size": 5,
+      "text": "[5;2~"
+     },
+     {
+      "at": 1814,
+      "size": 5,
+      "text": "[1;2C"
+     },
+     {
+      "at": 1821,
+      "size": 4,
+      "text": "[23~"
+     },
+     {
+      "at": 1827,
+      "size": 4,
+      "text": "[24~"
+     },
+     {
+      "at": 1833,
+      "size": 5,
+      "text": "[1;2P"
+     },
+     {
+      "at": 1840,
+      "size": 5,
+      "text": "[1;2Q"
+     },
+     {
+      "at": 1847,
+      "size": 5,
+      "text": "[1;2R"
+     },
+     {
+      "at": 1854,
+      "size": 5,
+      "text": "[1;2S"
+     },
+     {
+      "at": 1861,
+      "size": 6,
+      "text": "[15;2~"
+     },
+     {
+      "at": 1869,
+      "size": 6,
+      "text": "[17;2~"
+     },
+     {
+      "at": 1877,
+      "size": 6,
+      "text": "[18;2~"
+     },
+     {
+      "at": 1885,
+      "size": 6,
+      "text": "[19;2~"
+     },
+     {
+      "at": 1893,
+      "size": 6,
+      "text": "[20;2~"
+     },
+     {
+      "at": 1901,
+      "size": 6,
+      "text": "[21;2~"
+     },
+     {
+      "at": 1909,
+      "size": 6,
+      "text": "[23;2~"
+     },
+     {
+      "at": 1917,
+      "size": 6,
+      "text": "[24;2~"
+     },
+     {
+      "at": 1925,
+      "size": 5,
+      "text": "[1;5P"
+     },
+     {
+      "at": 1932,
+      "size": 5,
+      "text": "[1;5Q"
+     },
+     {
+      "at": 1939,
+      "size": 5,
+      "text": "[1;5R"
+     },
+     {
+      "at": 1946,
+      "size": 5,
+      "text": "[1;5S"
+     },
+     {
+      "at": 1953,
+      "size": 6,
+      "text": "[15;5~"
+     },
+     {
+      "at": 1961,
+      "size": 6,
+      "text": "[17;5~"
+     },
+     {
+      "at": 1969,
+      "size": 6,
+      "text": "[18;5~"
+     },
+     {
+      "at": 1977,
+      "size": 6,
+      "text": "[19;5~"
+     },
+     {
+      "at": 1985,
+      "size": 6,
+      "text": "[20;5~"
+     },
+     {
+      "at": 1993,
+      "size": 6,
+      "text": "[21;5~"
+     },
+     {
+      "at": 2001,
+      "size": 6,
+      "text": "[23;5~"
+     },
+     {
+      "at": 2009,
+      "size": 6,
+      "text": "[24;5~"
+     },
+     {
+      "at": 2017,
+      "size": 5,
+      "text": "[1;6P"
+     },
+     {
+      "at": 2024,
+      "size": 5,
+      "text": "[1;6Q"
+     },
+     {
+      "at": 2031,
+      "size": 5,
+      "text": "[1;6R"
+     },
+     {
+      "at": 2038,
+      "size": 5,
+      "text": "[1;6S"
+     },
+     {
+      "at": 2045,
+      "size": 6,
+      "text": "[15;6~"
+     },
+     {
+      "at": 2053,
+      "size": 6,
+      "text": "[17;6~"
+     },
+     {
+      "at": 2061,
+      "size": 6,
+      "text": "[18;6~"
+     },
+     {
+      "at": 2069,
+      "size": 6,
+      "text": "[19;6~"
+     },
+     {
+      "at": 2077,
+      "size": 6,
+      "text": "[20;6~"
+     },
+     {
+      "at": 2085,
+      "size": 6,
+      "text": "[21;6~"
+     },
+     {
+      "at": 2093,
+      "size": 6,
+      "text": "[23;6~"
+     },
+     {
+      "at": 2101,
+      "size": 6,
+      "text": "[24;6~"
+     },
+     {
+      "at": 2109,
+      "size": 5,
+      "text": "[1;3P"
+     },
+     {
+      "at": 2116,
+      "size": 5,
+      "text": "[1;3Q"
+     },
+     {
+      "at": 2123,
+      "size": 5,
+      "text": "[1;3R"
+     },
+     {
+      "at": 2130,
+      "size": 5,
+      "text": "[1;3S"
+     },
+     {
+      "at": 2137,
+      "size": 6,
+      "text": "[15;3~"
+     },
+     {
+      "at": 2145,
+      "size": 6,
+      "text": "[17;3~"
+     },
+     {
+      "at": 2153,
+      "size": 6,
+      "text": "[18;3~"
+     },
+     {
+      "at": 2161,
+      "size": 6,
+      "text": "[19;3~"
+     },
+     {
+      "at": 2169,
+      "size": 6,
+      "text": "[20;3~"
+     },
+     {
+      "at": 2177,
+      "size": 6,
+      "text": "[21;3~"
+     },
+     {
+      "at": 2185,
+      "size": 6,
+      "text": "[23;3~"
+     },
+     {
+      "at": 2193,
+      "size": 6,
+      "text": "[24;3~"
+     },
+     {
+      "at": 2201,
+      "size": 5,
+      "text": "[1;4P"
+     },
+     {
+      "at": 2208,
+      "size": 5,
+      "text": "[1;4Q"
+     },
+     {
+      "at": 2215,
+      "size": 5,
+      "text": "[1;4R"
+     },
+     {
+      "at": 2222,
+      "size": 3,
+      "text": "[1K"
+     },
+     {
+      "at": 2227,
+      "size": 5,
+      "text": "[?69l"
+     },
+     {
+      "at": 2234,
+      "size": 9,
+      "text": "[%i%d;%dR"
+     },
+     {
+      "at": 2245,
+      "size": 3,
+      "text": "[6n"
+     },
+     {
+      "at": 2250,
+      "size": 17,
+      "text": "[?%[;0123456789]c"
+     },
+     {
+      "at": 2273,
+      "size": 7,
+      "text": "[39;49m"
+     },
+     {
+      "at": 2282,
+      "size": 68,
+      "text": "[3%?%p1%{1}%=%t4%e%p1%{3}%=%t6%e%p1%{4}%=%t1%e%p1%{6}%=%t3%e%p1%d%;m"
+     },
+     {
+      "at": 2352,
+      "size": 68,
+      "text": "[4%?%p1%{1}%=%t4%e%p1%{3}%=%t6%e%p1%{4}%=%t1%e%p1%{6}%=%t3%e%p1%d%;m"
+     },
+     {
+      "at": 2422,
+      "size": 3,
+      "text": "[3m"
+     },
+     {
+      "at": 2427,
+      "size": 4,
+      "text": "[23m"
+     },
+     {
+      "at": 2433,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2439,
+      "size": 9,
+      "text": "[%i%p1%ds"
+     },
+     {
+      "at": 2450,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2456,
+      "size": 10,
+      "text": "[%i;%p1%ds"
+     },
+     {
+      "at": 2472,
+      "size": 8,
+      "text": "[3%p1%dm"
+     },
+     {
+      "at": 2482,
+      "size": 8,
+      "text": "[4%p1%dm"
+     },
+     {
+      "at": 2492,
+      "size": 5,
+      "text": "[?69h"
+     },
+     {
+      "at": 2498,
+      "size": 15,
+      "text": "[%i%p1%d;%p2%ds"
+     },
+     {
+      "at": 2885,
+      "size": 7,
+      "text": "[?2004l"
+     },
+     {
+      "at": 2894,
+      "size": 7,
+      "text": "[?2004h"
+     },
+     {
+      "at": 2903,
+      "size": 4,
+      "text": "]112"
+     },
+     {
+      "at": 2910,
+      "size": 9,
+      "text": "]12;%p1%s"
+     },
+     {
+      "at": 2922,
+      "size": 3,
+      "text": "[3J"
+     },
+     {
+      "at": 2927,
+      "size": 15,
+      "text": "]52;%p1%s;%p2%s"
+     },
+     {
+      "at": 2945,
+      "size": 5,
+      "text": "[201~"
+     },
+     {
+      "at": 2952,
+      "size": 5,
+      "text": "[200~"
+     },
+     {
+      "at": 2959,
+      "size": 3,
+      "text": "[>c"
+     },
+     {
+      "at": 2964,
+      "size": 4,
+      "text": "[2 q"
+     },
+     {
+      "at": 2970,
+      "size": 8,
+      "text": "[%p1%d q"
+     },
+     {
+      "at": 2980,
+      "size": 30,
+      "text": "[?1006;1000%?%p1%{1}%=%th%el%;"
+     },
+     {
+      "at": 3012,
+      "size": 4,
+      "text": "[>0q"
+     },
+     {
+      "at": 3018,
+      "size": 7,
+      "text": "[?1004l"
+     },
+     {
+      "at": 3027,
+      "size": 7,
+      "text": "[?1004h"
+     },
+     {
+      "at": 3036,
+      "size": 5,
+      "text": "[3;3~"
+     },
+     {
+      "at": 3043,
+      "size": 5,
+      "text": "[3;4~"
+     },
+     {
+      "at": 3050,
+      "size": 5,
+      "text": "[3;5~"
+     },
+     {
+      "at": 3057,
+      "size": 5,
+      "text": "[3;6~"
+     },
+     {
+      "at": 3064,
+      "size": 5,
+      "text": "[3;7~"
+     },
+     {
+      "at": 3071,
+      "size": 5,
+      "text": "[1;2B"
+     },
+     {
+      "at": 3078,
+      "size": 5,
+      "text": "[1;3B"
+     },
+     {
+      "at": 3085,
+      "size": 5,
+      "text": "[1;4B"
+     },
+     {
+      "at": 3092,
+      "size": 5,
+      "text": "[1;5B"
+     },
+     {
+      "at": 3099,
+      "size": 5,
+      "text": "[1;6B"
+     },
+     {
+      "at": 3106,
+      "size": 5,
+      "text": "[1;7B"
+     },
+     {
+      "at": 3113,
+      "size": 5,
+      "text": "[1;3F"
+     },
+     {
+      "at": 3120,
+      "size": 5,
+      "text": "[1;4F"
+     },
+     {
+      "at": 3127,
+      "size": 5,
+      "text": "[1;5F"
+     },
+     {
+      "at": 3134,
+      "size": 5,
+      "text": "[1;6F"
+     },
+     {
+      "at": 3141,
+      "size": 5,
+      "text": "[1;7F"
+     },
+     {
+      "at": 3148,
+      "size": 5,
+      "text": "[1;3H"
+     },
+     {
+      "at": 3155,
+      "size": 5,
+      "text": "[1;4H"
+     },
+     {
+      "at": 3162,
+      "size": 5,
+      "text": "[1;5H"
+     },
+     {
+      "at": 3169,
+      "size": 5,
+      "text": "[1;6H"
+     },
+     {
+      "at": 3176,
+      "size": 5,
+      "text": "[1;7H"
+     },
+     {
+      "at": 3183,
+      "size": 5,
+      "text": "[2;3~"
+     },
+     {
+      "at": 3190,
+      "size": 5,
+      "text": "[2;4~"
+     },
+     {
+      "at": 3197,
+      "size": 5,
+      "text": "[2;5~"
+     },
+     {
+      "at": 3204,
+      "size": 5,
+      "text": "[2;6~"
+     },
+     {
+      "at": 3211,
+      "size": 5,
+      "text": "[2;7~"
+     },
+     {
+      "at": 3218,
+      "size": 5,
+      "text": "[1;3D"
+     },
+     {
+      "at": 3225,
+      "size": 5,
+      "text": "[1;4D"
+     },
+     {
+      "at": 3232,
+      "size": 5,
+      "text": "[1;5D"
+     },
+     {
+      "at": 3239,
+      "size": 5,
+      "text": "[1;6D"
+     },
+     {
+      "at": 3246,
+      "size": 5,
+      "text": "[1;7D"
+     },
+     {
+      "at": 3253,
+      "size": 5,
+      "text": "[6;3~"
+     },
+     {
+      "at": 3260,
+      "size": 5,
+      "text": "[6;4~"
+     },
+     {
+      "at": 3267,
+      "size": 5,
+      "text": "[6;5~"
+     },
+     {
+      "at": 3274,
+      "size": 5,
+      "text": "[6;6~"
+     },
+     {
+      "at": 3281,
+      "size": 5,
+      "text": "[6;7~"
+     },
+     {
+      "at": 3288,
+      "size": 5,
+      "text": "[5;3~"
+     },
+     {
+      "at": 3295,
+      "size": 5,
+      "text": "[5;4~"
+     },
+     {
+      "at": 3302,
+      "size": 5,
+      "text": "[5;5~"
+     },
+     {
+      "at": 3309,
+      "size": 5,
+      "text": "[5;6~"
+     },
+     {
+      "at": 3316,
+      "size": 5,
+      "text": "[5;7~"
+     },
+     {
+      "at": 3323,
+      "size": 5,
+      "text": "[1;3C"
+     },
+     {
+      "at": 3330,
+      "size": 5,
+      "text": "[1;4C"
+     },
+     {
+      "at": 3337,
+      "size": 5,
+      "text": "[1;5C"
+     },
+     {
+      "at": 3344,
+      "size": 5,
+      "text": "[1;6C"
+     },
+     {
+      "at": 3351,
+      "size": 5,
+      "text": "[1;7C"
+     },
+     {
+      "at": 3358,
+      "size": 5,
+      "text": "[1;2A"
+     },
+     {
+      "at": 3365,
+      "size": 5,
+      "text": "[1;3A"
+     },
+     {
+      "at": 3372,
+      "size": 5,
+      "text": "[1;4A"
+     },
+     {
+      "at": 3379,
+      "size": 5,
+      "text": "[1;5A"
+     },
+     {
+      "at": 3386,
+      "size": 5,
+      "text": "[1;6A"
+     },
+     {
+      "at": 3393,
+      "size": 5,
+      "text": "[1;7A"
+     },
+     {
+      "at": 3456,
+      "size": 4,
+      "text": "[29m"
+     },
+     {
+      "at": 3462,
+      "size": 23,
+      "text": "\\[41;[1-6][0-9][0-9];0c"
+     },
+     {
+      "at": 3487,
+      "size": 3,
+      "text": "[9m"
+     },
+     {
+      "at": 3492,
+      "size": 35,
+      "text": "[<%i%p3%d;%p1%d;%p2%d;%?%p4%tM%em%;"
+     },
+     {
+      "at": 3529,
+      "size": 24,
+      "text": "P>\\|XTerm\\([1-9][0-9]+\\)"
+     },
+     {
+      "at": 3611,
+      "size": 4,
+      "text": "kDC3"
+     },
+     {
+      "at": 3616,
+      "size": 4,
+      "text": "kDC4"
+     },
+     {
+      "at": 3621,
+      "size": 4,
+      "text": "kDC5"
+     },
+     {
+      "at": 3626,
+      "size": 4,
+      "text": "kDC6"
+     },
+     {
+      "at": 3631,
+      "size": 4,
+      "text": "kDC7"
+     },
+     {
+      "at": 3636,
+      "size": 3,
+      "text": "kDN"
+     },
+     {
+      "at": 3640,
+      "size": 4,
+      "text": "kDN3"
+     },
+     {
+      "at": 3645,
+      "size": 4,
+      "text": "kDN4"
+     },
+     {
+      "at": 3650,
+      "size": 4,
+      "text": "kDN5"
+     },
+     {
+      "at": 3655,
+      "size": 4,
+      "text": "kDN6"
+     },
+     {
+      "at": 3660,
+      "size": 4,
+      "text": "kDN7"
+     },
+     {
+      "at": 3665,
+      "size": 5,
+      "text": "kEND3"
+     },
+     {
+      "at": 3671,
+      "size": 5,
+      "text": "kEND4"
+     },
+     {
+      "at": 3677,
+      "size": 5,
+      "text": "kEND5"
+     },
+     {
+      "at": 3683,
+      "size": 5,
+      "text": "kEND6"
+     },
+     {
+      "at": 3689,
+      "size": 5,
+      "text": "kEND7"
+     },
+     {
+      "at": 3695,
+      "size": 5,
+      "text": "kHOM3"
+     },
+     {
+      "at": 3701,
+      "size": 5,
+      "text": "kHOM4"
+     },
+     {
+      "at": 3707,
+      "size": 5,
+      "text": "kHOM5"
+     },
+     {
+      "at": 3713,
+      "size": 5,
+      "text": "kHOM6"
+     },
+     {
+      "at": 3719,
+      "size": 5,
+      "text": "kHOM7"
+     },
+     {
+      "at": 3725,
+      "size": 4,
+      "text": "kIC3"
+     },
+     {
+      "at": 3730,
+      "size": 4,
+      "text": "kIC4"
+     },
+     {
+      "at": 3735,
+      "size": 4,
+      "text": "kIC5"
+     },
+     {
+      "at": 3740,
+      "size": 4,
+      "text": "kIC6"
+     },
+     {
+      "at": 3745,
+      "size": 4,
+      "text": "kIC7"
+     },
+     {
+      "at": 3750,
+      "size": 5,
+      "text": "kLFT3"
+     },
+     {
+      "at": 3756,
+      "size": 5,
+      "text": "kLFT4"
+     },
+     {
+      "at": 3762,
+      "size": 5,
+      "text": "kLFT5"
+     },
+     {
+      "at": 3768,
+      "size": 5,
+      "text": "kLFT6"
+     },
+     {
+      "at": 3774,
+      "size": 5,
+      "text": "kLFT7"
+     },
+     {
+      "at": 3780,
+      "size": 5,
+      "text": "kNXT3"
+     },
+     {
+      "at": 3786,
+      "size": 5,
+      "text": "kNXT4"
+     },
+     {
+      "at": 3792,
+      "size": 5,
+      "text": "kNXT5"
+     },
+     {
+      "at": 3798,
+      "size": 5,
+      "text": "kNXT6"
+     },
+     {
+      "at": 3804,
+      "size": 5,
+      "text": "kNXT7"
+     },
+     {
+      "at": 3810,
+      "size": 5,
+      "text": "kPRV3"
+     },
+     {
+      "at": 3816,
+      "size": 5,
+      "text": "kPRV4"
+     },
+     {
+      "at": 3822,
+      "size": 5,
+      "text": "kPRV5"
+     },
+     {
+      "at": 3828,
+      "size": 5,
+      "text": "kPRV6"
+     },
+     {
+      "at": 3834,
+      "size": 5,
+      "text": "kPRV7"
+     },
+     {
+      "at": 3840,
+      "size": 5,
+      "text": "kRIT3"
+     },
+     {
+      "at": 3846,
+      "size": 5,
+      "text": "kRIT4"
+     },
+     {
+      "at": 3852,
+      "size": 5,
+      "text": "kRIT5"
+     },
+     {
+      "at": 3858,
+      "size": 5,
+      "text": "kRIT6"
+     },
+     {
+      "at": 3864,
+      "size": 5,
+      "text": "kRIT7"
+     },
+     {
+      "at": 3870,
+      "size": 3,
+      "text": "kUP"
+     },
+     {
+      "at": 3874,
+      "size": 4,
+      "text": "kUP3"
+     },
+     {
+      "at": 3879,
+      "size": 4,
+      "text": "kUP4"
+     },
+     {
+      "at": 3884,
+      "size": 4,
+      "text": "kUP5"
+     },
+     {
+      "at": 3889,
+      "size": 4,
+      "text": "kUP6"
+     },
+     {
+      "at": 3894,
+      "size": 4,
+      "text": "kUP7"
+     },
+     {
+      "at": 3899,
+      "size": 3,
+      "text": "ka2"
+     },
+     {
+      "at": 3903,
+      "size": 3,
+      "text": "kb1"
+     },
+     {
+      "at": 3907,
+      "size": 3,
+      "text": "kb3"
+     },
+     {
+      "at": 3911,
+      "size": 3,
+      "text": "kc2"
+     },
+     {
+      "at": 3915,
+      "size": 3,
+      "text": "kp5"
+     },
+     {
+      "at": 3919,
+      "size": 5,
+      "text": "kpADD"
+     },
+     {
+      "at": 3925,
+      "size": 5,
+      "text": "kpCMA"
+     },
+     {
+      "at": 3931,
+      "size": 5,
+      "text": "kpDIV"
+     },
+     {
+      "at": 3937,
+      "size": 5,
+      "text": "kpDOT"
+     },
+     {
+      "at": 3943,
+      "size": 5,
+      "text": "kpMUL"
+     },
+     {
+      "at": 3949,
+      "size": 5,
+      "text": "kpSUB"
+     },
+     {
+      "at": 3955,
+      "size": 5,
+      "text": "kpZRO"
+     },
+     {
+      "at": 3961,
+      "size": 4,
+      "text": "kxIN"
+     },
+     {
+      "at": 3966,
+      "size": 5,
+      "text": "kxOUT"
+     },
+     {
+      "at": 3972,
+      "size": 4,
+      "text": "rmxx"
+     },
+     {
+      "at": 3980,
+      "size": 4,
+      "text": "smxx"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "828191dc0981635a",
+    "builder": false
+   },
+   "counts": {
+    "id": "counts",
+    "kind": "table",
+    "title": "Numbers that could be counts or sizes",
+    "opts": {
+     "title": "Numbers that could be counts or sizes",
+     "doc": {
+      "summary": "u16 and u32 values in the first 12 bytes, and what they could measure."
+     }
+    },
+    "value": [
+     {
+      "at": 2,
+      "as": "u16.le",
+      "value": 61,
+      "means": "the size of the NUL-terminated block right after the 12-byte header"
+     },
+     {
+      "at": 6,
+      "as": "u16.be",
+      "value": 3840,
+      "means": "the size of the NUL-terminated block right after the 12-byte header"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "791cb6f3a417bdc0",
+    "builder": false
+   },
+   "entropy": {
+    "id": "entropy",
+    "kind": "heat",
+    "title": "Entropy",
+    "opts": {
+     "title": "Entropy"
+    },
+    "value": [
+     {
+      "at": 0,
+      "+0": 0.57,
+      "+40": 0.29,
+      "+80": 0.37,
+      "+c0": 0.4,
+      "+100": 0.39,
+      "+140": 0.34,
+      "+180": 0.39,
+      "+1c0": 0.08,
+      "+200": 0.2,
+      "+240": 0.49,
+      "+280": 0.39,
+      "+2c0": 0.19,
+      "+300": 0.08,
+      "+340": 0.1,
+      "+380": 0,
+      "+3c0": 0.5
+     },
+     {
+      "at": 1024,
+      "+0": 0.48,
+      "+40": 0.45,
+      "+80": 0.49,
+      "+c0": 0.52,
+      "+100": 0.43,
+      "+140": 0.49,
+      "+180": 0.41,
+      "+1c0": 0.5,
+      "+200": 0.5,
+      "+240": 0.43,
+      "+280": 0.58,
+      "+2c0": 0.49,
+      "+300": 0.42,
+      "+340": 0.42,
+      "+380": 0.42,
+      "+3c0": 0.44
+     },
+     {
+      "at": 2048,
+      "+0": 0.42,
+      "+40": 0.44,
+      "+80": 0.48,
+      "+c0": 0.55,
+      "+100": 0.44,
+      "+140": 0.46,
+      "+180": 0.48,
+      "+1c0": 0.49,
+      "+200": 0.49,
+      "+240": 0.49,
+      "+280": 0.47,
+      "+2c0": 0.44,
+      "+300": 0.44,
+      "+340": 0.52,
+      "+380": 0.51,
+      "+3c0": 0.46
+     },
+     {
+      "at": 3072,
+      "+0": 0.41,
+      "+40": 0.43,
+      "+80": 0.43,
+      "+c0": 0.4,
+      "+100": 0.41,
+      "+140": 0.41,
+      "+180": 0.52,
+      "+1c0": 0.58,
+      "+200": 0.47,
+      "+240": 0.43,
+      "+280": 0.45,
+      "+2c0": 0.44,
+      "+300": 0.42,
+      "+340": 0.49,
+      "+380": 0.35
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8a6ebde51f39a9e3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 158,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {
+   "terminfo": {
+    "initial": {
+     "defs": [],
+     "types": {},
+     "notes": []
+    },
+    "reducers": {
+     "define": "(s, a) => ({ ...s, defs: [...(s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)), { at: a.at, as: a.as, name: a.name, target: a.target || 'root' }].sort((x, y) => x.target < y.target ? -1 : x.target > y.target ? 1 : x.at - y.at) })",
+     "remove": "(s, a) => ({ ...s, defs: (s.defs || []).filter(d => !(d.target === (a.target || 'root') && d.at === a.at)) })",
+     "rename": "(s, a) => ({ ...s, defs: (s.defs || []).map(d => d.target === (a.target || 'root') && d.at === a.at ? { ...d, name: a.name } : d) })",
+     "type": "(s, a) => ({ ...s, types: { ...(s.types || {}), [a.name]: { size: a.size } } })",
+     "note": "(s, a) => ({ ...s, notes: [...(s.notes || []), { at: a.at, text: a.text }] })",
+     "clear": "(s) => ({ defs: [], types: {}, notes: [] })"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "hex",
+   "grammar",
+   "coverage",
+   "code",
+   "strings",
+   "counts",
+   "entropy"
+  ],
+  "body": "// A format nobody described (yet)\n// A compiled terminfo entry, read as if its format were unknown. explore() looks at it (entropy, strings, record\n// strides, numbers that could be counts), and a session describes it step by step: select bytes in the hex view and\n// define them (u16.le, str…), or let the agent do it with s.at(0).define('u16.le', 'magic', { why }). Every step is an\n// action of this bench: History shows who did what and why, and it can be undone. The tree shows the grammar so far.\nimport { ui } from 'ninq/ui'\nimport { src, explore, session } from 'ninq/fmt'\n\nconst file = src.file(ui.fixture('formats/terminfo-xterm'))\nconst s = session('terminfo', file, { doc: 'The terminfo grammar, described so far.' })\n\nexport default ui.bench('A format nobody described (yet)', {\n  hex: st => s.decode().as(ui.hex({ title: 'Bytes (select some, then define them)', session: 'terminfo', size: 4096, follow: 'grammar' })),\n  grammar: st => s.decode().as(ui.tree({ title: 'The grammar so far', open: 2 })),\n  coverage: st => ui.table({ title: 'Not described yet' }).of(s.coverage().gaps),\n  code: st => ui.code({ title: 'As code' }).of(s.code()),\n  strings: explore(file).strings({ min: 3 }).as(ui.table({ title: 'Strings' })),\n  counts: explore(file).counts({ header: 12 }).as(ui.table({ title: 'Numbers that could be counts or sizes', doc: 'u16 and u32 values in the first 12 bytes, and what they could measure.' })),\n  entropy: explore(file).entropy({ window: 64 }).as(ui.heat({ title: 'Entropy' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {
+   "slice": {
+    "terminfo": {
+     "summary": "The terminfo grammar, described so far."
+    }
+   }
+  },
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "terminfo": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "clear",
+      "define",
+      "note",
+      "remove",
+      "rename",
+      "type"
+     ],
+     "persist": true,
+     "scope": "bench",
+     "doc": {
+      "summary": "The terminfo grammar, described so far."
+     }
+    }
+   },
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "grammar": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "coverage": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "terminfo.defs.length",
+      "terminfo.types"
+     ],
+     "tags": []
+    },
+    "strings": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "counts": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "entropy": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A format nobody described (yet)",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A format nobody described (yet).",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "terminfo"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "grammar",
+      "anchor": "Tiles.grammar",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "terminfo"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "coverage",
+      "anchor": "Tiles.coverage",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "terminfo"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.code",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "terminfo"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "strings",
+      "anchor": "Tiles.strings",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "counts",
+      "anchor": "Tiles.counts",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "u16 and u32 values in the first 12 bytes, and what they could measure.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "entropy",
+      "anchor": "Tiles.entropy",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "terminfo",
+    "kind": "slice",
+    "summary": "The terminfo grammar, described so far.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.hex",
+     "Tiles.grammar",
+     "Tiles.coverage",
+     "Tiles.code"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "terminfo/clear",
+      "anchor": "terminfo.terminfo/clear",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "terminfo/define",
+      "anchor": "terminfo.terminfo/define",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "terminfo/note",
+      "anchor": "terminfo.terminfo/note",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "terminfo/remove",
+      "anchor": "terminfo.terminfo/remove",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "terminfo/rename",
+      "anchor": "terminfo.terminfo/rename",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "terminfo/type",
+      "anchor": "terminfo.terminfo/type",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "terminfo",
+    "anchor": "terminfo",
+    "kind": "slice"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

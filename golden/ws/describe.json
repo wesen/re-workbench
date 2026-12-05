@@ -1,0 +1,3909 @@
+{
+ "name": "describe",
+ "ms": 67,
+ "full": {
+  "name": "describe",
+  "title": "Describing a format: drawings",
+  "script": "// Describing a format: drawing files\n// A format described with ninq/fmt, from scratch, with a doc on every part: the same grammar decodes the file (each\n// field has a span, a value and its doc: hover a byte), draws its structure, writes its documentation and its\n// dependency graph. dwx.c reads the same files: the listing shows the function that checks what the grammar checks.\n// Choose broken.dwx or legacy-flags.dwx to see issues: they are reported, not thrown.\nimport { ui } from 'ninq/ui'\nimport { u16, u32, struct, array, at, magic, str, enumOf, computed, decode, src, param } from 'ninq/fmt'\n\nconst file = param.choice('file', ['pump-housing.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'bracket.dwx', 'legacy-flags.dwx', 'broken.dwx'],\n  { doc: 'Which drawing to read (fixtures/dwx).' })\n\nconst Record = struct('DwxRecord', {\n  kind: enumOf(u16, { point: 0, line: 1, arc: 2, text: 3, group: 4 }).doc({ summary: 'What the record draws.', values: { group: 'a group of other records' } }),\n  flags: u16.hex().doc('0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.'),\n  v2only: computed(r => (r.flags & 0x8000) !== 0).doc('Is the 0x8000 flag set?'),\n  id: u32.hex().doc('A unique id; the demo numbers them from 0x1000.'),\n  name: str(16).untilNul().doc((v, r) => `\"${v}\" (${16 - v.length} bytes of padding)`),\n}).endian('le').doc({ summary: 'A drawing record: 24 bytes.', see: ['DwxEntry'] })\n\nconst Entry = struct('DwxEntry', {\n  offset: u32.hex().doc('Where the record is, from the start of the file.'),\n  size: u32.doc('How big the record is; ReadRecordTable() rejects offset + size past the end.').valid((v, r) => v >= 24),\n  record: at(r => r.offset, Record).doc('The record this entry points at.'),\n}).endian('le').doc('An entry of the record table: where a record is, and how big.')\n\nconst Dwx = struct('Dwx', {\n  magic: magic('DWX1').doc('The file type; ReadHeader() returns -2 without it.'),\n  version: u16.valid(v => v <= 2).doc({ summary: 'The format version: 1 or 2.', details: 'ReadHeader() returns -3 for anything above 2.' }),\n  count: u16.doc('How many entries the table has.'),\n  headerSize: u32.doc('The size of the header: 0x20 in every file the demo writes.'),\n  table: u32.hex().doc('Where the record table starts.'),\n  entries: at(r => r.table, array(Entry).count(r => r.count)).doc('The record table: read at the offset the header gives.'),\n}).endian('le').doc({ summary: 'A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.', spec: 'tests/fixtures/ninq/demos/dwx.c', see: ['DwxEntry', 'DwxRecord'] })\n\nconst drawing = () => decode(src.file(ui.fixture(`dwx/${file.value}`)), Dwx)\nconst dwx = bin('demo:dwx')\n\nexport default ui.bench('Describing a format: drawings', {\n  controls: ui.controls(),\n  hex: s => drawing().as(ui.hex({ title: `${file.value}: bytes`, follow: 'tree', doc: 'Each field colored; hover a byte for its field, value and doc.' })),\n  tree: s => drawing().as(ui.tree({ title: `${file.value}: structure`, doc: 'Click a field to see its bytes.' })),\n  records: s => drawing().entries.select(e => ({ kind: e.record.kind, id: e.record.id, name: e.record.name, flags: e.record.flags, v2only: e.record.v2only }))\n    .as(ui.table({ title: 'Records' })),\n  issues: s => drawing().issues().length ? ui.table({ title: 'Issues' }).of(drawing().issues().map(i => ({ at: i.path, what: i.kind, message: i.message }))) : ui.note('No issues: every check passed.', { title: 'Issues' }),\n  docs: ui.docs({ title: 'Documentation' }).of(Dwx),\n  deps: ui.graph({ title: 'What reads what' }).of(Dwx),\n  code: dwx.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'dwx.c: ReadRecord()', doc: 'The C function that reads one record: compare its checks with the grammar.' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [44, 28, 28],\n    children: [\n      { split: 'col', sizes: [11, 51, 40], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['hex'], active: 'hex' }, { tabs: ['records', 'issues'], active: 'records' }] },\n      { tabs: ['tree', 'deps'], active: 'tree' },\n      { tabs: ['docs', 'code'], active: 'docs' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     44,
+     28,
+     28
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       50,
+       39.22
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "records",
+         "issues"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "tree",
+       "deps"
+      ],
+      "active": "tree"
+     },
+     {
+      "tabs": [
+       "docs",
+       "code"
+      ],
+      "active": "docs"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "pump-housing.dwx",
+       "gear-v2.dwx",
+       "panel-v2.dwx",
+       "bracket.dwx",
+       "legacy-flags.dwx",
+       "broken.dwx"
+      ],
+      "doc": "Which drawing to read (fixtures/dwx).",
+      "value": null
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f2efc62c3680b918",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "pump-housing.dwx: bytes",
+    "opts": {
+     "title": "pump-housing.dwx: bytes",
+     "follow": "tree",
+     "doc": {
+      "summary": "Each field colored; hover a byte for its field, value and doc."
+     }
+    },
+    "value": {
+     "hex": {
+      "hex": "44575831010005002000000020000000000000000000000000000000000000004800000018000000600000001800000078000000180000009000000018000000a8000000180000000100000000100000666c616e6765000000000000000000000200010001100000626f72650000000000000000000000000000000002100000646174756d000000000000000000000003000400031000006c6162656c00000000000000000000000400000004100000617373656d626c790000000000000000",
+      "address": "0x0",
+      "size": 192,
+      "stream": "pump-housing.dwx"
+     },
+     "fields": [
+      {
+       "name": "Dwx.magic",
+       "at": "0x0",
+       "size": 4,
+       "value": "DWX1",
+       "doc": "The file type; ReadHeader() returns -2 without it.",
+       "issue": null,
+       "kind": "magic"
+      },
+      {
+       "name": "Dwx.version",
+       "at": "0x4",
+       "size": 2,
+       "value": 1,
+       "doc": "The format version: 1 or 2.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.count",
+       "at": "0x6",
+       "size": 2,
+       "value": 5,
+       "doc": "How many entries the table has.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.headerSize",
+       "at": "0x8",
+       "size": 4,
+       "value": 32,
+       "doc": "The size of the header: 0x20 in every file the demo writes.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.table",
+       "at": "0xc",
+       "size": 4,
+       "value": "0x20",
+       "doc": "Where the record table starts.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].offset",
+       "at": "0x20",
+       "size": 4,
+       "value": "0x48",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].size",
+       "at": "0x24",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].record.kind",
+       "at": "0x48",
+       "size": 2,
+       "value": "line",
+       "doc": "What the record draws. — 1 = line",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[0].record.flags",
+       "at": "0x4a",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[0].record.v2only",
+       "at": "0x4c",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[0].record.id",
+       "at": "0x4c",
+       "size": 4,
+       "value": "0x1000",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].record.name",
+       "at": "0x50",
+       "size": 16,
+       "value": "flange",
+       "doc": "\"flange\" (10 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[1].offset",
+       "at": "0x28",
+       "size": 4,
+       "value": "0x60",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].size",
+       "at": "0x2c",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].record.kind",
+       "at": "0x60",
+       "size": 2,
+       "value": "arc",
+       "doc": "What the record draws. — 2 = arc",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[1].record.flags",
+       "at": "0x62",
+       "size": 2,
+       "value": "0x1",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[1].record.v2only",
+       "at": "0x64",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[1].record.id",
+       "at": "0x64",
+       "size": 4,
+       "value": "0x1001",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].record.name",
+       "at": "0x68",
+       "size": 16,
+       "value": "bore",
+       "doc": "\"bore\" (12 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[2].offset",
+       "at": "0x30",
+       "size": 4,
+       "value": "0x78",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].size",
+       "at": "0x34",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].record.kind",
+       "at": "0x78",
+       "size": 2,
+       "value": "point",
+       "doc": "What the record draws. — 0 = point",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[2].record.flags",
+       "at": "0x7a",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[2].record.v2only",
+       "at": "0x7c",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[2].record.id",
+       "at": "0x7c",
+       "size": 4,
+       "value": "0x1002",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].record.name",
+       "at": "0x80",
+       "size": 16,
+       "value": "datum",
+       "doc": "\"datum\" (11 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[3].offset",
+       "at": "0x38",
+       "size": 4,
+       "value": "0x90",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].size",
+       "at": "0x3c",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].record.kind",
+       "at": "0x90",
+       "size": 2,
+       "value": "text",
+       "doc": "What the record draws. — 3 = text",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[3].record.flags",
+       "at": "0x92",
+       "size": 2,
+       "value": "0x4",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[3].record.v2only",
+       "at": "0x94",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[3].record.id",
+       "at": "0x94",
+       "size": 4,
+       "value": "0x1003",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].record.name",
+       "at": "0x98",
+       "size": 16,
+       "value": "label",
+       "doc": "\"label\" (11 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[4].offset",
+       "at": "0x40",
+       "size": 4,
+       "value": "0xa8",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].size",
+       "at": "0x44",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].record.kind",
+       "at": "0xa8",
+       "size": 2,
+       "value": "group",
+       "doc": "What the record draws. — 4 = group",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[4].record.flags",
+       "at": "0xaa",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[4].record.v2only",
+       "at": "0xac",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[4].record.id",
+       "at": "0xac",
+       "size": 4,
+       "value": "0x1004",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].record.name",
+       "at": "0xb0",
+       "size": 16,
+       "value": "assembly",
+       "doc": "\"assembly\" (8 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      }
+     ],
+     "legend": false
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d0ac0641df9ecae1",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "tree": {
+    "id": "tree",
+    "kind": "tree",
+    "title": "pump-housing.dwx: structure",
+    "opts": {
+     "title": "pump-housing.dwx: structure",
+     "doc": {
+      "summary": "Click a field to see its bytes."
+     }
+    },
+    "value": {
+     "name": "Dwx",
+     "path": "Dwx",
+     "kind": "Dwx",
+     "start": 0,
+     "end": 16,
+     "doc": "A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.",
+     "children": [
+      {
+       "name": "magic",
+       "path": "Dwx.magic",
+       "kind": "magic",
+       "start": 0,
+       "end": 4,
+       "doc": "The file type; ReadHeader() returns -2 without it.",
+       "value": "DWX1"
+      },
+      {
+       "name": "version",
+       "path": "Dwx.version",
+       "kind": "u16",
+       "start": 4,
+       "end": 6,
+       "doc": "The format version: 1 or 2.",
+       "value": 1
+      },
+      {
+       "name": "count",
+       "path": "Dwx.count",
+       "kind": "u16",
+       "start": 6,
+       "end": 8,
+       "doc": "How many entries the table has.",
+       "value": 5
+      },
+      {
+       "name": "headerSize",
+       "path": "Dwx.headerSize",
+       "kind": "u32",
+       "start": 8,
+       "end": 12,
+       "doc": "The size of the header: 0x20 in every file the demo writes.",
+       "value": 32
+      },
+      {
+       "name": "table",
+       "path": "Dwx.table",
+       "kind": "u32",
+       "start": 12,
+       "end": 16,
+       "doc": "Where the record table starts.",
+       "value": "0x20"
+      },
+      {
+       "name": "entries",
+       "path": "Dwx.entries",
+       "kind": "at(array(DwxEntry))",
+       "start": 32,
+       "end": 72,
+       "doc": "The record table: read at the offset the header gives.",
+       "children": [
+        {
+         "name": "0",
+         "path": "Dwx.entries[0]",
+         "kind": "DwxEntry",
+         "start": 32,
+         "end": 40,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[0].offset",
+           "kind": "u32",
+           "start": 32,
+           "end": 36,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x48"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[0].size",
+           "kind": "u32",
+           "start": 36,
+           "end": 40,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[0].record",
+           "kind": "at(DwxRecord)",
+           "start": 72,
+           "end": 96,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[0].record.kind",
+             "kind": "enum(u16)",
+             "start": 72,
+             "end": 74,
+             "doc": "What the record draws. — 1 = line",
+             "value": "line"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[0].record.flags",
+             "kind": "u16",
+             "start": 74,
+             "end": 76,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[0].record.v2only",
+             "kind": "computed",
+             "start": 76,
+             "end": 76,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[0].record.id",
+             "kind": "u32",
+             "start": 76,
+             "end": 80,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1000"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[0].record.name",
+             "kind": "str",
+             "start": 80,
+             "end": 96,
+             "doc": "\"flange\" (10 bytes of padding)",
+             "value": "flange"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "1",
+         "path": "Dwx.entries[1]",
+         "kind": "DwxEntry",
+         "start": 40,
+         "end": 48,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[1].offset",
+           "kind": "u32",
+           "start": 40,
+           "end": 44,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x60"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[1].size",
+           "kind": "u32",
+           "start": 44,
+           "end": 48,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[1].record",
+           "kind": "at(DwxRecord)",
+           "start": 96,
+           "end": 120,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[1].record.kind",
+             "kind": "enum(u16)",
+             "start": 96,
+             "end": 98,
+             "doc": "What the record draws. — 2 = arc",
+             "value": "arc"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[1].record.flags",
+             "kind": "u16",
+             "start": 98,
+             "end": 100,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x1"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[1].record.v2only",
+             "kind": "computed",
+             "start": 100,
+             "end": 100,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[1].record.id",
+             "kind": "u32",
+             "start": 100,
+             "end": 104,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1001"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[1].record.name",
+             "kind": "str",
+             "start": 104,
+             "end": 120,
+             "doc": "\"bore\" (12 bytes of padding)",
+             "value": "bore"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "2",
+         "path": "Dwx.entries[2]",
+         "kind": "DwxEntry",
+         "start": 48,
+         "end": 56,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[2].offset",
+           "kind": "u32",
+           "start": 48,
+           "end": 52,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x78"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[2].size",
+           "kind": "u32",
+           "start": 52,
+           "end": 56,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[2].record",
+           "kind": "at(DwxRecord)",
+           "start": 120,
+           "end": 144,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[2].record.kind",
+             "kind": "enum(u16)",
+             "start": 120,
+             "end": 122,
+             "doc": "What the record draws. — 0 = point",
+             "value": "point"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[2].record.flags",
+             "kind": "u16",
+             "start": 122,
+             "end": 124,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[2].record.v2only",
+             "kind": "computed",
+             "start": 124,
+             "end": 124,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[2].record.id",
+             "kind": "u32",
+             "start": 124,
+             "end": 128,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1002"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[2].record.name",
+             "kind": "str",
+             "start": 128,
+             "end": 144,
+             "doc": "\"datum\" (11 bytes of padding)",
+             "value": "datum"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "3",
+         "path": "Dwx.entries[3]",
+         "kind": "DwxEntry",
+         "start": 56,
+         "end": 64,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[3].offset",
+           "kind": "u32",
+           "start": 56,
+           "end": 60,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x90"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[3].size",
+           "kind": "u32",
+           "start": 60,
+           "end": 64,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[3].record",
+           "kind": "at(DwxRecord)",
+           "start": 144,
+           "end": 168,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[3].record.kind",
+             "kind": "enum(u16)",
+             "start": 144,
+             "end": 146,
+             "doc": "What the record draws. — 3 = text",
+             "value": "text"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[3].record.flags",
+             "kind": "u16",
+             "start": 146,
+             "end": 148,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x4"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[3].record.v2only",
+             "kind": "computed",
+             "start": 148,
+             "end": 148,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[3].record.id",
+             "kind": "u32",
+             "start": 148,
+             "end": 152,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1003"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[3].record.name",
+             "kind": "str",
+             "start": 152,
+             "end": 168,
+             "doc": "\"label\" (11 bytes of padding)",
+             "value": "label"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "4",
+         "path": "Dwx.entries[4]",
+         "kind": "DwxEntry",
+         "start": 64,
+         "end": 72,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[4].offset",
+           "kind": "u32",
+           "start": 64,
+           "end": 68,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0xa8"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[4].size",
+           "kind": "u32",
+           "start": 68,
+           "end": 72,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[4].record",
+           "kind": "at(DwxRecord)",
+           "start": 168,
+           "end": 192,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[4].record.kind",
+             "kind": "enum(u16)",
+             "start": 168,
+             "end": 170,
+             "doc": "What the record draws. — 4 = group",
+             "value": "group"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[4].record.flags",
+             "kind": "u16",
+             "start": 170,
+             "end": 172,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[4].record.v2only",
+             "kind": "computed",
+             "start": 172,
+             "end": 172,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[4].record.id",
+             "kind": "u32",
+             "start": 172,
+             "end": 176,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1004"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[4].record.name",
+             "kind": "str",
+             "start": 176,
+             "end": 192,
+             "doc": "\"assembly\" (8 bytes of padding)",
+             "value": "assembly"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "42897f68df644cfa",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "kind": "line",
+      "id": 4096,
+      "name": "flange",
+      "flags": 0,
+      "v2only": false
+     },
+     {
+      "kind": "arc",
+      "id": 4097,
+      "name": "bore",
+      "flags": 1,
+      "v2only": false
+     },
+     {
+      "kind": "point",
+      "id": 4098,
+      "name": "datum",
+      "flags": 0,
+      "v2only": false
+     },
+     {
+      "kind": "text",
+      "id": 4099,
+      "name": "label",
+      "flags": 4,
+      "v2only": false
+     },
+     {
+      "kind": "group",
+      "id": 4100,
+      "name": "assembly",
+      "flags": 0,
+      "v2only": false
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e0c329aadb60bed2",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "issues": {
+    "id": "issues",
+    "kind": "markdown",
+    "title": "Issues",
+    "opts": {
+     "title": "Issues"
+    },
+    "value": "No issues: every check passed.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "66b32219bb4ff2e9",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "Documentation",
+    "opts": {
+     "title": "Documentation"
+    },
+    "value": {
+     "root": "Dwx",
+     "types": [
+      {
+       "name": "Dwx",
+       "kind": "struct",
+       "summary": "A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.",
+       "details": null,
+       "see": [
+        "DwxEntry",
+        "DwxRecord"
+       ],
+       "spec": "tests/fixtures/ninq/demos/dwx.c",
+       "example": null,
+       "size": 16,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "magic",
+         "anchor": "Dwx.magic",
+         "type": "magic(\"DWX1\")",
+         "offset": 0,
+         "size": 4,
+         "summary": "The file type; ReadHeader() returns -2 without it.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"DWX1\""
+        },
+        {
+         "name": "version",
+         "anchor": "Dwx.version",
+         "type": "u16",
+         "offset": 4,
+         "size": 2,
+         "summary": "The format version: 1 or 2.",
+         "details": "ReadHeader() returns -3 for anything above 2.",
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "count",
+         "anchor": "Dwx.count",
+         "type": "u16",
+         "offset": 6,
+         "size": 2,
+         "summary": "How many entries the table has.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "Dwx.entries"
+         ]
+        },
+        {
+         "name": "headerSize",
+         "anchor": "Dwx.headerSize",
+         "type": "u32",
+         "offset": 8,
+         "size": 4,
+         "summary": "The size of the header: 0x20 in every file the demo writes.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "table",
+         "anchor": "Dwx.table",
+         "type": "u32",
+         "offset": 12,
+         "size": 4,
+         "summary": "Where the record table starts.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "Dwx.entries"
+         ]
+        },
+        {
+         "name": "entries",
+         "anchor": "Dwx.entries",
+         "type": "DwxEntry[count from count]",
+         "offset": 16,
+         "size": 0,
+         "summary": "The record table: read at the offset the header gives.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "count",
+          "table"
+         ],
+         "ref": "DwxEntry"
+        }
+       ]
+      },
+      {
+       "name": "DwxEntry",
+       "kind": "struct",
+       "summary": "An entry of the record table: where a record is, and how big.",
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": 8,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "offset",
+         "anchor": "DwxEntry.offset",
+         "type": "u32",
+         "offset": 0,
+         "size": 4,
+         "summary": "Where the record is, from the start of the file.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "DwxEntry.record"
+         ]
+        },
+        {
+         "name": "size",
+         "anchor": "DwxEntry.size",
+         "type": "u32",
+         "offset": 4,
+         "size": 4,
+         "summary": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "record",
+         "anchor": "DwxEntry.record",
+         "type": "at offset: DwxRecord",
+         "offset": 8,
+         "size": 0,
+         "summary": "The record this entry points at.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "offset"
+         ],
+         "ref": "DwxRecord"
+        }
+       ],
+       "usedBy": [
+        "Dwx.entries"
+       ]
+      },
+      {
+       "name": "DwxRecord",
+       "kind": "struct",
+       "summary": "A drawing record: 24 bytes.",
+       "details": null,
+       "see": [
+        "DwxEntry"
+       ],
+       "spec": null,
+       "example": null,
+       "size": 24,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "kind",
+         "anchor": "DwxRecord.kind",
+         "type": "enum(u16)",
+         "offset": 0,
+         "size": 2,
+         "summary": "What the record draws.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "point",
+           "value": 0
+          },
+          {
+           "name": "line",
+           "value": 1
+          },
+          {
+           "name": "arc",
+           "value": 2
+          },
+          {
+           "name": "text",
+           "value": 3
+          },
+          {
+           "name": "group",
+           "value": 4,
+           "doc": "a group of other records"
+          }
+         ]
+        },
+        {
+         "name": "flags",
+         "anchor": "DwxRecord.flags",
+         "type": "u16",
+         "offset": 2,
+         "size": 2,
+         "summary": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "v2only",
+         "anchor": "DwxRecord.v2only",
+         "type": "computed",
+         "offset": 4,
+         "size": 0,
+         "summary": "Is the 0x8000 flag set?",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "id",
+         "anchor": "DwxRecord.id",
+         "type": "u32",
+         "offset": 4,
+         "size": 4,
+         "summary": "A unique id; the demo numbers them from 0x1000.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "name",
+         "anchor": "DwxRecord.name",
+         "type": "str(16)",
+         "offset": 8,
+         "size": 16,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": true,
+         "see": [],
+         "hidden": false
+        }
+       ],
+       "usedBy": [
+        "DwxEntry.record"
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Dwx.entries",
+       "to": "Dwx.count",
+       "kind": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "Dwx.table",
+       "kind": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "DwxEntry",
+       "kind": "type"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxEntry.offset",
+       "kind": "reads"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxRecord",
+       "kind": "type"
+      }
+     ],
+     "index": [
+      {
+       "term": "Dwx",
+       "anchor": "Dwx",
+       "kind": "type"
+      },
+      {
+       "term": "magic",
+       "anchor": "Dwx.magic",
+       "kind": "field"
+      },
+      {
+       "term": "version",
+       "anchor": "Dwx.version",
+       "kind": "field"
+      },
+      {
+       "term": "count",
+       "anchor": "Dwx.count",
+       "kind": "field"
+      },
+      {
+       "term": "headerSize",
+       "anchor": "Dwx.headerSize",
+       "kind": "field"
+      },
+      {
+       "term": "table",
+       "anchor": "Dwx.table",
+       "kind": "field"
+      },
+      {
+       "term": "entries",
+       "anchor": "Dwx.entries",
+       "kind": "field"
+      },
+      {
+       "term": "DwxEntry",
+       "anchor": "DwxEntry",
+       "kind": "type"
+      },
+      {
+       "term": "offset",
+       "anchor": "DwxEntry.offset",
+       "kind": "field"
+      },
+      {
+       "term": "size",
+       "anchor": "DwxEntry.size",
+       "kind": "field"
+      },
+      {
+       "term": "record",
+       "anchor": "DwxEntry.record",
+       "kind": "field"
+      },
+      {
+       "term": "DwxRecord",
+       "anchor": "DwxRecord",
+       "kind": "type"
+      },
+      {
+       "term": "kind",
+       "anchor": "DwxRecord.kind",
+       "kind": "field"
+      },
+      {
+       "term": "flags",
+       "anchor": "DwxRecord.flags",
+       "kind": "field"
+      },
+      {
+       "term": "v2only",
+       "anchor": "DwxRecord.v2only",
+       "kind": "field"
+      },
+      {
+       "term": "id",
+       "anchor": "DwxRecord.id",
+       "kind": "field"
+      },
+      {
+       "term": "name",
+       "anchor": "DwxRecord.name",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "df3b755f28be2fbf",
+    "builder": false
+   },
+   "deps": {
+    "id": "deps",
+    "kind": "graph",
+    "title": "What reads what",
+    "opts": {
+     "title": "What reads what",
+     "dir": "LR"
+    },
+    "value": {
+     "nodes": [
+      {
+       "id": "Dwx",
+       "label": "Dwx",
+       "type": true
+      },
+      {
+       "id": "Dwx.magic",
+       "label": "magic: magic(\"DWX1\")"
+      },
+      {
+       "id": "Dwx.version",
+       "label": "version: u16"
+      },
+      {
+       "id": "Dwx.count",
+       "label": "count: u16"
+      },
+      {
+       "id": "Dwx.headerSize",
+       "label": "headerSize: u32"
+      },
+      {
+       "id": "Dwx.table",
+       "label": "table: u32"
+      },
+      {
+       "id": "Dwx.entries",
+       "label": "entries: array(DwxEntry)"
+      },
+      {
+       "id": "DwxEntry",
+       "label": "DwxEntry",
+       "type": true
+      },
+      {
+       "id": "DwxEntry.offset",
+       "label": "offset: u32"
+      },
+      {
+       "id": "DwxEntry.size",
+       "label": "size: u32"
+      },
+      {
+       "id": "DwxEntry.record",
+       "label": "record: DwxRecord"
+      },
+      {
+       "id": "DwxRecord",
+       "label": "DwxRecord",
+       "type": true
+      },
+      {
+       "id": "DwxRecord.kind",
+       "label": "kind: enum(u16)"
+      },
+      {
+       "id": "DwxRecord.flags",
+       "label": "flags: u16"
+      },
+      {
+       "id": "DwxRecord.v2only",
+       "label": "v2only: computed"
+      },
+      {
+       "id": "DwxRecord.id",
+       "label": "id: u32"
+      },
+      {
+       "id": "DwxRecord.name",
+       "label": "name: str(16)"
+      }
+     ],
+     "edges": [
+      {
+       "from": "Dwx.table",
+       "to": "Dwx.entries",
+       "label": "reads"
+      },
+      {
+       "from": "Dwx.count",
+       "to": "Dwx.entries",
+       "label": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "DwxEntry",
+       "label": "is a"
+      },
+      {
+       "from": "DwxEntry.offset",
+       "to": "DwxEntry.record",
+       "label": "reads"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxRecord",
+       "label": "is a"
+      },
+      {
+       "from": "DwxRecord.flags",
+       "to": "DwxRecord.v2only",
+       "label": "reads"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "440a13f7e770d26e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "dwx.c: ReadRecord()",
+    "opts": {
+     "title": "dwx.c: ReadRecord()",
+     "doc": {
+      "summary": "The C function that reads one record: compare its checks with the grammar."
+     }
+    },
+    "value": [
+     {
+      "address": "0x11f9",
+      "text": "ReadRecord"
+     },
+     {
+      "address": "0x11f9",
+      "text": "{"
+     },
+     {
+      "address": "0x11fc",
+      "text": "    if (23 >=u low32(arg1)) goto L_1255;"
+     },
+     {
+      "address": "0x120c",
+      "text": "    if (1 >= low32(arg2)) goto L_124a;"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1223",
+      "text": "    if (4 <u load16(arg0)) goto L_1232;"
+     },
+     {
+      "address": "0x1232",
+      "text": "L_1232:"
+     },
+     {
+      "address": "0x123e",
+      "text": "    printf(\"%-6s %08x %.16s flags=%04x\n\");"
+     },
+     {
+      "address": "0x1249",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x124a",
+      "text": "L_124a:"
+     },
+     {
+      "address": "0x124d",
+      "text": "    if (load16((arg0 + 2)) >= 0) goto L_120e;"
+     },
+     {
+      "address": "0x1254",
+      "text": "    return 0xfffffffc;"
+     },
+     {
+      "address": "0x1255",
+      "text": "L_1255:"
+     },
+     {
+      "address": "0x125a",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x125b",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadRecord",
+     "address": "0x11f9",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "b2262b5a1356714d",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "pump-housing.dwx",
+     "gear-v2.dwx",
+     "panel-v2.dwx",
+     "bracket.dwx",
+     "legacy-flags.dwx",
+     "broken.dwx"
+    ],
+    "doc": "Which drawing to read (fixtures/dwx).",
+    "value": null
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "hex",
+   "tree",
+   "records",
+   "issues",
+   "docs",
+   "deps",
+   "code"
+  ],
+  "body": "// Describing a format: drawing files\n// A format described with ninq/fmt, from scratch, with a doc on every part: the same grammar decodes the file (each\n// field has a span, a value and its doc: hover a byte), draws its structure, writes its documentation and its\n// dependency graph. dwx.c reads the same files: the listing shows the function that checks what the grammar checks.\n// Choose broken.dwx or legacy-flags.dwx to see issues: they are reported, not thrown.\nimport { ui } from 'ninq/ui'\nimport { u16, u32, struct, array, at, magic, str, enumOf, computed, decode, src, param } from 'ninq/fmt'\n\nconst file = param.choice('file', ['pump-housing.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'bracket.dwx', 'legacy-flags.dwx', 'broken.dwx'],\n  { doc: 'Which drawing to read (fixtures/dwx).' })\n\nconst Record = struct('DwxRecord', {\n  kind: enumOf(u16, { point: 0, line: 1, arc: 2, text: 3, group: 4 }).doc({ summary: 'What the record draws.', values: { group: 'a group of other records' } }),\n  flags: u16.hex().doc('0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.'),\n  v2only: computed(r => (r.flags & 0x8000) !== 0).doc('Is the 0x8000 flag set?'),\n  id: u32.hex().doc('A unique id; the demo numbers them from 0x1000.'),\n  name: str(16).untilNul().doc((v, r) => `\"${v}\" (${16 - v.length} bytes of padding)`),\n}).endian('le').doc({ summary: 'A drawing record: 24 bytes.', see: ['DwxEntry'] })\n\nconst Entry = struct('DwxEntry', {\n  offset: u32.hex().doc('Where the record is, from the start of the file.'),\n  size: u32.doc('How big the record is; ReadRecordTable() rejects offset + size past the end.').valid((v, r) => v >= 24),\n  record: at(r => r.offset, Record).doc('The record this entry points at.'),\n}).endian('le').doc('An entry of the record table: where a record is, and how big.')\n\nconst Dwx = struct('Dwx', {\n  magic: magic('DWX1').doc('The file type; ReadHeader() returns -2 without it.'),\n  version: u16.valid(v => v <= 2).doc({ summary: 'The format version: 1 or 2.', details: 'ReadHeader() returns -3 for anything above 2.' }),\n  count: u16.doc('How many entries the table has.'),\n  headerSize: u32.doc('The size of the header: 0x20 in every file the demo writes.'),\n  table: u32.hex().doc('Where the record table starts.'),\n  entries: at(r => r.table, array(Entry).count(r => r.count)).doc('The record table: read at the offset the header gives.'),\n}).endian('le').doc({ summary: 'A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.', spec: 'tests/fixtures/ninq/demos/dwx.c', see: ['DwxEntry', 'DwxRecord'] })\n\nconst drawing = () => decode(src.file(ui.fixture(`dwx/${file.value}`)), Dwx)\nconst dwx = bin('demo:dwx')\n\nexport default ui.bench('Describing a format: drawings', {\n  controls: ui.controls(),\n  hex: s => drawing().as(ui.hex({ title: `${file.value}: bytes`, follow: 'tree', doc: 'Each field colored; hover a byte for its field, value and doc.' })),\n  tree: s => drawing().as(ui.tree({ title: `${file.value}: structure`, doc: 'Click a field to see its bytes.' })),\n  records: s => drawing().entries.select(e => ({ kind: e.record.kind, id: e.record.id, name: e.record.name, flags: e.record.flags, v2only: e.record.v2only }))\n    .as(ui.table({ title: 'Records' })),\n  issues: s => drawing().issues().length ? ui.table({ title: 'Issues' }).of(drawing().issues().map(i => ({ at: i.path, what: i.kind, message: i.message }))) : ui.note('No issues: every check passed.', { title: 'Issues' }),\n  docs: ui.docs({ title: 'Documentation' }).of(Dwx),\n  deps: ui.graph({ title: 'What reads what' }).of(Dwx),\n  code: dwx.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'dwx.c: ReadRecord()', doc: 'The C function that reads one record: compare its checks with the grammar.' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "tree": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "records": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "issues": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "deps": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "describe",
+  "title": "Describing a format: drawings",
+  "script": "// Describing a format: drawing files\n// A format described with ninq/fmt, from scratch, with a doc on every part: the same grammar decodes the file (each\n// field has a span, a value and its doc: hover a byte), draws its structure, writes its documentation and its\n// dependency graph. dwx.c reads the same files: the listing shows the function that checks what the grammar checks.\n// Choose broken.dwx or legacy-flags.dwx to see issues: they are reported, not thrown.\nimport { ui } from 'ninq/ui'\nimport { u16, u32, struct, array, at, magic, str, enumOf, computed, decode, src, param } from 'ninq/fmt'\n\nconst file = param.choice('file', ['pump-housing.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'bracket.dwx', 'legacy-flags.dwx', 'broken.dwx'],\n  { doc: 'Which drawing to read (fixtures/dwx).' })\n\nconst Record = struct('DwxRecord', {\n  kind: enumOf(u16, { point: 0, line: 1, arc: 2, text: 3, group: 4 }).doc({ summary: 'What the record draws.', values: { group: 'a group of other records' } }),\n  flags: u16.hex().doc('0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.'),\n  v2only: computed(r => (r.flags & 0x8000) !== 0).doc('Is the 0x8000 flag set?'),\n  id: u32.hex().doc('A unique id; the demo numbers them from 0x1000.'),\n  name: str(16).untilNul().doc((v, r) => `\"${v}\" (${16 - v.length} bytes of padding)`),\n}).endian('le').doc({ summary: 'A drawing record: 24 bytes.', see: ['DwxEntry'] })\n\nconst Entry = struct('DwxEntry', {\n  offset: u32.hex().doc('Where the record is, from the start of the file.'),\n  size: u32.doc('How big the record is; ReadRecordTable() rejects offset + size past the end.').valid((v, r) => v >= 24),\n  record: at(r => r.offset, Record).doc('The record this entry points at.'),\n}).endian('le').doc('An entry of the record table: where a record is, and how big.')\n\nconst Dwx = struct('Dwx', {\n  magic: magic('DWX1').doc('The file type; ReadHeader() returns -2 without it.'),\n  version: u16.valid(v => v <= 2).doc({ summary: 'The format version: 1 or 2.', details: 'ReadHeader() returns -3 for anything above 2.' }),\n  count: u16.doc('How many entries the table has.'),\n  headerSize: u32.doc('The size of the header: 0x20 in every file the demo writes.'),\n  table: u32.hex().doc('Where the record table starts.'),\n  entries: at(r => r.table, array(Entry).count(r => r.count)).doc('The record table: read at the offset the header gives.'),\n}).endian('le').doc({ summary: 'A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.', spec: 'tests/fixtures/ninq/demos/dwx.c', see: ['DwxEntry', 'DwxRecord'] })\n\nconst drawing = () => decode(src.file(ui.fixture(`dwx/${file.value}`)), Dwx)\nconst dwx = bin('demo:dwx')\n\nexport default ui.bench('Describing a format: drawings', {\n  controls: ui.controls(),\n  hex: s => drawing().as(ui.hex({ title: `${file.value}: bytes`, follow: 'tree', doc: 'Each field colored; hover a byte for its field, value and doc.' })),\n  tree: s => drawing().as(ui.tree({ title: `${file.value}: structure`, doc: 'Click a field to see its bytes.' })),\n  records: s => drawing().entries.select(e => ({ kind: e.record.kind, id: e.record.id, name: e.record.name, flags: e.record.flags, v2only: e.record.v2only }))\n    .as(ui.table({ title: 'Records' })),\n  issues: s => drawing().issues().length ? ui.table({ title: 'Issues' }).of(drawing().issues().map(i => ({ at: i.path, what: i.kind, message: i.message }))) : ui.note('No issues: every check passed.', { title: 'Issues' }),\n  docs: ui.docs({ title: 'Documentation' }).of(Dwx),\n  deps: ui.graph({ title: 'What reads what' }).of(Dwx),\n  code: dwx.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'dwx.c: ReadRecord()', doc: 'The C function that reads one record: compare its checks with the grammar.' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [44, 28, 28],\n    children: [\n      { split: 'col', sizes: [11, 51, 40], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['hex'], active: 'hex' }, { tabs: ['records', 'issues'], active: 'records' }] },\n      { tabs: ['tree', 'deps'], active: 'tree' },\n      { tabs: ['docs', 'code'], active: 'docs' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     44,
+     28,
+     28
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       50,
+       39.22
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "hex"
+        ],
+        "active": "hex"
+       },
+       {
+        "tabs": [
+         "records",
+         "issues"
+        ],
+        "active": "records"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "tree",
+       "deps"
+      ],
+      "active": "tree"
+     },
+     {
+      "tabs": [
+       "docs",
+       "code"
+      ],
+      "active": "docs"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "file",
+      "kind": "choice",
+      "choices": [
+       "pump-housing.dwx",
+       "gear-v2.dwx",
+       "panel-v2.dwx",
+       "bracket.dwx",
+       "legacy-flags.dwx",
+       "broken.dwx"
+      ],
+      "doc": "Which drawing to read (fixtures/dwx).",
+      "value": null
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "f2efc62c3680b918",
+    "builder": false
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "pump-housing.dwx: bytes",
+    "opts": {
+     "title": "pump-housing.dwx: bytes",
+     "follow": "tree",
+     "doc": {
+      "summary": "Each field colored; hover a byte for its field, value and doc."
+     }
+    },
+    "value": {
+     "hex": {
+      "hex": "44575831010005002000000020000000000000000000000000000000000000004800000018000000600000001800000078000000180000009000000018000000a8000000180000000100000000100000666c616e6765000000000000000000000200010001100000626f72650000000000000000000000000000000002100000646174756d000000000000000000000003000400031000006c6162656c00000000000000000000000400000004100000617373656d626c790000000000000000",
+      "address": "0x0",
+      "size": 192,
+      "stream": "pump-housing.dwx"
+     },
+     "fields": [
+      {
+       "name": "Dwx.magic",
+       "at": "0x0",
+       "size": 4,
+       "value": "DWX1",
+       "doc": "The file type; ReadHeader() returns -2 without it.",
+       "issue": null,
+       "kind": "magic"
+      },
+      {
+       "name": "Dwx.version",
+       "at": "0x4",
+       "size": 2,
+       "value": 1,
+       "doc": "The format version: 1 or 2.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.count",
+       "at": "0x6",
+       "size": 2,
+       "value": 5,
+       "doc": "How many entries the table has.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.headerSize",
+       "at": "0x8",
+       "size": 4,
+       "value": 32,
+       "doc": "The size of the header: 0x20 in every file the demo writes.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.table",
+       "at": "0xc",
+       "size": 4,
+       "value": "0x20",
+       "doc": "Where the record table starts.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].offset",
+       "at": "0x20",
+       "size": 4,
+       "value": "0x48",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].size",
+       "at": "0x24",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].record.kind",
+       "at": "0x48",
+       "size": 2,
+       "value": "line",
+       "doc": "What the record draws. — 1 = line",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[0].record.flags",
+       "at": "0x4a",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[0].record.v2only",
+       "at": "0x4c",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[0].record.id",
+       "at": "0x4c",
+       "size": 4,
+       "value": "0x1000",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[0].record.name",
+       "at": "0x50",
+       "size": 16,
+       "value": "flange",
+       "doc": "\"flange\" (10 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[1].offset",
+       "at": "0x28",
+       "size": 4,
+       "value": "0x60",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].size",
+       "at": "0x2c",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].record.kind",
+       "at": "0x60",
+       "size": 2,
+       "value": "arc",
+       "doc": "What the record draws. — 2 = arc",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[1].record.flags",
+       "at": "0x62",
+       "size": 2,
+       "value": "0x1",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[1].record.v2only",
+       "at": "0x64",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[1].record.id",
+       "at": "0x64",
+       "size": 4,
+       "value": "0x1001",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[1].record.name",
+       "at": "0x68",
+       "size": 16,
+       "value": "bore",
+       "doc": "\"bore\" (12 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[2].offset",
+       "at": "0x30",
+       "size": 4,
+       "value": "0x78",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].size",
+       "at": "0x34",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].record.kind",
+       "at": "0x78",
+       "size": 2,
+       "value": "point",
+       "doc": "What the record draws. — 0 = point",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[2].record.flags",
+       "at": "0x7a",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[2].record.v2only",
+       "at": "0x7c",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[2].record.id",
+       "at": "0x7c",
+       "size": 4,
+       "value": "0x1002",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[2].record.name",
+       "at": "0x80",
+       "size": 16,
+       "value": "datum",
+       "doc": "\"datum\" (11 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[3].offset",
+       "at": "0x38",
+       "size": 4,
+       "value": "0x90",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].size",
+       "at": "0x3c",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].record.kind",
+       "at": "0x90",
+       "size": 2,
+       "value": "text",
+       "doc": "What the record draws. — 3 = text",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[3].record.flags",
+       "at": "0x92",
+       "size": 2,
+       "value": "0x4",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[3].record.v2only",
+       "at": "0x94",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[3].record.id",
+       "at": "0x94",
+       "size": 4,
+       "value": "0x1003",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[3].record.name",
+       "at": "0x98",
+       "size": 16,
+       "value": "label",
+       "doc": "\"label\" (11 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      },
+      {
+       "name": "Dwx.entries[4].offset",
+       "at": "0x40",
+       "size": 4,
+       "value": "0xa8",
+       "doc": "Where the record is, from the start of the file.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].size",
+       "at": "0x44",
+       "size": 4,
+       "value": 24,
+       "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].record.kind",
+       "at": "0xa8",
+       "size": 2,
+       "value": "group",
+       "doc": "What the record draws. — 4 = group",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Dwx.entries[4].record.flags",
+       "at": "0xaa",
+       "size": 2,
+       "value": "0x0",
+       "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Dwx.entries[4].record.v2only",
+       "at": "0xac",
+       "size": 1,
+       "value": false,
+       "doc": "Is the 0x8000 flag set?",
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Dwx.entries[4].record.id",
+       "at": "0xac",
+       "size": 4,
+       "value": "0x1004",
+       "doc": "A unique id; the demo numbers them from 0x1000.",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Dwx.entries[4].record.name",
+       "at": "0xb0",
+       "size": 16,
+       "value": "assembly",
+       "doc": "\"assembly\" (8 bytes of padding)",
+       "issue": null,
+       "kind": "str"
+      }
+     ],
+     "legend": false
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d0ac0641df9ecae1",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "tree": {
+    "id": "tree",
+    "kind": "tree",
+    "title": "pump-housing.dwx: structure",
+    "opts": {
+     "title": "pump-housing.dwx: structure",
+     "doc": {
+      "summary": "Click a field to see its bytes."
+     }
+    },
+    "value": {
+     "name": "Dwx",
+     "path": "Dwx",
+     "kind": "Dwx",
+     "start": 0,
+     "end": 16,
+     "doc": "A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.",
+     "children": [
+      {
+       "name": "magic",
+       "path": "Dwx.magic",
+       "kind": "magic",
+       "start": 0,
+       "end": 4,
+       "doc": "The file type; ReadHeader() returns -2 without it.",
+       "value": "DWX1"
+      },
+      {
+       "name": "version",
+       "path": "Dwx.version",
+       "kind": "u16",
+       "start": 4,
+       "end": 6,
+       "doc": "The format version: 1 or 2.",
+       "value": 1
+      },
+      {
+       "name": "count",
+       "path": "Dwx.count",
+       "kind": "u16",
+       "start": 6,
+       "end": 8,
+       "doc": "How many entries the table has.",
+       "value": 5
+      },
+      {
+       "name": "headerSize",
+       "path": "Dwx.headerSize",
+       "kind": "u32",
+       "start": 8,
+       "end": 12,
+       "doc": "The size of the header: 0x20 in every file the demo writes.",
+       "value": 32
+      },
+      {
+       "name": "table",
+       "path": "Dwx.table",
+       "kind": "u32",
+       "start": 12,
+       "end": 16,
+       "doc": "Where the record table starts.",
+       "value": "0x20"
+      },
+      {
+       "name": "entries",
+       "path": "Dwx.entries",
+       "kind": "at(array(DwxEntry))",
+       "start": 32,
+       "end": 72,
+       "doc": "The record table: read at the offset the header gives.",
+       "children": [
+        {
+         "name": "0",
+         "path": "Dwx.entries[0]",
+         "kind": "DwxEntry",
+         "start": 32,
+         "end": 40,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[0].offset",
+           "kind": "u32",
+           "start": 32,
+           "end": 36,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x48"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[0].size",
+           "kind": "u32",
+           "start": 36,
+           "end": 40,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[0].record",
+           "kind": "at(DwxRecord)",
+           "start": 72,
+           "end": 96,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[0].record.kind",
+             "kind": "enum(u16)",
+             "start": 72,
+             "end": 74,
+             "doc": "What the record draws. — 1 = line",
+             "value": "line"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[0].record.flags",
+             "kind": "u16",
+             "start": 74,
+             "end": 76,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[0].record.v2only",
+             "kind": "computed",
+             "start": 76,
+             "end": 76,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[0].record.id",
+             "kind": "u32",
+             "start": 76,
+             "end": 80,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1000"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[0].record.name",
+             "kind": "str",
+             "start": 80,
+             "end": 96,
+             "doc": "\"flange\" (10 bytes of padding)",
+             "value": "flange"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "1",
+         "path": "Dwx.entries[1]",
+         "kind": "DwxEntry",
+         "start": 40,
+         "end": 48,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[1].offset",
+           "kind": "u32",
+           "start": 40,
+           "end": 44,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x60"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[1].size",
+           "kind": "u32",
+           "start": 44,
+           "end": 48,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[1].record",
+           "kind": "at(DwxRecord)",
+           "start": 96,
+           "end": 120,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[1].record.kind",
+             "kind": "enum(u16)",
+             "start": 96,
+             "end": 98,
+             "doc": "What the record draws. — 2 = arc",
+             "value": "arc"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[1].record.flags",
+             "kind": "u16",
+             "start": 98,
+             "end": 100,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x1"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[1].record.v2only",
+             "kind": "computed",
+             "start": 100,
+             "end": 100,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[1].record.id",
+             "kind": "u32",
+             "start": 100,
+             "end": 104,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1001"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[1].record.name",
+             "kind": "str",
+             "start": 104,
+             "end": 120,
+             "doc": "\"bore\" (12 bytes of padding)",
+             "value": "bore"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "2",
+         "path": "Dwx.entries[2]",
+         "kind": "DwxEntry",
+         "start": 48,
+         "end": 56,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[2].offset",
+           "kind": "u32",
+           "start": 48,
+           "end": 52,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x78"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[2].size",
+           "kind": "u32",
+           "start": 52,
+           "end": 56,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[2].record",
+           "kind": "at(DwxRecord)",
+           "start": 120,
+           "end": 144,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[2].record.kind",
+             "kind": "enum(u16)",
+             "start": 120,
+             "end": 122,
+             "doc": "What the record draws. — 0 = point",
+             "value": "point"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[2].record.flags",
+             "kind": "u16",
+             "start": 122,
+             "end": 124,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[2].record.v2only",
+             "kind": "computed",
+             "start": 124,
+             "end": 124,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[2].record.id",
+             "kind": "u32",
+             "start": 124,
+             "end": 128,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1002"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[2].record.name",
+             "kind": "str",
+             "start": 128,
+             "end": 144,
+             "doc": "\"datum\" (11 bytes of padding)",
+             "value": "datum"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "3",
+         "path": "Dwx.entries[3]",
+         "kind": "DwxEntry",
+         "start": 56,
+         "end": 64,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[3].offset",
+           "kind": "u32",
+           "start": 56,
+           "end": 60,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0x90"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[3].size",
+           "kind": "u32",
+           "start": 60,
+           "end": 64,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[3].record",
+           "kind": "at(DwxRecord)",
+           "start": 144,
+           "end": 168,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[3].record.kind",
+             "kind": "enum(u16)",
+             "start": 144,
+             "end": 146,
+             "doc": "What the record draws. — 3 = text",
+             "value": "text"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[3].record.flags",
+             "kind": "u16",
+             "start": 146,
+             "end": 148,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x4"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[3].record.v2only",
+             "kind": "computed",
+             "start": 148,
+             "end": 148,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[3].record.id",
+             "kind": "u32",
+             "start": 148,
+             "end": 152,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1003"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[3].record.name",
+             "kind": "str",
+             "start": 152,
+             "end": 168,
+             "doc": "\"label\" (11 bytes of padding)",
+             "value": "label"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "name": "4",
+         "path": "Dwx.entries[4]",
+         "kind": "DwxEntry",
+         "start": 64,
+         "end": 72,
+         "doc": "An entry of the record table: where a record is, and how big.",
+         "children": [
+          {
+           "name": "offset",
+           "path": "Dwx.entries[4].offset",
+           "kind": "u32",
+           "start": 64,
+           "end": 68,
+           "doc": "Where the record is, from the start of the file.",
+           "value": "0xa8"
+          },
+          {
+           "name": "size",
+           "path": "Dwx.entries[4].size",
+           "kind": "u32",
+           "start": 68,
+           "end": 72,
+           "doc": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+           "value": 24
+          },
+          {
+           "name": "record",
+           "path": "Dwx.entries[4].record",
+           "kind": "at(DwxRecord)",
+           "start": 168,
+           "end": 192,
+           "doc": "The record this entry points at.",
+           "children": [
+            {
+             "name": "kind",
+             "path": "Dwx.entries[4].record.kind",
+             "kind": "enum(u16)",
+             "start": 168,
+             "end": 170,
+             "doc": "What the record draws. — 4 = group",
+             "value": "group"
+            },
+            {
+             "name": "flags",
+             "path": "Dwx.entries[4].record.flags",
+             "kind": "u16",
+             "start": 170,
+             "end": 172,
+             "doc": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+             "value": "0x0"
+            },
+            {
+             "name": "v2only",
+             "path": "Dwx.entries[4].record.v2only",
+             "kind": "computed",
+             "start": 172,
+             "end": 172,
+             "doc": "Is the 0x8000 flag set?",
+             "value": false
+            },
+            {
+             "name": "id",
+             "path": "Dwx.entries[4].record.id",
+             "kind": "u32",
+             "start": 172,
+             "end": 176,
+             "doc": "A unique id; the demo numbers them from 0x1000.",
+             "value": "0x1004"
+            },
+            {
+             "name": "name",
+             "path": "Dwx.entries[4].record.name",
+             "kind": "str",
+             "start": 176,
+             "end": 192,
+             "doc": "\"assembly\" (8 bytes of padding)",
+             "value": "assembly"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "42897f68df644cfa",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "records": {
+    "id": "records",
+    "kind": "table",
+    "title": "Records",
+    "opts": {
+     "title": "Records"
+    },
+    "value": [
+     {
+      "kind": "line",
+      "id": 4096,
+      "name": "flange",
+      "flags": 0,
+      "v2only": false
+     },
+     {
+      "kind": "arc",
+      "id": 4097,
+      "name": "bore",
+      "flags": 1,
+      "v2only": false
+     },
+     {
+      "kind": "point",
+      "id": 4098,
+      "name": "datum",
+      "flags": 0,
+      "v2only": false
+     },
+     {
+      "kind": "text",
+      "id": 4099,
+      "name": "label",
+      "flags": 4,
+      "v2only": false
+     },
+     {
+      "kind": "group",
+      "id": 4100,
+      "name": "assembly",
+      "flags": 0,
+      "v2only": false
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e0c329aadb60bed2",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "issues": {
+    "id": "issues",
+    "kind": "markdown",
+    "title": "Issues",
+    "opts": {
+     "title": "Issues"
+    },
+    "value": "No issues: every check passed.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "66b32219bb4ff2e9",
+    "builder": true,
+    "reads": [
+     "params.file"
+    ]
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "Documentation",
+    "opts": {
+     "title": "Documentation"
+    },
+    "value": {
+     "root": "Dwx",
+     "types": [
+      {
+       "name": "Dwx",
+       "kind": "struct",
+       "summary": "A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.",
+       "details": null,
+       "see": [
+        "DwxEntry",
+        "DwxRecord"
+       ],
+       "spec": "tests/fixtures/ninq/demos/dwx.c",
+       "example": null,
+       "size": 16,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "magic",
+         "anchor": "Dwx.magic",
+         "type": "magic(\"DWX1\")",
+         "offset": 0,
+         "size": 4,
+         "summary": "The file type; ReadHeader() returns -2 without it.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"DWX1\""
+        },
+        {
+         "name": "version",
+         "anchor": "Dwx.version",
+         "type": "u16",
+         "offset": 4,
+         "size": 2,
+         "summary": "The format version: 1 or 2.",
+         "details": "ReadHeader() returns -3 for anything above 2.",
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "count",
+         "anchor": "Dwx.count",
+         "type": "u16",
+         "offset": 6,
+         "size": 2,
+         "summary": "How many entries the table has.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "Dwx.entries"
+         ]
+        },
+        {
+         "name": "headerSize",
+         "anchor": "Dwx.headerSize",
+         "type": "u32",
+         "offset": 8,
+         "size": 4,
+         "summary": "The size of the header: 0x20 in every file the demo writes.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "table",
+         "anchor": "Dwx.table",
+         "type": "u32",
+         "offset": 12,
+         "size": 4,
+         "summary": "Where the record table starts.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "Dwx.entries"
+         ]
+        },
+        {
+         "name": "entries",
+         "anchor": "Dwx.entries",
+         "type": "DwxEntry[count from count]",
+         "offset": 16,
+         "size": 0,
+         "summary": "The record table: read at the offset the header gives.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "count",
+          "table"
+         ],
+         "ref": "DwxEntry"
+        }
+       ]
+      },
+      {
+       "name": "DwxEntry",
+       "kind": "struct",
+       "summary": "An entry of the record table: where a record is, and how big.",
+       "details": null,
+       "see": [],
+       "spec": null,
+       "example": null,
+       "size": 8,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "offset",
+         "anchor": "DwxEntry.offset",
+         "type": "u32",
+         "offset": 0,
+         "size": 4,
+         "summary": "Where the record is, from the start of the file.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "readBy": [
+          "DwxEntry.record"
+         ]
+        },
+        {
+         "name": "size",
+         "anchor": "DwxEntry.size",
+         "type": "u32",
+         "offset": 4,
+         "size": 4,
+         "summary": "How big the record is; ReadRecordTable() rejects offset + size past the end.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "record",
+         "anchor": "DwxEntry.record",
+         "type": "at offset: DwxRecord",
+         "offset": 8,
+         "size": 0,
+         "summary": "The record this entry points at.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "offset"
+         ],
+         "ref": "DwxRecord"
+        }
+       ],
+       "usedBy": [
+        "Dwx.entries"
+       ]
+      },
+      {
+       "name": "DwxRecord",
+       "kind": "struct",
+       "summary": "A drawing record: 24 bytes.",
+       "details": null,
+       "see": [
+        "DwxEntry"
+       ],
+       "spec": null,
+       "example": null,
+       "size": 24,
+       "endian": "le",
+       "fields": [
+        {
+         "name": "kind",
+         "anchor": "DwxRecord.kind",
+         "type": "enum(u16)",
+         "offset": 0,
+         "size": 2,
+         "summary": "What the record draws.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "point",
+           "value": 0
+          },
+          {
+           "name": "line",
+           "value": 1
+          },
+          {
+           "name": "arc",
+           "value": 2
+          },
+          {
+           "name": "text",
+           "value": 3
+          },
+          {
+           "name": "group",
+           "value": 4,
+           "doc": "a group of other records"
+          }
+         ]
+        },
+        {
+         "name": "flags",
+         "anchor": "DwxRecord.flags",
+         "type": "u16",
+         "offset": 2,
+         "size": 2,
+         "summary": "0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "v2only",
+         "anchor": "DwxRecord.v2only",
+         "type": "computed",
+         "offset": 4,
+         "size": 0,
+         "summary": "Is the 0x8000 flag set?",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "id",
+         "anchor": "DwxRecord.id",
+         "type": "u32",
+         "offset": 4,
+         "size": 4,
+         "summary": "A unique id; the demo numbers them from 0x1000.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "name",
+         "anchor": "DwxRecord.name",
+         "type": "str(16)",
+         "offset": 8,
+         "size": 16,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": true,
+         "see": [],
+         "hidden": false
+        }
+       ],
+       "usedBy": [
+        "DwxEntry.record"
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Dwx.entries",
+       "to": "Dwx.count",
+       "kind": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "Dwx.table",
+       "kind": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "DwxEntry",
+       "kind": "type"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxEntry.offset",
+       "kind": "reads"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxRecord",
+       "kind": "type"
+      }
+     ],
+     "index": [
+      {
+       "term": "Dwx",
+       "anchor": "Dwx",
+       "kind": "type"
+      },
+      {
+       "term": "magic",
+       "anchor": "Dwx.magic",
+       "kind": "field"
+      },
+      {
+       "term": "version",
+       "anchor": "Dwx.version",
+       "kind": "field"
+      },
+      {
+       "term": "count",
+       "anchor": "Dwx.count",
+       "kind": "field"
+      },
+      {
+       "term": "headerSize",
+       "anchor": "Dwx.headerSize",
+       "kind": "field"
+      },
+      {
+       "term": "table",
+       "anchor": "Dwx.table",
+       "kind": "field"
+      },
+      {
+       "term": "entries",
+       "anchor": "Dwx.entries",
+       "kind": "field"
+      },
+      {
+       "term": "DwxEntry",
+       "anchor": "DwxEntry",
+       "kind": "type"
+      },
+      {
+       "term": "offset",
+       "anchor": "DwxEntry.offset",
+       "kind": "field"
+      },
+      {
+       "term": "size",
+       "anchor": "DwxEntry.size",
+       "kind": "field"
+      },
+      {
+       "term": "record",
+       "anchor": "DwxEntry.record",
+       "kind": "field"
+      },
+      {
+       "term": "DwxRecord",
+       "anchor": "DwxRecord",
+       "kind": "type"
+      },
+      {
+       "term": "kind",
+       "anchor": "DwxRecord.kind",
+       "kind": "field"
+      },
+      {
+       "term": "flags",
+       "anchor": "DwxRecord.flags",
+       "kind": "field"
+      },
+      {
+       "term": "v2only",
+       "anchor": "DwxRecord.v2only",
+       "kind": "field"
+      },
+      {
+       "term": "id",
+       "anchor": "DwxRecord.id",
+       "kind": "field"
+      },
+      {
+       "term": "name",
+       "anchor": "DwxRecord.name",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "df3b755f28be2fbf",
+    "builder": false
+   },
+   "deps": {
+    "id": "deps",
+    "kind": "graph",
+    "title": "What reads what",
+    "opts": {
+     "title": "What reads what",
+     "dir": "LR"
+    },
+    "value": {
+     "nodes": [
+      {
+       "id": "Dwx",
+       "label": "Dwx",
+       "type": true
+      },
+      {
+       "id": "Dwx.magic",
+       "label": "magic: magic(\"DWX1\")"
+      },
+      {
+       "id": "Dwx.version",
+       "label": "version: u16"
+      },
+      {
+       "id": "Dwx.count",
+       "label": "count: u16"
+      },
+      {
+       "id": "Dwx.headerSize",
+       "label": "headerSize: u32"
+      },
+      {
+       "id": "Dwx.table",
+       "label": "table: u32"
+      },
+      {
+       "id": "Dwx.entries",
+       "label": "entries: array(DwxEntry)"
+      },
+      {
+       "id": "DwxEntry",
+       "label": "DwxEntry",
+       "type": true
+      },
+      {
+       "id": "DwxEntry.offset",
+       "label": "offset: u32"
+      },
+      {
+       "id": "DwxEntry.size",
+       "label": "size: u32"
+      },
+      {
+       "id": "DwxEntry.record",
+       "label": "record: DwxRecord"
+      },
+      {
+       "id": "DwxRecord",
+       "label": "DwxRecord",
+       "type": true
+      },
+      {
+       "id": "DwxRecord.kind",
+       "label": "kind: enum(u16)"
+      },
+      {
+       "id": "DwxRecord.flags",
+       "label": "flags: u16"
+      },
+      {
+       "id": "DwxRecord.v2only",
+       "label": "v2only: computed"
+      },
+      {
+       "id": "DwxRecord.id",
+       "label": "id: u32"
+      },
+      {
+       "id": "DwxRecord.name",
+       "label": "name: str(16)"
+      }
+     ],
+     "edges": [
+      {
+       "from": "Dwx.table",
+       "to": "Dwx.entries",
+       "label": "reads"
+      },
+      {
+       "from": "Dwx.count",
+       "to": "Dwx.entries",
+       "label": "reads"
+      },
+      {
+       "from": "Dwx.entries",
+       "to": "DwxEntry",
+       "label": "is a"
+      },
+      {
+       "from": "DwxEntry.offset",
+       "to": "DwxEntry.record",
+       "label": "reads"
+      },
+      {
+       "from": "DwxEntry.record",
+       "to": "DwxRecord",
+       "label": "is a"
+      },
+      {
+       "from": "DwxRecord.flags",
+       "to": "DwxRecord.v2only",
+       "label": "reads"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "440a13f7e770d26e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "dwx.c: ReadRecord()",
+    "opts": {
+     "title": "dwx.c: ReadRecord()",
+     "doc": {
+      "summary": "The C function that reads one record: compare its checks with the grammar."
+     }
+    },
+    "value": [
+     {
+      "address": "0x11f9",
+      "text": "ReadRecord"
+     },
+     {
+      "address": "0x11f9",
+      "text": "{"
+     },
+     {
+      "address": "0x11fc",
+      "text": "    if (23 >=u low32(arg1)) goto L_1255;"
+     },
+     {
+      "address": "0x120c",
+      "text": "    if (1 >= low32(arg2)) goto L_124a;"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1223",
+      "text": "    if (4 <u load16(arg0)) goto L_1232;"
+     },
+     {
+      "address": "0x1232",
+      "text": "L_1232:"
+     },
+     {
+      "address": "0x123e",
+      "text": "    printf(\"%-6s %08x %.16s flags=%04x\n\");"
+     },
+     {
+      "address": "0x1249",
+      "text": "    return 0;"
+     },
+     {
+      "address": "0x124a",
+      "text": "L_124a:"
+     },
+     {
+      "address": "0x124d",
+      "text": "    if (load16((arg0 + 2)) >= 0) goto L_120e;"
+     },
+     {
+      "address": "0x1254",
+      "text": "    return 0xfffffffc;"
+     },
+     {
+      "address": "0x1255",
+      "text": "L_1255:"
+     },
+     {
+      "address": "0x125a",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x125b",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "dwxread"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ReadRecord",
+     "address": "0x11f9",
+     "calls": []
+    },
+    "ms": 8,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/dwxread"
+    ],
+    "tags": [
+     "file:dwxread"
+    ],
+    "hash": "b2262b5a1356714d",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "file",
+    "kind": "choice",
+    "choices": [
+     "pump-housing.dwx",
+     "gear-v2.dwx",
+     "panel-v2.dwx",
+     "bracket.dwx",
+     "legacy-flags.dwx",
+     "broken.dwx"
+    ],
+    "doc": "Which drawing to read (fixtures/dwx).",
+    "value": null
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 45,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "hex",
+   "tree",
+   "records",
+   "issues",
+   "docs",
+   "deps",
+   "code"
+  ],
+  "body": "// Describing a format: drawing files\n// A format described with ninq/fmt, from scratch, with a doc on every part: the same grammar decodes the file (each\n// field has a span, a value and its doc: hover a byte), draws its structure, writes its documentation and its\n// dependency graph. dwx.c reads the same files: the listing shows the function that checks what the grammar checks.\n// Choose broken.dwx or legacy-flags.dwx to see issues: they are reported, not thrown.\nimport { ui } from 'ninq/ui'\nimport { u16, u32, struct, array, at, magic, str, enumOf, computed, decode, src, param } from 'ninq/fmt'\n\nconst file = param.choice('file', ['pump-housing.dwx', 'gear-v2.dwx', 'panel-v2.dwx', 'bracket.dwx', 'legacy-flags.dwx', 'broken.dwx'],\n  { doc: 'Which drawing to read (fixtures/dwx).' })\n\nconst Record = struct('DwxRecord', {\n  kind: enumOf(u16, { point: 0, line: 1, arc: 2, text: 3, group: 4 }).doc({ summary: 'What the record draws.', values: { group: 'a group of other records' } }),\n  flags: u16.hex().doc('0x8000 marks a version-2 feature: ReadRecord() rejects it in version 1 files.'),\n  v2only: computed(r => (r.flags & 0x8000) !== 0).doc('Is the 0x8000 flag set?'),\n  id: u32.hex().doc('A unique id; the demo numbers them from 0x1000.'),\n  name: str(16).untilNul().doc((v, r) => `\"${v}\" (${16 - v.length} bytes of padding)`),\n}).endian('le').doc({ summary: 'A drawing record: 24 bytes.', see: ['DwxEntry'] })\n\nconst Entry = struct('DwxEntry', {\n  offset: u32.hex().doc('Where the record is, from the start of the file.'),\n  size: u32.doc('How big the record is; ReadRecordTable() rejects offset + size past the end.').valid((v, r) => v >= 24),\n  record: at(r => r.offset, Record).doc('The record this entry points at.'),\n}).endian('le').doc('An entry of the record table: where a record is, and how big.')\n\nconst Dwx = struct('Dwx', {\n  magic: magic('DWX1').doc('The file type; ReadHeader() returns -2 without it.'),\n  version: u16.valid(v => v <= 2).doc({ summary: 'The format version: 1 or 2.', details: 'ReadHeader() returns -3 for anything above 2.' }),\n  count: u16.doc('How many entries the table has.'),\n  headerSize: u32.doc('The size of the header: 0x20 in every file the demo writes.'),\n  table: u32.hex().doc('Where the record table starts.'),\n  entries: at(r => r.table, array(Entry).count(r => r.count)).doc('The record table: read at the offset the header gives.'),\n}).endian('le').doc({ summary: 'A drawing file: a 16-byte header, a table of (offset, size) entries, then 24-byte records.', spec: 'tests/fixtures/ninq/demos/dwx.c', see: ['DwxEntry', 'DwxRecord'] })\n\nconst drawing = () => decode(src.file(ui.fixture(`dwx/${file.value}`)), Dwx)\nconst dwx = bin('demo:dwx')\n\nexport default ui.bench('Describing a format: drawings', {\n  controls: ui.controls(),\n  hex: s => drawing().as(ui.hex({ title: `${file.value}: bytes`, follow: 'tree', doc: 'Each field colored; hover a byte for its field, value and doc.' })),\n  tree: s => drawing().as(ui.tree({ title: `${file.value}: structure`, doc: 'Click a field to see its bytes.' })),\n  records: s => drawing().entries.select(e => ({ kind: e.record.kind, id: e.record.id, name: e.record.name, flags: e.record.flags, v2only: e.record.v2only }))\n    .as(ui.table({ title: 'Records' })),\n  issues: s => drawing().issues().length ? ui.table({ title: 'Issues' }).of(drawing().issues().map(i => ({ at: i.path, what: i.kind, message: i.message }))) : ui.note('No issues: every check passed.', { title: 'Issues' }),\n  docs: ui.docs({ title: 'Documentation' }).of(Dwx),\n  deps: ui.graph({ title: 'What reads what' }).of(Dwx),\n  code: dwx.fn('ReadRecord').il('hlil').as(ui.listing({ title: 'dwx.c: ReadRecord()', doc: 'The C function that reads one record: compare its checks with the grammar.' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "tree": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "records": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "issues": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.file"
+     ],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "deps": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:dwxread"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Describing a format: drawings",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Describing a format: drawings.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": "Each field colored; hover a byte for its field, value and doc.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "tree",
+      "anchor": "Tiles.tree",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": "Click a field to see its bytes.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "records",
+      "anchor": "Tiles.records",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "issues",
+      "anchor": "Tiles.issues",
+      "type": "ui.markdown",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "docs",
+      "anchor": "Tiles.docs",
+      "type": "ui.docs",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "deps",
+      "anchor": "Tiles.deps",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": "The C function that reads one record: compare its checks with the grammar.",
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "file",
+      "anchor": "Parameters.file",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": "Which drawing to read (fixtures/dwx).",
+      "units": null,
+      "values": [
+       {
+        "name": "pump-housing.dwx",
+        "value": "pump-housing.dwx"
+       },
+       {
+        "name": "gear-v2.dwx",
+        "value": "gear-v2.dwx"
+       },
+       {
+        "name": "panel-v2.dwx",
+        "value": "panel-v2.dwx"
+       },
+       {
+        "name": "bracket.dwx",
+        "value": "bracket.dwx"
+       },
+       {
+        "name": "legacy-flags.dwx",
+        "value": "legacy-flags.dwx"
+       },
+       {
+        "name": "broken.dwx",
+        "value": "broken.dwx"
+       }
+      ],
+      "readBy": [
+       "Tiles.hex",
+       "Tiles.tree",
+       "Tiles.records",
+       "Tiles.issues"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

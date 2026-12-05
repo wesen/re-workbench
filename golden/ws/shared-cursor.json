@@ -1,0 +1,1009 @@
+{
+ "name": "shared-cursor",
+ "ms": 56,
+ "full": {
+  "name": "shared-cursor",
+  "title": "One cursor, two benches: demo:proto",
+  "script": "// One cursor, two benches\n// ui.cursor('proto', { shared: true }) is a cursor of the project: every bench that declares it follows the same\n// one. Make a second workspace from this preset (New → this one again), open each in its own browser tab or window,\n// and move in either: the other follows. Each bench keeps its own view (pseudo-C, IL or asm) in a slice of its own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst cur = ui.cursor('proto', { fn: 'dispatch', shared: true })\nui.effect('proto/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// this bench's own choice: which listing to show\nconst view = ui.slice('view', { initial: 'hlil', reducers: { set: (v, a) => a.value } })\n\nexport default ui.bench('One cursor, two benches: demo:proto', {\n  pick: ui.buttons([\n    { label: 'pseudo-C', do: view.set({ value: 'hlil' }) },\n    { label: 'IL', do: view.set({ value: 'mlil' }) },\n    { label: 'asm', do: view.set({ value: 'asm' }) },\n  ]),\n  graph: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (shared cursor)', dir: 'LR', sync: 'proto' })),\n  code: s => proto.fn(s.proto.fn).il(s.view).as(ui.listing({ title: `${s.proto.fn}: ${s.view}`, sync: 'proto' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [45, 55],\n    children: [\n      { split: 'col', sizes: [12, 88], children: [{ tabs: ['pick'], active: 'pick' }, { tabs: ['graph'], active: 'graph' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     45,
+     55
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       88
+      ],
+      "children": [
+       {
+        "tabs": [
+         "pick"
+        ],
+        "active": "pick"
+       },
+       {
+        "tabs": [
+         "graph"
+        ],
+        "active": "graph"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "proto": {
+    "fn": "dispatch",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "view": "hlil",
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "pick": {
+    "id": "pick",
+    "kind": "buttons",
+    "title": "pick",
+    "opts": {
+     "buttons": [
+      {
+       "label": "pseudo-C",
+       "actions": [
+        {
+         "value": "hlil",
+         "type": "view/set"
+        }
+       ]
+      },
+      {
+       "label": "IL",
+       "actions": [
+        {
+         "value": "mlil",
+         "type": "view/set"
+        }
+       ]
+      },
+      {
+       "label": "asm",
+       "actions": [
+        {
+         "value": "asm",
+         "type": "view/set"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "6767d224832abd1b",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "Call graph (shared cursor)",
+    "opts": {
+     "title": "Call graph (shared cursor)",
+     "dir": "LR",
+     "sync": "proto"
+    },
+    "value": [
+     {
+      "from": "frame_done",
+      "to": "crc16",
+      "at": "0x1349",
+      "kind": "direct"
+     },
+     {
+      "from": "frame_done",
+      "to": "dispatch",
+      "at": "0x138c",
+      "kind": "direct"
+     },
+     {
+      "from": "rx_byte",
+      "to": "frame_done",
+      "at": "0x146d",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "rx_byte",
+      "at": "0x147d",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "1c23b389438d6c9c",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "dispatch: hlil",
+    "opts": {
+     "title": "dispatch: hlil",
+     "sync": "proto"
+    },
+    "value": [
+     {
+      "address": "0x128c",
+      "text": "dispatch"
+     },
+     {
+      "address": "0x128c",
+      "text": "{"
+     },
+     {
+      "address": "0x1297",
+      "text": "    if (low8(arg0) == 1) goto L_12cb;"
+     },
+     {
+      "address": "0x129b",
+      "text": "    if (low8(arg0) == 33) goto L_12e5;"
+     },
+     {
+      "address": "0x129f",
+      "text": "    if (low8(arg0) == 48) goto L_12ec;"
+     },
+     {
+      "address": "0x12a3",
+      "text": "    if (low8(arg0) == 49) goto L_12f3;"
+     },
+     {
+      "address": "0x12a7",
+      "text": "    if (low8(arg0) == 64) goto L_12c4;"
+     },
+     {
+      "address": "0x12b8",
+      "text": "    printf(\"unknown command 0x%02x\n\");"
+     },
+     {
+      "address": "0x12c2",
+      "text": "L_12c2:"
+     },
+     {
+      "address": "0x12c3",
+      "text": "    return one of(0xffffffff, result(call through a pointer));"
+     },
+     {
+      "address": "0x12c4",
+      "text": "L_12c4:"
+     },
+     {
+      "address": "0x12c9",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12cb",
+      "text": "L_12cb:"
+     },
+     {
+      "address": "0x12d0",
+      "text": "L_12d0:"
+     },
+     {
+      "address": "0x12df",
+      "text": "    (*load64((((low32(one of(...)) + (low32(one of(...)) * 2)) * 8) + 0x3d28)))(arg1, low32(arg2), arg2, low32(one of(0, 1, 2, 3, 4)) + (low32(one of(...)) * 2));"
+     },
+     {
+      "address": "0x12e3",
+      "text": "    goto L_12c2;"
+     },
+     {
+      "address": "0x12e5",
+      "text": "L_12e5:"
+     },
+     {
+      "address": "0x12ea",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12ec",
+      "text": "L_12ec:"
+     },
+     {
+      "address": "0x12f1",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12f3",
+      "text": "L_12f3:"
+     },
+     {
+      "address": "0x12f8",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12fa",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "dispatch",
+     "address": "0x128c",
+     "calls": []
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "24869145ffd92f3f",
+    "builder": true,
+    "reads": [
+     "proto.fn",
+     "view"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 42,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "proto"
+  ],
+  "slices": {
+   "proto": {
+    "cursor": true,
+    "initial": {
+     "fn": "dispatch",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "scope": "project"
+   },
+   "view": {
+    "initial": "hlil",
+    "reducers": {
+     "set": "(v, a) => a.value"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [
+   "proto/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "pick",
+   "graph",
+   "code"
+  ],
+  "body": "// One cursor, two benches\n// ui.cursor('proto', { shared: true }) is a cursor of the project: every bench that declares it follows the same\n// one. Make a second workspace from this preset (New → this one again), open each in its own browser tab or window,\n// and move in either: the other follows. Each bench keeps its own view (pseudo-C, IL or asm) in a slice of its own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst cur = ui.cursor('proto', { fn: 'dispatch', shared: true })\nui.effect('proto/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// this bench's own choice: which listing to show\nconst view = ui.slice('view', { initial: 'hlil', reducers: { set: (v, a) => a.value } })\n\nexport default ui.bench('One cursor, two benches: demo:proto', {\n  pick: ui.buttons([\n    { label: 'pseudo-C', do: view.set({ value: 'hlil' }) },\n    { label: 'IL', do: view.set({ value: 'mlil' }) },\n    { label: 'asm', do: view.set({ value: 'asm' }) },\n  ]),\n  graph: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (shared cursor)', dir: 'LR', sync: 'proto' })),\n  code: s => proto.fn(s.proto.fn).il(s.view).as(ui.listing({ title: `${s.proto.fn}: ${s.view}`, sync: 'proto' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "proto": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "project"
+    },
+    "view": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "set"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "proto/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "pick": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "proto.fn",
+      "view"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "shared-cursor",
+  "title": "One cursor, two benches: demo:proto",
+  "script": "// One cursor, two benches\n// ui.cursor('proto', { shared: true }) is a cursor of the project: every bench that declares it follows the same\n// one. Make a second workspace from this preset (New → this one again), open each in its own browser tab or window,\n// and move in either: the other follows. Each bench keeps its own view (pseudo-C, IL or asm) in a slice of its own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst cur = ui.cursor('proto', { fn: 'dispatch', shared: true })\nui.effect('proto/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// this bench's own choice: which listing to show\nconst view = ui.slice('view', { initial: 'hlil', reducers: { set: (v, a) => a.value } })\n\nexport default ui.bench('One cursor, two benches: demo:proto', {\n  pick: ui.buttons([\n    { label: 'pseudo-C', do: view.set({ value: 'hlil' }) },\n    { label: 'IL', do: view.set({ value: 'mlil' }) },\n    { label: 'asm', do: view.set({ value: 'asm' }) },\n  ]),\n  graph: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (shared cursor)', dir: 'LR', sync: 'proto' })),\n  code: s => proto.fn(s.proto.fn).il(s.view).as(ui.listing({ title: `${s.proto.fn}: ${s.view}`, sync: 'proto' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [45, 55],\n    children: [\n      { split: 'col', sizes: [12, 88], children: [{ tabs: ['pick'], active: 'pick' }, { tabs: ['graph'], active: 'graph' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     45,
+     55
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       88
+      ],
+      "children": [
+       {
+        "tabs": [
+         "pick"
+        ],
+        "active": "pick"
+       },
+       {
+        "tabs": [
+         "graph"
+        ],
+        "active": "graph"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "proto": {
+    "fn": "dispatch",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "view": "hlil",
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "pick": {
+    "id": "pick",
+    "kind": "buttons",
+    "title": "pick",
+    "opts": {
+     "buttons": [
+      {
+       "label": "pseudo-C",
+       "actions": [
+        {
+         "value": "hlil",
+         "type": "view/set"
+        }
+       ]
+      },
+      {
+       "label": "IL",
+       "actions": [
+        {
+         "value": "mlil",
+         "type": "view/set"
+        }
+       ]
+      },
+      {
+       "label": "asm",
+       "actions": [
+        {
+         "value": "asm",
+         "type": "view/set"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "6767d224832abd1b",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "Call graph (shared cursor)",
+    "opts": {
+     "title": "Call graph (shared cursor)",
+     "dir": "LR",
+     "sync": "proto"
+    },
+    "value": [
+     {
+      "from": "frame_done",
+      "to": "crc16",
+      "at": "0x1349",
+      "kind": "direct"
+     },
+     {
+      "from": "frame_done",
+      "to": "dispatch",
+      "at": "0x138c",
+      "kind": "direct"
+     },
+     {
+      "from": "rx_byte",
+      "to": "frame_done",
+      "at": "0x146d",
+      "kind": "direct"
+     },
+     {
+      "from": "main",
+      "to": "rx_byte",
+      "at": "0x147d",
+      "kind": "direct"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "1c23b389438d6c9c",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "dispatch: hlil",
+    "opts": {
+     "title": "dispatch: hlil",
+     "sync": "proto"
+    },
+    "value": [
+     {
+      "address": "0x128c",
+      "text": "dispatch"
+     },
+     {
+      "address": "0x128c",
+      "text": "{"
+     },
+     {
+      "address": "0x1297",
+      "text": "    if (low8(arg0) == 1) goto L_12cb;"
+     },
+     {
+      "address": "0x129b",
+      "text": "    if (low8(arg0) == 33) goto L_12e5;"
+     },
+     {
+      "address": "0x129f",
+      "text": "    if (low8(arg0) == 48) goto L_12ec;"
+     },
+     {
+      "address": "0x12a3",
+      "text": "    if (low8(arg0) == 49) goto L_12f3;"
+     },
+     {
+      "address": "0x12a7",
+      "text": "    if (low8(arg0) == 64) goto L_12c4;"
+     },
+     {
+      "address": "0x12b8",
+      "text": "    printf(\"unknown command 0x%02x\n\");"
+     },
+     {
+      "address": "0x12c2",
+      "text": "L_12c2:"
+     },
+     {
+      "address": "0x12c3",
+      "text": "    return one of(0xffffffff, result(call through a pointer));"
+     },
+     {
+      "address": "0x12c4",
+      "text": "L_12c4:"
+     },
+     {
+      "address": "0x12c9",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12cb",
+      "text": "L_12cb:"
+     },
+     {
+      "address": "0x12d0",
+      "text": "L_12d0:"
+     },
+     {
+      "address": "0x12df",
+      "text": "    (*load64((((low32(one of(...)) + (low32(one of(...)) * 2)) * 8) + 0x3d28)))(arg1, low32(arg2), arg2, low32(one of(0, 1, 2, 3, 4)) + (low32(one of(...)) * 2));"
+     },
+     {
+      "address": "0x12e3",
+      "text": "    goto L_12c2;"
+     },
+     {
+      "address": "0x12e5",
+      "text": "L_12e5:"
+     },
+     {
+      "address": "0x12ea",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12ec",
+      "text": "L_12ec:"
+     },
+     {
+      "address": "0x12f1",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12f3",
+      "text": "L_12f3:"
+     },
+     {
+      "address": "0x12f8",
+      "text": "    goto L_12d0;"
+     },
+     {
+      "address": "0x12fa",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "dispatch",
+     "address": "0x128c",
+     "calls": []
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "24869145ffd92f3f",
+    "builder": true,
+    "reads": [
+     "proto.fn",
+     "view"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 42,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "proto"
+  ],
+  "slices": {
+   "proto": {
+    "cursor": true,
+    "initial": {
+     "fn": "dispatch",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "scope": "project"
+   },
+   "view": {
+    "initial": "hlil",
+    "reducers": {
+     "set": "(v, a) => a.value"
+    },
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [
+   "proto/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "pick",
+   "graph",
+   "code"
+  ],
+  "body": "// One cursor, two benches\n// ui.cursor('proto', { shared: true }) is a cursor of the project: every bench that declares it follows the same\n// one. Make a second workspace from this preset (New → this one again), open each in its own browser tab or window,\n// and move in either: the other follows. Each bench keeps its own view (pseudo-C, IL or asm) in a slice of its own.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst cur = ui.cursor('proto', { fn: 'dispatch', shared: true })\nui.effect('proto/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\n// this bench's own choice: which listing to show\nconst view = ui.slice('view', { initial: 'hlil', reducers: { set: (v, a) => a.value } })\n\nexport default ui.bench('One cursor, two benches: demo:proto', {\n  pick: ui.buttons([\n    { label: 'pseudo-C', do: view.set({ value: 'hlil' }) },\n    { label: 'IL', do: view.set({ value: 'mlil' }) },\n    { label: 'asm', do: view.set({ value: 'asm' }) },\n  ]),\n  graph: proto.callgraph().edges()\n    .where(e => e.from !== '_start' && e.to !== 'deregister_tm_clones' && e.to !== 'register_tm_clones')\n    .as(ui.graph({ title: 'Call graph (shared cursor)', dir: 'LR', sync: 'proto' })),\n  code: s => proto.fn(s.proto.fn).il(s.view).as(ui.listing({ title: `${s.proto.fn}: ${s.view}`, sync: 'proto' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "proto": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "project"
+    },
+    "view": {
+     "runs": "page + server",
+     "kind": "slice",
+     "reducers": [
+      "set"
+     ],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "proto/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "pick": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "proto.fn",
+      "view"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "One cursor, two benches: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of One cursor, two benches: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "pick",
+      "anchor": "Tiles.pick",
+      "type": "ui.buttons",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "graph",
+      "anchor": "Tiles.graph",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "proto",
+       "view"
+      ],
+      "details": "built alone when what it reads changes"
+     }
+    ]
+   },
+   {
+    "name": "proto",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.graph",
+     "Tiles.code"
+    ],
+    "spec": "shared by every bench of the project",
+    "fields": [
+     {
+      "name": "proto/goto",
+      "anchor": "proto.proto/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "proto/back",
+      "anchor": "proto.proto/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "proto/forward",
+      "anchor": "proto.proto/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "view",
+    "kind": "slice",
+    "summary": "A slice of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.code"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "view/set",
+      "anchor": "view.view/set",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "proto",
+    "anchor": "proto",
+    "kind": "cursor"
+   },
+   {
+    "term": "view",
+    "anchor": "view",
+    "kind": "slice"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

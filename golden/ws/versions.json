@@ -1,0 +1,1127 @@
+{
+ "name": "versions",
+ "ms": 138,
+ "full": {
+  "name": "versions",
+  "title": "13.50 vs 13.51: the CopyMode rule",
+  "script": "// Two versions of a rule\n// When does the toy convert manager force CopyMode to 3? summarize() explores UpdateCopyMode() with the two settings\n// it reads as symbolic inputs, for 13.50 and 13.51; the heat map shows the output for every input. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst force = ver => bin(`epson:EPConvertManager@${ver}`).fn('CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()')\nconst rule = ver => force(ver).summarize(f => f.call('CCFMutableDictionary::SetValue').arg(2), {\n  inputs: {\n    collate: v.result(code.call('CFDictionaryGetValue', v.any, v.text('com.apple.print.PrintSettings.PMCopyCollate'))),\n    hardware: v.result(code.call('CFDictionaryGetValue', v.any, v.text('HardwareOption'))),\n  },\n})\nconst grid = ver => rule(ver).over({ collate: [0, 1], hardware: [0, 1, 2] })\n  .select(r => ({ input: `${ver} · collate=${r.collate}`, hardware: `hardware=${r.hardware}`, copyMode: r.output === 'not reached' ? null : r.output }))\nconst filters = bin('epson:rastertoescpII@13.50').compare(bin('epson:rastertoescpII@13.51'))\n\nexport default ui.bench('13.50 vs 13.51: the CopyMode rule', {\n  heat: grid('13.50').concat(grid('13.51')).as(ui.heat({ title: 'CopyMode forced to (empty: unchanged)', rows: 'input', cols: 'hardware', value: 'copyMode' })),\n  paths: rule('13.51').over({ collate: [0, 1], hardware: [0, 1, 2] }).as(ui.table({ title: 'Every input → output (13.51)' })),\n  code: force('13.51').il('hlil').as(ui.listing({ title: 'UpdateCopyMode() in 13.51' })),\n  filter: filters.where(r => r.status !== 'same').select(r => ({ fn: r.fn, similarity: r.similarity, strings: r.delta.strings })).as(ui.table({ title: 'And in the filter' })),\n  filterDiff: filters.fn('CRasterToESCP::InitializeSkipPageSettings()').as(ui.diff({ title: 'InitializeSkipPageSettings(): 13.50 ↔ 13.51' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 54],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['heat', 'paths'], active: 'heat' }, { tabs: ['filter'], active: 'filter' }] },\n      { tabs: ['code', 'filterDiff'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     54
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "heat",
+         "paths"
+        ],
+        "active": "heat"
+       },
+       {
+        "tabs": [
+         "filter"
+        ],
+        "active": "filter"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code",
+       "filterDiff"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "heat": {
+    "id": "heat",
+    "kind": "heat",
+    "title": "CopyMode forced to (empty: unchanged)",
+    "opts": {
+     "title": "CopyMode forced to (empty: unchanged)",
+     "rows": "input",
+     "cols": "hardware",
+     "value": "copyMode"
+    },
+    "value": [
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=2",
+      "copyMode": 3
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=2",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=1",
+      "copyMode": 3
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=2",
+      "copyMode": 3
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=2",
+      "copyMode": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 18,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "e105dc3aaadfeff2",
+    "builder": false
+   },
+   "paths": {
+    "id": "paths",
+    "kind": "table",
+    "title": "Every input → output (13.51)",
+    "opts": {
+     "title": "Every input → output (13.51)"
+    },
+    "value": [
+     {
+      "collate": 0,
+      "hardware": 0,
+      "output": "not reached"
+     },
+     {
+      "collate": 0,
+      "hardware": 1,
+      "output": 3
+     },
+     {
+      "collate": 0,
+      "hardware": 2,
+      "output": 3
+     },
+     {
+      "collate": 1,
+      "hardware": 0,
+      "output": "not reached"
+     },
+     {
+      "collate": 1,
+      "hardware": 1,
+      "output": "not reached"
+     },
+     {
+      "collate": 1,
+      "hardware": 2,
+      "output": "not reached"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "538661af5eeb450e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "UpdateCopyMode() in 13.51",
+    "opts": {
+     "title": "UpdateCopyMode() in 13.51"
+    },
+    "value": [
+     {
+      "address": "0x1238",
+      "text": "CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()"
+     },
+     {
+      "address": "0x1238",
+      "text": "{"
+     },
+     {
+      "address": "0x124d",
+      "text": "    CFDictionaryGetValue(load64((arg0 + 8)), \"com.apple.print.PrintSettings.PMCopyCollate\");"
+     },
+     {
+      "address": "0x1260",
+      "text": "    CFDictionaryGetValue(load64((arg0 + 8)), \"HardwareOption\");"
+     },
+     {
+      "address": "0x1268",
+      "text": "    if (result(CFDictionaryGetValue(\"com.apple.print.PrintSettings.PMCopyCollate\")) != 0) goto L_126f;"
+     },
+     {
+      "address": "0x126d",
+      "text": "    if (result(CFDictionaryGetValue(\"HardwareOption\")) != 0) goto L_1274;"
+     },
+     {
+      "address": "0x126f",
+      "text": "L_126f:"
+     },
+     {
+      "address": "0x1273",
+      "text": "    return one of(result(CCFMutableDictionary::SetValue(\"CopyMode\")), result(CFDictionaryGetValue(\"HardwareOption\")));"
+     },
+     {
+      "address": "0x1274",
+      "text": "L_1274:"
+     },
+     {
+      "address": "0x1283",
+      "text": "    CCFMutableDictionary::SetValue(arg0, \"CopyMode\", 3);"
+     },
+     {
+      "address": "0x1288",
+      "text": "    goto L_126f;"
+     },
+     {
+      "address": "0x128a",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()",
+     "address": "0x1238",
+     "calls": [
+      "CCFMutableDictionary::SetValue(void const*, long long)"
+     ]
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "1a4279a1a90e7c34",
+    "builder": false
+   },
+   "filter": {
+    "id": "filter",
+    "kind": "table",
+    "title": "And in the filter",
+    "opts": {
+     "title": "And in the filter"
+    },
+    "value": [
+     {
+      "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+      "similarity": 0.94,
+      "strings": {
+       "added": [
+        "CopyMode"
+       ],
+       "removed": []
+      }
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 38,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "624017e61ccbf9bc",
+    "builder": false
+   },
+   "filterDiff": {
+    "id": "filterDiff",
+    "kind": "diff",
+    "title": "InitializeSkipPageSettings(): 13.50 ↔ 13.51",
+    "opts": {
+     "title": "InitializeSkipPageSettings(): 13.50 ↔ 13.51"
+    },
+    "value": {
+     "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+     "status": "changed",
+     "diff": [
+      "@@ -2,2 +2,4 @@",
+      " {",
+      "+    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));",
+      "+    CCFDictionary::GetValue(result(CRasterDataManager::GetPrintSetting()), \"CopyMode\", &var_50);",
+      "     CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));",
+      "@@ -12,6 +14,6 @@",
+      "     CCFDictionary::GetValue(result(CRasterDataManager::GetPrintSetting()), \"com.apple.print.PrintSettings.PMCopyCollate\", &var_28);",
+      "-    *(int32_t *)(arg0 + 48) = (((low32(out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);",
+      "-    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_1423;",
+      "-    return ((((low32(out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));",
+      "-L_1423:",
+      "+    *(int32_t *)(arg0 + 48) = ((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);",
+      "+    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_144a;",
+      "+    return (((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));",
+      "+L_144a:",
+      "     __stack_chk_fail();"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 21,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "4c03d6e5cd387eb7",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 50,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "heat",
+   "paths",
+   "code",
+   "filter",
+   "filterDiff"
+  ],
+  "body": "// Two versions of a rule\n// When does the toy convert manager force CopyMode to 3? summarize() explores UpdateCopyMode() with the two settings\n// it reads as symbolic inputs, for 13.50 and 13.51; the heat map shows the output for every input. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst force = ver => bin(`epson:EPConvertManager@${ver}`).fn('CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()')\nconst rule = ver => force(ver).summarize(f => f.call('CCFMutableDictionary::SetValue').arg(2), {\n  inputs: {\n    collate: v.result(code.call('CFDictionaryGetValue', v.any, v.text('com.apple.print.PrintSettings.PMCopyCollate'))),\n    hardware: v.result(code.call('CFDictionaryGetValue', v.any, v.text('HardwareOption'))),\n  },\n})\nconst grid = ver => rule(ver).over({ collate: [0, 1], hardware: [0, 1, 2] })\n  .select(r => ({ input: `${ver} · collate=${r.collate}`, hardware: `hardware=${r.hardware}`, copyMode: r.output === 'not reached' ? null : r.output }))\nconst filters = bin('epson:rastertoescpII@13.50').compare(bin('epson:rastertoescpII@13.51'))\n\nexport default ui.bench('13.50 vs 13.51: the CopyMode rule', {\n  heat: grid('13.50').concat(grid('13.51')).as(ui.heat({ title: 'CopyMode forced to (empty: unchanged)', rows: 'input', cols: 'hardware', value: 'copyMode' })),\n  paths: rule('13.51').over({ collate: [0, 1], hardware: [0, 1, 2] }).as(ui.table({ title: 'Every input → output (13.51)' })),\n  code: force('13.51').il('hlil').as(ui.listing({ title: 'UpdateCopyMode() in 13.51' })),\n  filter: filters.where(r => r.status !== 'same').select(r => ({ fn: r.fn, similarity: r.similarity, strings: r.delta.strings })).as(ui.table({ title: 'And in the filter' })),\n  filterDiff: filters.fn('CRasterToESCP::InitializeSkipPageSettings()').as(ui.diff({ title: 'InitializeSkipPageSettings(): 13.50 ↔ 13.51' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "heat": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "paths": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "filter": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "filterDiff": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "versions",
+  "title": "13.50 vs 13.51: the CopyMode rule",
+  "script": "// Two versions of a rule\n// When does the toy convert manager force CopyMode to 3? summarize() explores UpdateCopyMode() with the two settings\n// it reads as symbolic inputs, for 13.50 and 13.51; the heat map shows the output for every input. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst force = ver => bin(`epson:EPConvertManager@${ver}`).fn('CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()')\nconst rule = ver => force(ver).summarize(f => f.call('CCFMutableDictionary::SetValue').arg(2), {\n  inputs: {\n    collate: v.result(code.call('CFDictionaryGetValue', v.any, v.text('com.apple.print.PrintSettings.PMCopyCollate'))),\n    hardware: v.result(code.call('CFDictionaryGetValue', v.any, v.text('HardwareOption'))),\n  },\n})\nconst grid = ver => rule(ver).over({ collate: [0, 1], hardware: [0, 1, 2] })\n  .select(r => ({ input: `${ver} · collate=${r.collate}`, hardware: `hardware=${r.hardware}`, copyMode: r.output === 'not reached' ? null : r.output }))\nconst filters = bin('epson:rastertoescpII@13.50').compare(bin('epson:rastertoescpII@13.51'))\n\nexport default ui.bench('13.50 vs 13.51: the CopyMode rule', {\n  heat: grid('13.50').concat(grid('13.51')).as(ui.heat({ title: 'CopyMode forced to (empty: unchanged)', rows: 'input', cols: 'hardware', value: 'copyMode' })),\n  paths: rule('13.51').over({ collate: [0, 1], hardware: [0, 1, 2] }).as(ui.table({ title: 'Every input → output (13.51)' })),\n  code: force('13.51').il('hlil').as(ui.listing({ title: 'UpdateCopyMode() in 13.51' })),\n  filter: filters.where(r => r.status !== 'same').select(r => ({ fn: r.fn, similarity: r.similarity, strings: r.delta.strings })).as(ui.table({ title: 'And in the filter' })),\n  filterDiff: filters.fn('CRasterToESCP::InitializeSkipPageSettings()').as(ui.diff({ title: 'InitializeSkipPageSettings(): 13.50 ↔ 13.51' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 54],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['heat', 'paths'], active: 'heat' }, { tabs: ['filter'], active: 'filter' }] },\n      { tabs: ['code', 'filterDiff'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     54
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "heat",
+         "paths"
+        ],
+        "active": "heat"
+       },
+       {
+        "tabs": [
+         "filter"
+        ],
+        "active": "filter"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code",
+       "filterDiff"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "heat": {
+    "id": "heat",
+    "kind": "heat",
+    "title": "CopyMode forced to (empty: unchanged)",
+    "opts": {
+     "title": "CopyMode forced to (empty: unchanged)",
+     "rows": "input",
+     "cols": "hardware",
+     "value": "copyMode"
+    },
+    "value": [
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=0",
+      "hardware": "hardware=2",
+      "copyMode": 3
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.50 · collate=1",
+      "hardware": "hardware=2",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=1",
+      "copyMode": 3
+     },
+     {
+      "input": "13.51 · collate=0",
+      "hardware": "hardware=2",
+      "copyMode": 3
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=0",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=1",
+      "copyMode": null
+     },
+     {
+      "input": "13.51 · collate=1",
+      "hardware": "hardware=2",
+      "copyMode": null
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 18,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "e105dc3aaadfeff2",
+    "builder": false
+   },
+   "paths": {
+    "id": "paths",
+    "kind": "table",
+    "title": "Every input → output (13.51)",
+    "opts": {
+     "title": "Every input → output (13.51)"
+    },
+    "value": [
+     {
+      "collate": 0,
+      "hardware": 0,
+      "output": "not reached"
+     },
+     {
+      "collate": 0,
+      "hardware": 1,
+      "output": 3
+     },
+     {
+      "collate": 0,
+      "hardware": 2,
+      "output": 3
+     },
+     {
+      "collate": 1,
+      "hardware": 0,
+      "output": "not reached"
+     },
+     {
+      "collate": 1,
+      "hardware": 1,
+      "output": "not reached"
+     },
+     {
+      "collate": 1,
+      "hardware": 2,
+      "output": "not reached"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "538661af5eeb450e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "UpdateCopyMode() in 13.51",
+    "opts": {
+     "title": "UpdateCopyMode() in 13.51"
+    },
+    "value": [
+     {
+      "address": "0x1238",
+      "text": "CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()"
+     },
+     {
+      "address": "0x1238",
+      "text": "{"
+     },
+     {
+      "address": "0x124d",
+      "text": "    CFDictionaryGetValue(load64((arg0 + 8)), \"com.apple.print.PrintSettings.PMCopyCollate\");"
+     },
+     {
+      "address": "0x1260",
+      "text": "    CFDictionaryGetValue(load64((arg0 + 8)), \"HardwareOption\");"
+     },
+     {
+      "address": "0x1268",
+      "text": "    if (result(CFDictionaryGetValue(\"com.apple.print.PrintSettings.PMCopyCollate\")) != 0) goto L_126f;"
+     },
+     {
+      "address": "0x126d",
+      "text": "    if (result(CFDictionaryGetValue(\"HardwareOption\")) != 0) goto L_1274;"
+     },
+     {
+      "address": "0x126f",
+      "text": "L_126f:"
+     },
+     {
+      "address": "0x1273",
+      "text": "    return one of(result(CCFMutableDictionary::SetValue(\"CopyMode\")), result(CFDictionaryGetValue(\"HardwareOption\")));"
+     },
+     {
+      "address": "0x1274",
+      "text": "L_1274:"
+     },
+     {
+      "address": "0x1283",
+      "text": "    CCFMutableDictionary::SetValue(arg0, \"CopyMode\", 3);"
+     },
+     {
+      "address": "0x1288",
+      "text": "    goto L_126f;"
+     },
+     {
+      "address": "0x128a",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libEPConvertManager.so"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()",
+     "address": "0x1238",
+     "calls": [
+      "CCFMutableDictionary::SetValue(void const*, long long)"
+     ]
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so"
+    ],
+    "hash": "1a4279a1a90e7c34",
+    "builder": false
+   },
+   "filter": {
+    "id": "filter",
+    "kind": "table",
+    "title": "And in the filter",
+    "opts": {
+     "title": "And in the filter"
+    },
+    "value": [
+     {
+      "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+      "similarity": 0.94,
+      "strings": {
+       "added": [
+        "CopyMode"
+       ],
+       "removed": []
+      }
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 38,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "624017e61ccbf9bc",
+    "builder": false
+   },
+   "filterDiff": {
+    "id": "filterDiff",
+    "kind": "diff",
+    "title": "InitializeSkipPageSettings(): 13.50 ↔ 13.51",
+    "opts": {
+     "title": "InitializeSkipPageSettings(): 13.50 ↔ 13.51"
+    },
+    "value": {
+     "fn": "CRasterToESCP::InitializeSkipPageSettings()",
+     "status": "changed",
+     "diff": [
+      "@@ -2,2 +2,4 @@",
+      " {",
+      "+    CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));",
+      "+    CCFDictionary::GetValue(result(CRasterDataManager::GetPrintSetting()), \"CopyMode\", &var_50);",
+      "     CRasterDataManager::GetPrintSetting(load64((arg0 + 40)));",
+      "@@ -12,6 +14,6 @@",
+      "     CCFDictionary::GetValue(result(CRasterDataManager::GetPrintSetting()), \"com.apple.print.PrintSettings.PMCopyCollate\", &var_28);",
+      "-    *(int32_t *)(arg0 + 48) = (((low32(out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);",
+      "-    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_1423;",
+      "-    return ((((low32(out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));",
+      "-L_1423:",
+      "+    *(int32_t *)(arg0 + 48) = ((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2);",
+      "+    if (load64(unknown(segment address)) != load64(unknown(segment address))) goto L_144a;",
+      "+    return (((((low32(out(CCFDictionary::GetValue(\"PageNumber\"), 2)) + out(CCFDictionary::GetValue(\"CopyMode\"), 2)) + out(CCFDictionary::GetValue(\"Collate\"), 2)) + out(CCFDictionary::GetValue(\"AutoCut\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopies\"), 2)) + out(CCFDictionary::GetValue(\"com.apple.print.PrintSettings.PMCopyCollate\"), 2));",
+      "+L_144a:",
+      "     __stack_chk_fail();"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 21,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.50/rastertoescpII",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:rastertoescpII"
+    ],
+    "hash": "4c03d6e5cd387eb7",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 50,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "heat",
+   "paths",
+   "code",
+   "filter",
+   "filterDiff"
+  ],
+  "body": "// Two versions of a rule\n// When does the toy convert manager force CopyMode to 3? summarize() explores UpdateCopyMode() with the two settings\n// it reads as symbolic inputs, for 13.50 and 13.51; the heat map shows the output for every input. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst force = ver => bin(`epson:EPConvertManager@${ver}`).fn('CERCMRasterToESCPFilterConvertManagerSystem::UpdateCopyMode()')\nconst rule = ver => force(ver).summarize(f => f.call('CCFMutableDictionary::SetValue').arg(2), {\n  inputs: {\n    collate: v.result(code.call('CFDictionaryGetValue', v.any, v.text('com.apple.print.PrintSettings.PMCopyCollate'))),\n    hardware: v.result(code.call('CFDictionaryGetValue', v.any, v.text('HardwareOption'))),\n  },\n})\nconst grid = ver => rule(ver).over({ collate: [0, 1], hardware: [0, 1, 2] })\n  .select(r => ({ input: `${ver} · collate=${r.collate}`, hardware: `hardware=${r.hardware}`, copyMode: r.output === 'not reached' ? null : r.output }))\nconst filters = bin('epson:rastertoescpII@13.50').compare(bin('epson:rastertoescpII@13.51'))\n\nexport default ui.bench('13.50 vs 13.51: the CopyMode rule', {\n  heat: grid('13.50').concat(grid('13.51')).as(ui.heat({ title: 'CopyMode forced to (empty: unchanged)', rows: 'input', cols: 'hardware', value: 'copyMode' })),\n  paths: rule('13.51').over({ collate: [0, 1], hardware: [0, 1, 2] }).as(ui.table({ title: 'Every input → output (13.51)' })),\n  code: force('13.51').il('hlil').as(ui.listing({ title: 'UpdateCopyMode() in 13.51' })),\n  filter: filters.where(r => r.status !== 'same').select(r => ({ fn: r.fn, similarity: r.similarity, strings: r.delta.strings })).as(ui.table({ title: 'And in the filter' })),\n  filterDiff: filters.fn('CRasterToESCP::InitializeSkipPageSettings()').as(ui.diff({ title: 'InitializeSkipPageSettings(): 13.50 ↔ 13.51' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "heat": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "paths": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so"
+     ]
+    },
+    "filter": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    },
+    "filterDiff": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:rastertoescpII"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "13.50 vs 13.51: the CopyMode rule",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of 13.50 vs 13.51: the CopyMode rule.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "heat",
+      "anchor": "Tiles.heat",
+      "type": "ui.heat",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "paths",
+      "anchor": "Tiles.paths",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "filter",
+      "anchor": "Tiles.filter",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "filterDiff",
+      "anchor": "Tiles.filterDiff",
+      "type": "ui.diff",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

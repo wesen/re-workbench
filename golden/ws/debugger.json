@@ -1,0 +1,909 @@
+{
+ "name": "debugger",
+ "ms": 356,
+ "full": {
+  "name": "debugger",
+  "title": "Watching demo:proto run",
+  "script": "// Watching it run\n// demo:proto runs under gdb with the frame capture on stdin. Breakpoints are patterns (the call to dispatch in\n// frame_done), so the stops read the call's holes from registers: basis observed. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst limit = param.slider('stops', { value: 10, min: 1, max: 20, label: 'Stops to record' })\n\nconst seen = debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n  d.breakAt(calls)\n  const out = []\n  for (let i = 0; i < limit.value; i++) {\n    const s = d.continue()\n    if (s.reason !== 'breakpoint') { out.push({ stop: s.reason, code: s.code ?? null }); break }\n    const cmd = s.value('cmd').value, n = s.value('n').value\n    out.push({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n  }\n  return out\n})\n\nexport default ui.bench('Watching demo:proto run', {\n  stops: ui.table({ title: 'Stops (observed)' }).of(seen),\n  where: calls.select(m => ({ at: m.address, cmd: m.cmd.text(), n: m.n.text() })).as(ui.table({ title: 'Breakpoints (from the pattern)' })),\n  code: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'frame_done()' })),\n  controls: ui.controls({ title: 'Controls' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [55, 45],\n    children: [\n      { split: 'col', sizes: [70, 30], children: [{ tabs: ['stops'], active: 'stops' }, { tabs: ['controls', 'where'], active: 'controls' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       70,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "stops"
+        ],
+        "active": "stops"
+       },
+       {
+        "tabs": [
+         "controls",
+         "where"
+        ],
+        "active": "controls"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "stops": {
+    "id": "stops",
+    "kind": "table",
+    "title": "Stops (observed)",
+    "opts": {
+     "title": "Stops (observed)"
+    },
+    "value": [
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x1",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x21",
+      "n": 2,
+      "payload": "03e8"
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x30",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x40",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x31",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "exited",
+      "code": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36eeddb8d37ea870",
+    "builder": false
+   },
+   "where": {
+    "id": "where",
+    "kind": "table",
+    "title": "Breakpoints (from the pattern)",
+    "opts": {
+     "title": "Breakpoints (from the pattern)"
+    },
+    "value": [
+     {
+      "at": "0x138c",
+      "cmd": "load8(0x40a1)",
+      "n": "load8(0x40a0)"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "b17e5c43c24b3a4a",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()"
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "287637f80282f926",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "stops",
+      "kind": "slider",
+      "value": 10,
+      "min": 1,
+      "max": 20,
+      "label": "Stops to record"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "5efa954bce0ab4a3",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "stops",
+    "kind": "slider",
+    "value": 10,
+    "min": 1,
+    "max": 20,
+    "label": "Stops to record"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 344,
+  "hasBench": true,
+  "reads": [
+   "params.stops"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "stops",
+   "where",
+   "code",
+   "controls"
+  ],
+  "body": "// Watching it run\n// demo:proto runs under gdb with the frame capture on stdin. Breakpoints are patterns (the call to dispatch in\n// frame_done), so the stops read the call's holes from registers: basis observed. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst limit = param.slider('stops', { value: 10, min: 1, max: 20, label: 'Stops to record' })\n\nconst seen = debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n  d.breakAt(calls)\n  const out = []\n  for (let i = 0; i < limit.value; i++) {\n    const s = d.continue()\n    if (s.reason !== 'breakpoint') { out.push({ stop: s.reason, code: s.code ?? null }); break }\n    const cmd = s.value('cmd').value, n = s.value('n').value\n    out.push({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n  }\n  return out\n})\n\nexport default ui.bench('Watching demo:proto run', {\n  stops: ui.table({ title: 'Stops (observed)' }).of(seen),\n  where: calls.select(m => ({ at: m.address, cmd: m.cmd.text(), n: m.n.text() })).as(ui.table({ title: 'Breakpoints (from the pattern)' })),\n  code: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'frame_done()' })),\n  controls: ui.controls({ title: 'Controls' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.stops"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "stops": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "where": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "debugger",
+  "title": "Watching demo:proto run",
+  "script": "// Watching it run\n// demo:proto runs under gdb with the frame capture on stdin. Breakpoints are patterns (the call to dispatch in\n// frame_done), so the stops read the call's holes from registers: basis observed. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst limit = param.slider('stops', { value: 10, min: 1, max: 20, label: 'Stops to record' })\n\nconst seen = debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n  d.breakAt(calls)\n  const out = []\n  for (let i = 0; i < limit.value; i++) {\n    const s = d.continue()\n    if (s.reason !== 'breakpoint') { out.push({ stop: s.reason, code: s.code ?? null }); break }\n    const cmd = s.value('cmd').value, n = s.value('n').value\n    out.push({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n  }\n  return out\n})\n\nexport default ui.bench('Watching demo:proto run', {\n  stops: ui.table({ title: 'Stops (observed)' }).of(seen),\n  where: calls.select(m => ({ at: m.address, cmd: m.cmd.text(), n: m.n.text() })).as(ui.table({ title: 'Breakpoints (from the pattern)' })),\n  code: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'frame_done()' })),\n  controls: ui.controls({ title: 'Controls' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [55, 45],\n    children: [\n      { split: 'col', sizes: [70, 30], children: [{ tabs: ['stops'], active: 'stops' }, { tabs: ['controls', 'where'], active: 'controls' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       70,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "stops"
+        ],
+        "active": "stops"
+       },
+       {
+        "tabs": [
+         "controls",
+         "where"
+        ],
+        "active": "controls"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "stops": {
+    "id": "stops",
+    "kind": "table",
+    "title": "Stops (observed)",
+    "opts": {
+     "title": "Stops (observed)"
+    },
+    "value": [
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x1",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x21",
+      "n": 2,
+      "payload": "03e8"
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x30",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x40",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "dispatch",
+      "at": "0x138c",
+      "cmd": "0x31",
+      "n": 0,
+      "payload": ""
+     },
+     {
+      "stop": "exited",
+      "code": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36eeddb8d37ea870",
+    "builder": false
+   },
+   "where": {
+    "id": "where",
+    "kind": "table",
+    "title": "Breakpoints (from the pattern)",
+    "opts": {
+     "title": "Breakpoints (from the pattern)"
+    },
+    "value": [
+     {
+      "at": "0x138c",
+      "cmd": "load8(0x40a1)",
+      "n": "load8(0x40a0)"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "b17e5c43c24b3a4a",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()"
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "287637f80282f926",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Controls",
+    "opts": {
+     "title": "Controls"
+    },
+    "value": [
+     {
+      "name": "stops",
+      "kind": "slider",
+      "value": 10,
+      "min": 1,
+      "max": 20,
+      "label": "Stops to record"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "5efa954bce0ab4a3",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "stops",
+    "kind": "slider",
+    "value": 10,
+    "min": 1,
+    "max": 20,
+    "label": "Stops to record"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 344,
+  "hasBench": true,
+  "reads": [
+   "params.stops"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "stops",
+   "where",
+   "code",
+   "controls"
+  ],
+  "body": "// Watching it run\n// demo:proto runs under gdb with the frame capture on stdin. Breakpoints are patterns (the call to dispatch in\n// frame_done), so the stops read the call's holes from registers: basis observed. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst limit = param.slider('stops', { value: 10, min: 1, max: 20, label: 'Stops to record' })\n\nconst seen = debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n  d.breakAt(calls)\n  const out = []\n  for (let i = 0; i < limit.value; i++) {\n    const s = d.continue()\n    if (s.reason !== 'breakpoint') { out.push({ stop: s.reason, code: s.code ?? null }); break }\n    const cmd = s.value('cmd').value, n = s.value('n').value\n    out.push({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n  }\n  return out\n})\n\nexport default ui.bench('Watching demo:proto run', {\n  stops: ui.table({ title: 'Stops (observed)' }).of(seen),\n  where: calls.select(m => ({ at: m.address, cmd: m.cmd.text(), n: m.n.text() })).as(ui.table({ title: 'Breakpoints (from the pattern)' })),\n  code: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'frame_done()' })),\n  controls: ui.controls({ title: 'Controls' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.stops"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "stops": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "where": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Watching demo:proto run",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Watching demo:proto run.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "stops",
+      "anchor": "Tiles.stops",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "where",
+      "anchor": "Tiles.where",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "stops",
+      "anchor": "Parameters.stops",
+      "type": "slider",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

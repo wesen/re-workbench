@@ -1,0 +1,1263 @@
+{
+ "name": "first-bench",
+ "ms": 92,
+ "full": {
+  "name": "first-bench",
+  "title": "Your first bench: demo:proto",
+  "script": "// Your first bench\n// One small program (a serial protocol's receiver), four tiles. Click a function; drag a tab onto another tile's\n// edge to dock it there, or into its tab row; drag the gutters. Open \"Script\" to see every change written into .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst name = ui.selected('fns', { name: 'rx_byte' }).name\nconst fn = proto.fn(name)\n\nconst about = `\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: \\`fn.il('hlil').as(ui.listing())\\`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, \\`eval()\\`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n`\n\nexport default ui.bench('Your first bench: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, address: f.address, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: fn.il('hlil').as(ui.listing({ title: `${name}()` })),\n  callers: fn.callers().as(ui.table({ title: `Who calls ${name}` })),\n  callees: fn.callees().as(ui.table({ title: `What ${name} calls` })),\n  about: ui.note(about, { title: 'Read me' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [26, 44, 30],\n    children: [\n      { tabs: ['fns'], active: 'fns' },\n      { tabs: ['code'], active: 'code' },\n      { split: 'col', sizes: [50, 25, 25], children: [{ tabs: ['about'], active: 'about' }, { tabs: ['callers'], active: 'callers' }, { tabs: ['callees'], active: 'callees' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     26,
+     44,
+     30
+    ],
+    "children": [
+     {
+      "tabs": [
+       "fns"
+      ],
+      "active": "fns"
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       25,
+       25
+      ],
+      "children": [
+       {
+        "tabs": [
+         "about"
+        ],
+        "active": "about"
+       },
+       {
+        "tabs": [
+         "callers"
+        ],
+        "active": "callers"
+       },
+       {
+        "tabs": [
+         "callees"
+        ],
+        "active": "callees"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "_start",
+      "address": "0x1090",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "address": "0x10c0",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "address": "0x10f0",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "address": "0x1130",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "address": "0x1170",
+      "size": 9
+     },
+     {
+      "name": "cmd_status",
+      "address": "0x1179",
+      "size": 53
+     },
+     {
+      "name": "cmd_set_speed",
+      "address": "0x11ae",
+      "size": 57
+     },
+     {
+      "name": "cmd_stop",
+      "address": "0x11e7",
+      "size": 33
+     },
+     {
+      "name": "cmd_start",
+      "address": "0x1208",
+      "size": 33
+     },
+     {
+      "name": "cmd_ping",
+      "address": "0x1229",
+      "size": 23
+     },
+     {
+      "name": "crc16",
+      "address": "0x1240",
+      "size": 76
+     },
+     {
+      "name": "dispatch",
+      "address": "0x128c",
+      "size": 110
+     },
+     {
+      "name": "frame_done",
+      "address": "0x12fa",
+      "size": 158
+     },
+     {
+      "name": "rx_byte",
+      "address": "0x1398",
+      "size": 220
+     },
+     {
+      "name": "main",
+      "address": "0x1474",
+      "size": 39
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "66ddfd421d3c0b50",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "rx_byte()",
+    "opts": {
+     "title": "rx_byte()"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 44,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "44325a357d5836f8",
+    "builder": false
+   },
+   "callers": {
+    "id": "callers",
+    "kind": "table",
+    "title": "Who calls rx_byte",
+    "opts": {
+     "title": "Who calls rx_byte"
+    },
+    "value": [
+     {
+      "fn": "main",
+      "at": "0x147d",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "8e4e483b694fd69e",
+    "builder": false
+   },
+   "callees": {
+    "id": "callees",
+    "kind": "table",
+    "title": "What rx_byte calls",
+    "opts": {
+     "title": "What rx_byte calls"
+    },
+    "value": [
+     {
+      "name": "frame_done",
+      "at": "0x146d",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "cb5e2cede652b72e",
+    "builder": false
+   },
+   "about": {
+    "id": "about",
+    "kind": "markdown",
+    "title": "Read me",
+    "opts": {
+     "title": "Read me"
+    },
+    "value": "\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: `fn.il('hlil').as(ui.listing())`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, `eval()`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "101b3fea9e029921",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 41,
+  "hasBench": true,
+  "reads": [
+   "selection.fns"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "fns",
+   "code",
+   "callers",
+   "callees",
+   "about"
+  ],
+  "body": "// Your first bench\n// One small program (a serial protocol's receiver), four tiles. Click a function; drag a tab onto another tile's\n// edge to dock it there, or into its tab row; drag the gutters. Open \"Script\" to see every change written into .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst name = ui.selected('fns', { name: 'rx_byte' }).name\nconst fn = proto.fn(name)\n\nconst about = `\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: \\`fn.il('hlil').as(ui.listing())\\`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, \\`eval()\\`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n`\n\nexport default ui.bench('Your first bench: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, address: f.address, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: fn.il('hlil').as(ui.listing({ title: `${name}()` })),\n  callers: fn.callers().as(ui.table({ title: `Who calls ${name}` })),\n  callees: fn.callees().as(ui.table({ title: `What ${name} calls` })),\n  about: ui.note(about, { title: 'Read me' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.fns"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "callers": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "callees": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "about": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "first-bench",
+  "title": "Your first bench: demo:proto",
+  "script": "// Your first bench\n// One small program (a serial protocol's receiver), four tiles. Click a function; drag a tab onto another tile's\n// edge to dock it there, or into its tab row; drag the gutters. Open \"Script\" to see every change written into .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst name = ui.selected('fns', { name: 'rx_byte' }).name\nconst fn = proto.fn(name)\n\nconst about = `\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: \\`fn.il('hlil').as(ui.listing())\\`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, \\`eval()\\`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n`\n\nexport default ui.bench('Your first bench: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, address: f.address, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: fn.il('hlil').as(ui.listing({ title: `${name}()` })),\n  callers: fn.callers().as(ui.table({ title: `Who calls ${name}` })),\n  callees: fn.callees().as(ui.table({ title: `What ${name} calls` })),\n  about: ui.note(about, { title: 'Read me' }),\n}).state({\n  layout: {\n    split: 'row', sizes: [26, 44, 30],\n    children: [\n      { tabs: ['fns'], active: 'fns' },\n      { tabs: ['code'], active: 'code' },\n      { split: 'col', sizes: [50, 25, 25], children: [{ tabs: ['about'], active: 'about' }, { tabs: ['callers'], active: 'callers' }, { tabs: ['callees'], active: 'callees' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     26,
+     44,
+     30
+    ],
+    "children": [
+     {
+      "tabs": [
+       "fns"
+      ],
+      "active": "fns"
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       25,
+       25
+      ],
+      "children": [
+       {
+        "tabs": [
+         "about"
+        ],
+        "active": "about"
+       },
+       {
+        "tabs": [
+         "callers"
+        ],
+        "active": "callers"
+       },
+       {
+        "tabs": [
+         "callees"
+        ],
+        "active": "callees"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "_start",
+      "address": "0x1090",
+      "size": 48
+     },
+     {
+      "name": "deregister_tm_clones",
+      "address": "0x10c0",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "address": "0x10f0",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "address": "0x1130",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "address": "0x1170",
+      "size": 9
+     },
+     {
+      "name": "cmd_status",
+      "address": "0x1179",
+      "size": 53
+     },
+     {
+      "name": "cmd_set_speed",
+      "address": "0x11ae",
+      "size": 57
+     },
+     {
+      "name": "cmd_stop",
+      "address": "0x11e7",
+      "size": 33
+     },
+     {
+      "name": "cmd_start",
+      "address": "0x1208",
+      "size": 33
+     },
+     {
+      "name": "cmd_ping",
+      "address": "0x1229",
+      "size": 23
+     },
+     {
+      "name": "crc16",
+      "address": "0x1240",
+      "size": 76
+     },
+     {
+      "name": "dispatch",
+      "address": "0x128c",
+      "size": 110
+     },
+     {
+      "name": "frame_done",
+      "address": "0x12fa",
+      "size": 158
+     },
+     {
+      "name": "rx_byte",
+      "address": "0x1398",
+      "size": 220
+     },
+     {
+      "name": "main",
+      "address": "0x1474",
+      "size": 39
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "66ddfd421d3c0b50",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "rx_byte()",
+    "opts": {
+     "title": "rx_byte()"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 44,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "44325a357d5836f8",
+    "builder": false
+   },
+   "callers": {
+    "id": "callers",
+    "kind": "table",
+    "title": "Who calls rx_byte",
+    "opts": {
+     "title": "Who calls rx_byte"
+    },
+    "value": [
+     {
+      "fn": "main",
+      "at": "0x147d",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "8e4e483b694fd69e",
+    "builder": false
+   },
+   "callees": {
+    "id": "callees",
+    "kind": "table",
+    "title": "What rx_byte calls",
+    "opts": {
+     "title": "What rx_byte calls"
+    },
+    "value": [
+     {
+      "name": "frame_done",
+      "at": "0x146d",
+      "kind": "call"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "cb5e2cede652b72e",
+    "builder": false
+   },
+   "about": {
+    "id": "about",
+    "kind": "markdown",
+    "title": "Read me",
+    "opts": {
+     "title": "Read me"
+    },
+    "value": "\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: `fn.il('hlil').as(ui.listing())`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, `eval()`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "101b3fea9e029921",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 41,
+  "hasBench": true,
+  "reads": [
+   "selection.fns"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "fns",
+   "code",
+   "callers",
+   "callees",
+   "about"
+  ],
+  "body": "// Your first bench\n// One small program (a serial protocol's receiver), four tiles. Click a function; drag a tab onto another tile's\n// edge to dock it there, or into its tab row; drag the gutters. Open \"Script\" to see every change written into .state().\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst name = ui.selected('fns', { name: 'rx_byte' }).name\nconst fn = proto.fn(name)\n\nconst about = `\n# How a bench works\n- The **script** (top right: Script) is the bench. Each tile is a query shown as a widget: \\`fn.il('hlil').as(ui.listing())\\`.\n- **Click** a row, a line or a graph node: the selection is saved in the script and the other tiles follow it.\n- **Drag** a tab to dock it left, right, above or below another tile, or into its tabs. Drag gutters to resize.\n- **Close** a tile with ×; bring it back from *Tiles*.\n- The **agent** (right) has one tool, \\`eval()\\`: it can query, add tiles, select, dock and make new workspaces.\n  Switch it to **JS** to run the same code yourself.\n`\n\nexport default ui.bench('Your first bench: demo:proto', {\n  fns: proto.fns().select(f => ({ name: f.name, address: f.address, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: fn.il('hlil').as(ui.listing({ title: `${name}()` })),\n  callers: fn.callers().as(ui.table({ title: `Who calls ${name}` })),\n  callees: fn.callees().as(ui.table({ title: `What ${name} calls` })),\n  about: ui.note(about, { title: 'Read me' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "selection.fns"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "callers": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "callees": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "about": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Your first bench: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Your first bench: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "fns",
+      "anchor": "Tiles.fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "callers",
+      "anchor": "Tiles.callers",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "callees",
+      "anchor": "Tiles.callees",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "about",
+      "anchor": "Tiles.about",
+      "type": "ui.markdown",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

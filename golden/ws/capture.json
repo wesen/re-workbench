@@ -1,0 +1,2809 @@
+{
+ "name": "capture",
+ "ms": 64,
+ "full": {
+  "name": "capture",
+  "title": "A packet capture, layer by layer",
+  "script": "// A packet capture, layer by layer\n// Real loopback traffic (curl fetching a file from python's http.server, and UDP datagrams of a small sensor format)\n// decoded through ninq/fmt/net: Ethernet, IPv4 (header checksums checked), UDP, TCP. A grammar of your own joins in\n// through a table: here Telemetry, on UDP port 47000, written in this script. TCP segments are joined back into the\n// bytes each side sent, and decoded as HTTP. Click a packet to see all its layers.\nimport { ui } from 'ninq/ui'\nimport { struct, magic, u16, u8, i16, enumOf, choice, src, decode } from 'ninq/fmt'\nimport { capture, eth, http, tables } from 'ninq/fmt/net'\n\nconst Telemetry = struct('Telemetry', {\n  magic: magic('TM').doc('Every datagram starts with TM.'),\n  seq: u16.doc('Counts up from 0.'),\n  kind: enumOf(u8, { temp: 1, volts: 2 }),\n  value: choice(r => r.kind, { temp: i16.scale(0.01).units('°C'), volts: u16.scale(0.001).units('V') }).doc('The reading, scaled by kind.'),\n}).endian('be').doc({ summary: 'Our sensor datagrams, on UDP port 47000.', see: ['Udp'] })\ntables.udpPort.add(47000, Telemetry)\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst packets = cap.packets()\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst info = p => p.Http ? p.Http.start : p.Telemetry ? `${p.Telemetry.kind} ${p.Telemetry.value}` : p.Tcp ? p.Tcp.flags.join(',') : p.Icmp ? `icmp ${p.Icmp.type}` : ''\nconst tcp = () => cap.conversations(c => c.proto === 'tcp').first()\n\nexport default ui.bench('A packet capture, layer by layer', {\n  packets: packets.select(p => ({ n: p.n, len: p.len, layers: p.layers.slice(1).join(' / '), src: `${ip(p).src}:${ports(p).sport ?? ''}`, dst: `${ip(p).dst}:${ports(p).dport ?? ''}`, info: info(p), issues: p.issues }))\n    .as(ui.table({ title: 'Packets', doc: 'One row per packet; click one for its layers.' })),\n  packet: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.tree({ title: `Packet ${n}: layers`, open: 4 }))\n  },\n  bytes: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.hex({ title: `Packet ${n}: bytes`, follow: 'packet' }))\n  },\n  telemetry: packets.where(p => p.has(Telemetry)).select(p => ({ seq: p.Telemetry.seq, kind: p.Telemetry.kind, value: p.Telemetry.value }))\n    .as(ui.table({ title: 'Telemetry (our grammar)' })),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'TCP connections and UDP flows; for TCP, segments are joined back into what each side sent.' })),\n  request: decode(tcp().sent('client'), http).as(ui.tree({ title: 'HTTP request (client → server)', open: 3 })),\n  response: decode(tcp().sent('server'), http).as(ui.tree({ title: 'HTTP response (server → client)', open: 2 })),\n  docs: ui.docs({ title: 'Telemetry: documentation' }).of(Telemetry),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 30, 24],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['packets'], active: 'packets' }, { tabs: ['telemetry', 'conversations', 'docs'], active: 'telemetry' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['packet'], active: 'packet' }, { tabs: ['bytes'], active: 'bytes' }] },\n      { tabs: ['request', 'response'], active: 'request' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     30,
+     24
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "packets"
+        ],
+        "active": "packets"
+       },
+       {
+        "tabs": [
+         "telemetry",
+         "conversations",
+         "docs"
+        ],
+        "active": "telemetry"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "packet"
+        ],
+        "active": "packet"
+       },
+       {
+        "tabs": [
+         "bytes"
+        ],
+        "active": "bytes"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "request",
+       "response"
+      ],
+      "active": "request"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "packets": {
+    "id": "packets",
+    "kind": "table",
+    "title": "Packets",
+    "opts": {
+     "title": "Packets",
+     "doc": {
+      "summary": "One row per packet; click one for its layers."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "len": 74,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "issues": 0
+     },
+     {
+      "n": 2,
+      "len": 74,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "issues": 0
+     },
+     {
+      "n": 3,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 4,
+      "len": 152,
+      "layers": "Ipv4 / Tcp / Http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "issues": 0
+     },
+     {
+      "n": 5,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 6,
+      "len": 269,
+      "layers": "Ipv4 / Tcp / Http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "issues": 0
+     },
+     {
+      "n": 7,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 8,
+      "len": 13464,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "issues": 0
+     },
+     {
+      "n": 9,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 10,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "issues": 0
+     },
+     {
+      "n": 11,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "issues": 0
+     },
+     {
+      "n": 12,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 13,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 14,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.5",
+      "issues": 0
+     },
+     {
+      "n": 15,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.299",
+      "issues": 0
+     },
+     {
+      "n": 16,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.64",
+      "issues": 0
+     },
+     {
+      "n": 17,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.297",
+      "issues": 0
+     },
+     {
+      "n": 18,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.78",
+      "issues": 0
+     },
+     {
+      "n": 19,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.295",
+      "issues": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ca8bd6c32fc115d3",
+    "builder": false
+   },
+   "packet": {
+    "id": "packet",
+    "kind": "tree",
+    "title": "Packet 1: layers",
+    "opts": {
+     "title": "Packet 1: layers",
+     "open": 4,
+     "doc": "An Ethernet II frame."
+    },
+    "value": {
+     "name": "Ethernet",
+     "path": "Ethernet",
+     "kind": "Ethernet",
+     "start": 0,
+     "end": 74,
+     "doc": "An Ethernet II frame.",
+     "children": [
+      {
+       "name": "dst",
+       "path": "Ethernet.dst",
+       "kind": "bytes",
+       "start": 0,
+       "end": 6,
+       "doc": "(MAC address)",
+       "value": "00:00:00:00:00:00"
+      },
+      {
+       "name": "src",
+       "path": "Ethernet.src",
+       "kind": "bytes",
+       "start": 6,
+       "end": 12,
+       "doc": "(MAC address)",
+       "value": "00:00:00:00:00:00"
+      },
+      {
+       "name": "type",
+       "path": "Ethernet.type",
+       "kind": "enum(u16)",
+       "start": 12,
+       "end": 14,
+       "doc": "What the payload is: a key of the ethertype table. — 2048 = ipv4",
+       "value": "ipv4"
+      },
+      {
+       "name": "payload",
+       "path": "Ethernet.payload",
+       "kind": "table ethertype",
+       "start": 14,
+       "end": 74,
+       "case": "ipv4",
+       "children": [
+        {
+         "name": "vihl",
+         "path": "Ethernet.payload.vihl",
+         "kind": "bits(u8)",
+         "start": 14,
+         "end": 15,
+         "doc": "Version (4) and the header length in 32-bit words.",
+         "value": "{\"version\":4,\"ihl\":5}"
+        },
+        {
+         "name": "tos",
+         "path": "Ethernet.payload.tos",
+         "kind": "u8",
+         "start": 15,
+         "end": 16,
+         "value": 0
+        },
+        {
+         "name": "totalLength",
+         "path": "Ethernet.payload.totalLength",
+         "kind": "u16",
+         "start": 16,
+         "end": 18,
+         "value": 60
+        },
+        {
+         "name": "id",
+         "path": "Ethernet.payload.id",
+         "kind": "u16",
+         "start": 18,
+         "end": 20,
+         "value": "0x2766"
+        },
+        {
+         "name": "frag",
+         "path": "Ethernet.payload.frag",
+         "kind": "bits(u16)",
+         "start": 20,
+         "end": 22,
+         "value": "{\"reserved\":0,\"dontFragment\":1,\"moreFragments\":0,\"offset\":0}"
+        },
+        {
+         "name": "ttl",
+         "path": "Ethernet.payload.ttl",
+         "kind": "u8",
+         "start": 22,
+         "end": 23,
+         "value": 64
+        },
+        {
+         "name": "proto",
+         "path": "Ethernet.payload.proto",
+         "kind": "enum(u8)",
+         "start": 23,
+         "end": 24,
+         "doc": "6 = tcp",
+         "value": "tcp"
+        },
+        {
+         "name": "checksum",
+         "path": "Ethernet.payload.checksum",
+         "kind": "u16",
+         "start": 24,
+         "end": 26,
+         "doc": "The internet checksum of the header (with this field taken as zero).",
+         "check": "ok",
+         "value": "0x1554"
+        },
+        {
+         "name": "src",
+         "path": "Ethernet.payload.src",
+         "kind": "u32",
+         "start": 26,
+         "end": 30,
+         "doc": "(IPv4 address)",
+         "value": "127.0.0.1"
+        },
+        {
+         "name": "dst",
+         "path": "Ethernet.payload.dst",
+         "kind": "u32",
+         "start": 30,
+         "end": 34,
+         "doc": "(IPv4 address)",
+         "value": "127.0.0.1"
+        },
+        {
+         "name": "options",
+         "path": "Ethernet.payload.options",
+         "kind": "bytes",
+         "start": 34,
+         "end": 34,
+         "value": ""
+        },
+        {
+         "name": "payload",
+         "path": "Ethernet.payload.payload",
+         "kind": "table ip.proto",
+         "start": 34,
+         "end": 74,
+         "case": "tcp",
+         "children": [
+          {
+           "name": "sport",
+           "path": "Ethernet.payload.payload.sport",
+           "kind": "u16",
+           "start": 34,
+           "end": 36,
+           "value": 53286
+          },
+          {
+           "name": "dport",
+           "path": "Ethernet.payload.payload.dport",
+           "kind": "u16",
+           "start": 36,
+           "end": 38,
+           "value": 8000
+          },
+          {
+           "name": "seq",
+           "path": "Ethernet.payload.payload.seq",
+           "kind": "u32",
+           "start": 38,
+           "end": 42,
+           "value": 2685265283
+          },
+          {
+           "name": "ack",
+           "path": "Ethernet.payload.payload.ack",
+           "kind": "u32",
+           "start": 42,
+           "end": 46,
+           "value": 0
+          },
+          {
+           "name": "hdr",
+           "path": "Ethernet.payload.payload.hdr",
+           "kind": "bits(u16)",
+           "start": 46,
+           "end": 48,
+           "doc": "The header length in 32-bit words, and the flags.",
+           "value": "{\"offset\":10,\"reserved\":0,\"flags\":2}"
+          },
+          {
+           "name": "flags",
+           "path": "Ethernet.payload.payload.flags",
+           "kind": "computed",
+           "start": 48,
+           "end": 48,
+           "value": "[\"syn\"]"
+          },
+          {
+           "name": "window",
+           "path": "Ethernet.payload.payload.window",
+           "kind": "u16",
+           "start": 48,
+           "end": 50,
+           "value": 65495
+          },
+          {
+           "name": "checksum",
+           "path": "Ethernet.payload.payload.checksum",
+           "kind": "u16",
+           "start": 50,
+           "end": 52,
+           "value": "0xfe30"
+          },
+          {
+           "name": "urgent",
+           "path": "Ethernet.payload.payload.urgent",
+           "kind": "u16",
+           "start": 52,
+           "end": 54,
+           "value": 0
+          },
+          {
+           "name": "options",
+           "path": "Ethernet.payload.payload.options",
+           "kind": "bytes",
+           "start": 54,
+           "end": 74,
+           "value": "02 04 ff d7 04 02 08 0a 92 de dd de 00 00 00 00 01 03 03 07"
+          },
+          {
+           "name": "payload",
+           "path": "Ethernet.payload.payload.payload",
+           "kind": "when(tcp.port)",
+           "start": 74,
+           "end": 74,
+           "value": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bac89fb454f37e33",
+    "builder": true,
+    "reads": [
+     "selection.packets"
+    ]
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "Packet 1: bytes",
+    "opts": {
+     "title": "Packet 1: bytes",
+     "follow": "packet",
+     "doc": "An Ethernet II frame."
+    },
+    "value": {
+     "hex": {
+      "hex": "00000000000000000000000008004500003c27664000400615547f0000017f000001d0261f40a00de58300000000a002ffd7fe3000000204ffd70402080a92deddde0000000001030307",
+      "address": "0x0",
+      "size": 74,
+      "stream": "packet 1"
+     },
+     "fields": [
+      {
+       "name": "Ethernet.dst",
+       "at": "0x0",
+       "size": 6,
+       "value": "00:00:00:00:00:00",
+       "doc": "(MAC address)",
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.src",
+       "at": "0x6",
+       "size": 6,
+       "value": "00:00:00:00:00:00",
+       "doc": "(MAC address)",
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.type",
+       "at": "0xc",
+       "size": 2,
+       "value": "ipv4",
+       "doc": "What the payload is: a key of the ethertype table. — 2048 = ipv4",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Ethernet.payload.vihl",
+       "at": "0xe",
+       "size": 1,
+       "value": "{\"version\":4,\"ihl\":5}",
+       "doc": "Version (4) and the header length in 32-bit words.",
+       "issue": null,
+       "kind": "bits(u8)"
+      },
+      {
+       "name": "Ethernet.payload.tos",
+       "at": "0xf",
+       "size": 1,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "Ethernet.payload.totalLength",
+       "at": "0x10",
+       "size": 2,
+       "value": 60,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.id",
+       "at": "0x12",
+       "size": 2,
+       "value": "0x2766",
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.frag",
+       "at": "0x14",
+       "size": 2,
+       "value": "{\"reserved\":0,\"dontFragment\":1,\"moreFragments\":0,\"offset\":0}",
+       "doc": null,
+       "issue": null,
+       "kind": "bits(u16)"
+      },
+      {
+       "name": "Ethernet.payload.ttl",
+       "at": "0x16",
+       "size": 1,
+       "value": 64,
+       "doc": null,
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "Ethernet.payload.proto",
+       "at": "0x17",
+       "size": 1,
+       "value": "tcp",
+       "doc": "6 = tcp",
+       "issue": null,
+       "kind": "enum(u8)"
+      },
+      {
+       "name": "Ethernet.payload.checksum",
+       "at": "0x18",
+       "size": 2,
+       "value": "0x1554",
+       "doc": "The internet checksum of the header (with this field taken as zero).",
+       "issue": null,
+       "kind": "u16",
+       "check": "ok"
+      },
+      {
+       "name": "Ethernet.payload.src",
+       "at": "0x1a",
+       "size": 4,
+       "value": "127.0.0.1",
+       "doc": "(IPv4 address)",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.dst",
+       "at": "0x1e",
+       "size": 4,
+       "value": "127.0.0.1",
+       "doc": "(IPv4 address)",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.options",
+       "at": "0x22",
+       "size": 1,
+       "value": "",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.payload.payload.sport",
+       "at": "0x22",
+       "size": 2,
+       "value": 53286,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.dport",
+       "at": "0x24",
+       "size": 2,
+       "value": 8000,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.seq",
+       "at": "0x26",
+       "size": 4,
+       "value": 2685265283,
+       "doc": null,
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.payload.ack",
+       "at": "0x2a",
+       "size": 4,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.payload.hdr",
+       "at": "0x2e",
+       "size": 2,
+       "value": "{\"offset\":10,\"reserved\":0,\"flags\":2}",
+       "doc": "The header length in 32-bit words, and the flags.",
+       "issue": null,
+       "kind": "bits(u16)"
+      },
+      {
+       "name": "Ethernet.payload.payload.flags",
+       "at": "0x30",
+       "size": 1,
+       "value": "[\"syn\"]",
+       "doc": null,
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Ethernet.payload.payload.window",
+       "at": "0x30",
+       "size": 2,
+       "value": 65495,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.checksum",
+       "at": "0x32",
+       "size": 2,
+       "value": "0xfe30",
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.urgent",
+       "at": "0x34",
+       "size": 2,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.options",
+       "at": "0x36",
+       "size": 20,
+       "value": "02 04 ff d7 04 02 08 0a 92 de dd de 00 00 00 00 01 03 03 07",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": false
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e9eff5cdf6954e86",
+    "builder": true,
+    "reads": [
+     "selection.packets"
+    ]
+   },
+   "telemetry": {
+    "id": "telemetry",
+    "kind": "table",
+    "title": "Telemetry (our grammar)",
+    "opts": {
+     "title": "Telemetry (our grammar)"
+    },
+    "value": [
+     {
+      "seq": 0,
+      "kind": "temp",
+      "value": 21.5
+     },
+     {
+      "seq": 1,
+      "kind": "volts",
+      "value": 3.299
+     },
+     {
+      "seq": 2,
+      "kind": "temp",
+      "value": 21.64
+     },
+     {
+      "seq": 3,
+      "kind": "volts",
+      "value": 3.297
+     },
+     {
+      "seq": 4,
+      "kind": "temp",
+      "value": 21.78
+     },
+     {
+      "seq": 5,
+      "kind": "volts",
+      "value": 3.295
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b75878ad52b14954",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "table",
+    "title": "Conversations",
+    "opts": {
+     "title": "Conversations",
+     "doc": {
+      "summary": "TCP connections and UDP flows; for TCP, segments are joined back into what each side sent."
+     }
+    },
+    "value": [
+     {
+      "proto": "tcp",
+      "client": "127.0.0.1:53286",
+      "server": "127.0.0.1:8000",
+      "packets": 13,
+      "start": "2026-12-05T19:51:36.215Z",
+      "seconds": 0,
+      "clientBytes": 86,
+      "serverBytes": 13601
+     },
+     {
+      "proto": "udp",
+      "client": "127.0.0.1:34639",
+      "server": "127.0.0.1:47000",
+      "packets": 6,
+      "start": "2026-12-05T19:51:36.215Z",
+      "seconds": 0.256,
+      "clientBytes": 42,
+      "serverBytes": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b261cb0e6c48cdf7",
+    "builder": false
+   },
+   "request": {
+    "id": "request",
+    "kind": "tree",
+    "title": "HTTP request (client → server)",
+    "opts": {
+     "title": "HTTP request (client → server)",
+     "open": 3,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body."
+    },
+    "value": {
+     "name": "Http",
+     "path": "Http",
+     "kind": "Http",
+     "start": 0,
+     "end": 86,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body.",
+     "children": [
+      {
+       "name": "start",
+       "path": "Http.start",
+       "kind": "str",
+       "start": 0,
+       "end": 25,
+       "doc": "The request line (GET / HTTP/1.1) or the status line (HTTP/1.1 200 OK).",
+       "value": "GET /copyright HTTP/1.1"
+      },
+      {
+       "name": "headers",
+       "path": "Http.headers",
+       "kind": "array",
+       "start": 25,
+       "end": 86,
+       "children": [
+        {
+         "name": "0",
+         "path": "Http.headers[0]",
+         "kind": "str",
+         "start": 25,
+         "end": 47,
+         "value": "Host: 127.0.0.1:8000"
+        },
+        {
+         "name": "1",
+         "path": "Http.headers[1]",
+         "kind": "str",
+         "start": 47,
+         "end": 71,
+         "value": "User-Agent: curl/8.5.0"
+        },
+        {
+         "name": "2",
+         "path": "Http.headers[2]",
+         "kind": "str",
+         "start": 71,
+         "end": 84,
+         "value": "Accept: */*"
+        },
+        {
+         "name": "3",
+         "path": "Http.headers[3]",
+         "kind": "str",
+         "start": 84,
+         "end": 86,
+         "value": ""
+        }
+       ],
+       "value": "[4]"
+      },
+      {
+       "name": "body",
+       "path": "Http.body",
+       "kind": "bytes",
+       "start": 86,
+       "end": 86,
+       "value": ""
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "418bd7e174435ce8",
+    "builder": false
+   },
+   "response": {
+    "id": "response",
+    "kind": "tree",
+    "title": "HTTP response (server → client)",
+    "opts": {
+     "title": "HTTP response (server → client)",
+     "open": 2,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body."
+    },
+    "value": {
+     "name": "Http",
+     "path": "Http",
+     "kind": "Http",
+     "start": 0,
+     "end": 13601,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body.",
+     "children": [
+      {
+       "name": "start",
+       "path": "Http.start",
+       "kind": "str",
+       "start": 0,
+       "end": 17,
+       "doc": "The request line (GET / HTTP/1.1) or the status line (HTTP/1.1 200 OK).",
+       "value": "HTTP/1.0 200 OK"
+      },
+      {
+       "name": "headers",
+       "path": "Http.headers",
+       "kind": "array",
+       "start": 17,
+       "end": 203,
+       "children": [
+        {
+         "name": "0",
+         "path": "Http.headers[0]",
+         "kind": "str",
+         "start": 17,
+         "end": 55,
+         "value": "Server: SimpleHTTP/0.6 Python/3.13.2"
+        },
+        {
+         "name": "1",
+         "path": "Http.headers[1]",
+         "kind": "str",
+         "start": 55,
+         "end": 92,
+         "value": "Date: Sat, 05 Dec 2026 19:51:36 GMT"
+        },
+        {
+         "name": "2",
+         "path": "Http.headers[2]",
+         "kind": "str",
+         "start": 92,
+         "end": 132,
+         "value": "Content-type: application/octet-stream"
+        },
+        {
+         "name": "3",
+         "path": "Http.headers[3]",
+         "kind": "str",
+         "start": 132,
+         "end": 155,
+         "value": "Content-Length: 13398"
+        },
+        {
+         "name": "4",
+         "path": "Http.headers[4]",
+         "kind": "str",
+         "start": 155,
+         "end": 201,
+         "value": "Last-Modified: Wed, 05 Jul 2023 17:42:39 GMT"
+        },
+        {
+         "name": "5",
+         "path": "Http.headers[5]",
+         "kind": "str",
+         "start": 201,
+         "end": 203,
+         "value": ""
+        }
+       ],
+       "value": "[6]"
+      },
+      {
+       "name": "body",
+       "path": "Http.body",
+       "kind": "bytes",
+       "start": 203,
+       "end": 13601,
+       "value": "46 6f 72 6d 61 74 3a 20 68 74 74 70 73 3a 2f 2f 77 77 77 2e 64 65 62 69 61 6e 2e 6f 72 67 2f 64 6f 63 2f 70 61 63 6b 61 67 69 6e 67 2d 6d 61 6e … (13398 bytes)"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1ac2cccef9395f10",
+    "builder": false
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "Telemetry: documentation",
+    "opts": {
+     "title": "Telemetry: documentation"
+    },
+    "value": {
+     "root": "Telemetry",
+     "types": [
+      {
+       "name": "Telemetry",
+       "kind": "struct",
+       "summary": "Our sensor datagrams, on UDP port 47000.",
+       "details": null,
+       "see": [
+        "Udp"
+       ],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": "be",
+       "fields": [
+        {
+         "name": "magic",
+         "anchor": "Telemetry.magic",
+         "type": "magic(\"TM\")",
+         "offset": 0,
+         "size": 2,
+         "summary": "Every datagram starts with TM.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"TM\""
+        },
+        {
+         "name": "seq",
+         "anchor": "Telemetry.seq",
+         "type": "u16",
+         "offset": 2,
+         "size": 2,
+         "summary": "Counts up from 0.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "kind",
+         "anchor": "Telemetry.kind",
+         "type": "enum(u8)",
+         "offset": 4,
+         "size": 1,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "temp",
+           "value": 1
+          },
+          {
+           "name": "volts",
+           "value": 2
+          }
+         ],
+         "readBy": [
+          "Telemetry.value"
+         ]
+        },
+        {
+         "name": "value",
+         "anchor": "Telemetry.value",
+         "type": "choice",
+         "offset": 5,
+         "size": "varies",
+         "summary": "The reading, scaled by kind.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "kind"
+         ],
+         "cases": [
+          {
+           "key": "temp",
+           "type": "i16",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "volts",
+           "type": "u16",
+           "ref": null,
+           "summary": null
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Telemetry.value",
+       "to": "Telemetry.kind",
+       "kind": "reads"
+      }
+     ],
+     "index": [
+      {
+       "term": "Telemetry",
+       "anchor": "Telemetry",
+       "kind": "type"
+      },
+      {
+       "term": "magic",
+       "anchor": "Telemetry.magic",
+       "kind": "field"
+      },
+      {
+       "term": "seq",
+       "anchor": "Telemetry.seq",
+       "kind": "field"
+      },
+      {
+       "term": "kind",
+       "anchor": "Telemetry.kind",
+       "kind": "field"
+      },
+      {
+       "term": "value",
+       "anchor": "Telemetry.value",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ae33f39df81bdcf7",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 54,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "packets",
+   "packet",
+   "bytes",
+   "telemetry",
+   "conversations",
+   "request",
+   "response",
+   "docs"
+  ],
+  "body": "// A packet capture, layer by layer\n// Real loopback traffic (curl fetching a file from python's http.server, and UDP datagrams of a small sensor format)\n// decoded through ninq/fmt/net: Ethernet, IPv4 (header checksums checked), UDP, TCP. A grammar of your own joins in\n// through a table: here Telemetry, on UDP port 47000, written in this script. TCP segments are joined back into the\n// bytes each side sent, and decoded as HTTP. Click a packet to see all its layers.\nimport { ui } from 'ninq/ui'\nimport { struct, magic, u16, u8, i16, enumOf, choice, src, decode } from 'ninq/fmt'\nimport { capture, eth, http, tables } from 'ninq/fmt/net'\n\nconst Telemetry = struct('Telemetry', {\n  magic: magic('TM').doc('Every datagram starts with TM.'),\n  seq: u16.doc('Counts up from 0.'),\n  kind: enumOf(u8, { temp: 1, volts: 2 }),\n  value: choice(r => r.kind, { temp: i16.scale(0.01).units('°C'), volts: u16.scale(0.001).units('V') }).doc('The reading, scaled by kind.'),\n}).endian('be').doc({ summary: 'Our sensor datagrams, on UDP port 47000.', see: ['Udp'] })\ntables.udpPort.add(47000, Telemetry)\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst packets = cap.packets()\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst info = p => p.Http ? p.Http.start : p.Telemetry ? `${p.Telemetry.kind} ${p.Telemetry.value}` : p.Tcp ? p.Tcp.flags.join(',') : p.Icmp ? `icmp ${p.Icmp.type}` : ''\nconst tcp = () => cap.conversations(c => c.proto === 'tcp').first()\n\nexport default ui.bench('A packet capture, layer by layer', {\n  packets: packets.select(p => ({ n: p.n, len: p.len, layers: p.layers.slice(1).join(' / '), src: `${ip(p).src}:${ports(p).sport ?? ''}`, dst: `${ip(p).dst}:${ports(p).dport ?? ''}`, info: info(p), issues: p.issues }))\n    .as(ui.table({ title: 'Packets', doc: 'One row per packet; click one for its layers.' })),\n  packet: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.tree({ title: `Packet ${n}: layers`, open: 4 }))\n  },\n  bytes: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.hex({ title: `Packet ${n}: bytes`, follow: 'packet' }))\n  },\n  telemetry: packets.where(p => p.has(Telemetry)).select(p => ({ seq: p.Telemetry.seq, kind: p.Telemetry.kind, value: p.Telemetry.value }))\n    .as(ui.table({ title: 'Telemetry (our grammar)' })),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'TCP connections and UDP flows; for TCP, segments are joined back into what each side sent.' })),\n  request: decode(tcp().sent('client'), http).as(ui.tree({ title: 'HTTP request (client → server)', open: 3 })),\n  response: decode(tcp().sent('server'), http).as(ui.tree({ title: 'HTTP response (server → client)', open: 2 })),\n  docs: ui.docs({ title: 'Telemetry: documentation' }).of(Telemetry),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "packets": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "packet": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.packets"
+     ],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.packets"
+     ],
+     "tags": []
+    },
+    "telemetry": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "request": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "response": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "capture",
+  "title": "A packet capture, layer by layer",
+  "script": "// A packet capture, layer by layer\n// Real loopback traffic (curl fetching a file from python's http.server, and UDP datagrams of a small sensor format)\n// decoded through ninq/fmt/net: Ethernet, IPv4 (header checksums checked), UDP, TCP. A grammar of your own joins in\n// through a table: here Telemetry, on UDP port 47000, written in this script. TCP segments are joined back into the\n// bytes each side sent, and decoded as HTTP. Click a packet to see all its layers.\nimport { ui } from 'ninq/ui'\nimport { struct, magic, u16, u8, i16, enumOf, choice, src, decode } from 'ninq/fmt'\nimport { capture, eth, http, tables } from 'ninq/fmt/net'\n\nconst Telemetry = struct('Telemetry', {\n  magic: magic('TM').doc('Every datagram starts with TM.'),\n  seq: u16.doc('Counts up from 0.'),\n  kind: enumOf(u8, { temp: 1, volts: 2 }),\n  value: choice(r => r.kind, { temp: i16.scale(0.01).units('°C'), volts: u16.scale(0.001).units('V') }).doc('The reading, scaled by kind.'),\n}).endian('be').doc({ summary: 'Our sensor datagrams, on UDP port 47000.', see: ['Udp'] })\ntables.udpPort.add(47000, Telemetry)\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst packets = cap.packets()\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst info = p => p.Http ? p.Http.start : p.Telemetry ? `${p.Telemetry.kind} ${p.Telemetry.value}` : p.Tcp ? p.Tcp.flags.join(',') : p.Icmp ? `icmp ${p.Icmp.type}` : ''\nconst tcp = () => cap.conversations(c => c.proto === 'tcp').first()\n\nexport default ui.bench('A packet capture, layer by layer', {\n  packets: packets.select(p => ({ n: p.n, len: p.len, layers: p.layers.slice(1).join(' / '), src: `${ip(p).src}:${ports(p).sport ?? ''}`, dst: `${ip(p).dst}:${ports(p).dport ?? ''}`, info: info(p), issues: p.issues }))\n    .as(ui.table({ title: 'Packets', doc: 'One row per packet; click one for its layers.' })),\n  packet: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.tree({ title: `Packet ${n}: layers`, open: 4 }))\n  },\n  bytes: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.hex({ title: `Packet ${n}: bytes`, follow: 'packet' }))\n  },\n  telemetry: packets.where(p => p.has(Telemetry)).select(p => ({ seq: p.Telemetry.seq, kind: p.Telemetry.kind, value: p.Telemetry.value }))\n    .as(ui.table({ title: 'Telemetry (our grammar)' })),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'TCP connections and UDP flows; for TCP, segments are joined back into what each side sent.' })),\n  request: decode(tcp().sent('client'), http).as(ui.tree({ title: 'HTTP request (client → server)', open: 3 })),\n  response: decode(tcp().sent('server'), http).as(ui.tree({ title: 'HTTP response (server → client)', open: 2 })),\n  docs: ui.docs({ title: 'Telemetry: documentation' }).of(Telemetry),\n}).state({\n  layout: {\n    split: 'row', sizes: [46, 30, 24],\n    children: [\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['packets'], active: 'packets' }, { tabs: ['telemetry', 'conversations', 'docs'], active: 'telemetry' }] },\n      { split: 'col', sizes: [55, 45], children: [{ tabs: ['packet'], active: 'packet' }, { tabs: ['bytes'], active: 'bytes' }] },\n      { tabs: ['request', 'response'], active: 'request' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     46,
+     30,
+     24
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "packets"
+        ],
+        "active": "packets"
+       },
+       {
+        "tabs": [
+         "telemetry",
+         "conversations",
+         "docs"
+        ],
+        "active": "telemetry"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       55,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "packet"
+        ],
+        "active": "packet"
+       },
+       {
+        "tabs": [
+         "bytes"
+        ],
+        "active": "bytes"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "request",
+       "response"
+      ],
+      "active": "request"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "packets": {
+    "id": "packets",
+    "kind": "table",
+    "title": "Packets",
+    "opts": {
+     "title": "Packets",
+     "doc": {
+      "summary": "One row per packet; click one for its layers."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "len": 74,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "syn",
+      "issues": 0
+     },
+     {
+      "n": 2,
+      "len": 74,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,syn",
+      "issues": 0
+     },
+     {
+      "n": 3,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 4,
+      "len": 152,
+      "layers": "Ipv4 / Tcp / Http",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "GET /copyright HTTP/1.1",
+      "issues": 0
+     },
+     {
+      "n": 5,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 6,
+      "len": 269,
+      "layers": "Ipv4 / Tcp / Http",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "HTTP/1.0 200 OK",
+      "issues": 0
+     },
+     {
+      "n": 7,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 8,
+      "len": 13464,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,psh",
+      "issues": 0
+     },
+     {
+      "n": 9,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 10,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack,fin",
+      "issues": 0
+     },
+     {
+      "n": 11,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack,fin",
+      "issues": 0
+     },
+     {
+      "n": 12,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:8000",
+      "dst": "127.0.0.1:53286",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 13,
+      "len": 66,
+      "layers": "Ipv4 / Tcp",
+      "src": "127.0.0.1:53286",
+      "dst": "127.0.0.1:8000",
+      "info": "ack",
+      "issues": 0
+     },
+     {
+      "n": 14,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.5",
+      "issues": 0
+     },
+     {
+      "n": 15,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.299",
+      "issues": 0
+     },
+     {
+      "n": 16,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.64",
+      "issues": 0
+     },
+     {
+      "n": 17,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.297",
+      "issues": 0
+     },
+     {
+      "n": 18,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "temp 21.78",
+      "issues": 0
+     },
+     {
+      "n": 19,
+      "len": 49,
+      "layers": "Ipv4 / Udp / Telemetry",
+      "src": "127.0.0.1:34639",
+      "dst": "127.0.0.1:47000",
+      "info": "volts 3.295",
+      "issues": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ca8bd6c32fc115d3",
+    "builder": false
+   },
+   "packet": {
+    "id": "packet",
+    "kind": "tree",
+    "title": "Packet 1: layers",
+    "opts": {
+     "title": "Packet 1: layers",
+     "open": 4,
+     "doc": "An Ethernet II frame."
+    },
+    "value": {
+     "name": "Ethernet",
+     "path": "Ethernet",
+     "kind": "Ethernet",
+     "start": 0,
+     "end": 74,
+     "doc": "An Ethernet II frame.",
+     "children": [
+      {
+       "name": "dst",
+       "path": "Ethernet.dst",
+       "kind": "bytes",
+       "start": 0,
+       "end": 6,
+       "doc": "(MAC address)",
+       "value": "00:00:00:00:00:00"
+      },
+      {
+       "name": "src",
+       "path": "Ethernet.src",
+       "kind": "bytes",
+       "start": 6,
+       "end": 12,
+       "doc": "(MAC address)",
+       "value": "00:00:00:00:00:00"
+      },
+      {
+       "name": "type",
+       "path": "Ethernet.type",
+       "kind": "enum(u16)",
+       "start": 12,
+       "end": 14,
+       "doc": "What the payload is: a key of the ethertype table. — 2048 = ipv4",
+       "value": "ipv4"
+      },
+      {
+       "name": "payload",
+       "path": "Ethernet.payload",
+       "kind": "table ethertype",
+       "start": 14,
+       "end": 74,
+       "case": "ipv4",
+       "children": [
+        {
+         "name": "vihl",
+         "path": "Ethernet.payload.vihl",
+         "kind": "bits(u8)",
+         "start": 14,
+         "end": 15,
+         "doc": "Version (4) and the header length in 32-bit words.",
+         "value": "{\"version\":4,\"ihl\":5}"
+        },
+        {
+         "name": "tos",
+         "path": "Ethernet.payload.tos",
+         "kind": "u8",
+         "start": 15,
+         "end": 16,
+         "value": 0
+        },
+        {
+         "name": "totalLength",
+         "path": "Ethernet.payload.totalLength",
+         "kind": "u16",
+         "start": 16,
+         "end": 18,
+         "value": 60
+        },
+        {
+         "name": "id",
+         "path": "Ethernet.payload.id",
+         "kind": "u16",
+         "start": 18,
+         "end": 20,
+         "value": "0x2766"
+        },
+        {
+         "name": "frag",
+         "path": "Ethernet.payload.frag",
+         "kind": "bits(u16)",
+         "start": 20,
+         "end": 22,
+         "value": "{\"reserved\":0,\"dontFragment\":1,\"moreFragments\":0,\"offset\":0}"
+        },
+        {
+         "name": "ttl",
+         "path": "Ethernet.payload.ttl",
+         "kind": "u8",
+         "start": 22,
+         "end": 23,
+         "value": 64
+        },
+        {
+         "name": "proto",
+         "path": "Ethernet.payload.proto",
+         "kind": "enum(u8)",
+         "start": 23,
+         "end": 24,
+         "doc": "6 = tcp",
+         "value": "tcp"
+        },
+        {
+         "name": "checksum",
+         "path": "Ethernet.payload.checksum",
+         "kind": "u16",
+         "start": 24,
+         "end": 26,
+         "doc": "The internet checksum of the header (with this field taken as zero).",
+         "check": "ok",
+         "value": "0x1554"
+        },
+        {
+         "name": "src",
+         "path": "Ethernet.payload.src",
+         "kind": "u32",
+         "start": 26,
+         "end": 30,
+         "doc": "(IPv4 address)",
+         "value": "127.0.0.1"
+        },
+        {
+         "name": "dst",
+         "path": "Ethernet.payload.dst",
+         "kind": "u32",
+         "start": 30,
+         "end": 34,
+         "doc": "(IPv4 address)",
+         "value": "127.0.0.1"
+        },
+        {
+         "name": "options",
+         "path": "Ethernet.payload.options",
+         "kind": "bytes",
+         "start": 34,
+         "end": 34,
+         "value": ""
+        },
+        {
+         "name": "payload",
+         "path": "Ethernet.payload.payload",
+         "kind": "table ip.proto",
+         "start": 34,
+         "end": 74,
+         "case": "tcp",
+         "children": [
+          {
+           "name": "sport",
+           "path": "Ethernet.payload.payload.sport",
+           "kind": "u16",
+           "start": 34,
+           "end": 36,
+           "value": 53286
+          },
+          {
+           "name": "dport",
+           "path": "Ethernet.payload.payload.dport",
+           "kind": "u16",
+           "start": 36,
+           "end": 38,
+           "value": 8000
+          },
+          {
+           "name": "seq",
+           "path": "Ethernet.payload.payload.seq",
+           "kind": "u32",
+           "start": 38,
+           "end": 42,
+           "value": 2685265283
+          },
+          {
+           "name": "ack",
+           "path": "Ethernet.payload.payload.ack",
+           "kind": "u32",
+           "start": 42,
+           "end": 46,
+           "value": 0
+          },
+          {
+           "name": "hdr",
+           "path": "Ethernet.payload.payload.hdr",
+           "kind": "bits(u16)",
+           "start": 46,
+           "end": 48,
+           "doc": "The header length in 32-bit words, and the flags.",
+           "value": "{\"offset\":10,\"reserved\":0,\"flags\":2}"
+          },
+          {
+           "name": "flags",
+           "path": "Ethernet.payload.payload.flags",
+           "kind": "computed",
+           "start": 48,
+           "end": 48,
+           "value": "[\"syn\"]"
+          },
+          {
+           "name": "window",
+           "path": "Ethernet.payload.payload.window",
+           "kind": "u16",
+           "start": 48,
+           "end": 50,
+           "value": 65495
+          },
+          {
+           "name": "checksum",
+           "path": "Ethernet.payload.payload.checksum",
+           "kind": "u16",
+           "start": 50,
+           "end": 52,
+           "value": "0xfe30"
+          },
+          {
+           "name": "urgent",
+           "path": "Ethernet.payload.payload.urgent",
+           "kind": "u16",
+           "start": 52,
+           "end": 54,
+           "value": 0
+          },
+          {
+           "name": "options",
+           "path": "Ethernet.payload.payload.options",
+           "kind": "bytes",
+           "start": 54,
+           "end": 74,
+           "value": "02 04 ff d7 04 02 08 0a 92 de dd de 00 00 00 00 01 03 03 07"
+          },
+          {
+           "name": "payload",
+           "path": "Ethernet.payload.payload.payload",
+           "kind": "when(tcp.port)",
+           "start": 74,
+           "end": 74,
+           "value": null
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "bac89fb454f37e33",
+    "builder": true,
+    "reads": [
+     "selection.packets"
+    ]
+   },
+   "bytes": {
+    "id": "bytes",
+    "kind": "hex",
+    "title": "Packet 1: bytes",
+    "opts": {
+     "title": "Packet 1: bytes",
+     "follow": "packet",
+     "doc": "An Ethernet II frame."
+    },
+    "value": {
+     "hex": {
+      "hex": "00000000000000000000000008004500003c27664000400615547f0000017f000001d0261f40a00de58300000000a002ffd7fe3000000204ffd70402080a92deddde0000000001030307",
+      "address": "0x0",
+      "size": 74,
+      "stream": "packet 1"
+     },
+     "fields": [
+      {
+       "name": "Ethernet.dst",
+       "at": "0x0",
+       "size": 6,
+       "value": "00:00:00:00:00:00",
+       "doc": "(MAC address)",
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.src",
+       "at": "0x6",
+       "size": 6,
+       "value": "00:00:00:00:00:00",
+       "doc": "(MAC address)",
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.type",
+       "at": "0xc",
+       "size": 2,
+       "value": "ipv4",
+       "doc": "What the payload is: a key of the ethertype table. — 2048 = ipv4",
+       "issue": null,
+       "kind": "enum(u16)"
+      },
+      {
+       "name": "Ethernet.payload.vihl",
+       "at": "0xe",
+       "size": 1,
+       "value": "{\"version\":4,\"ihl\":5}",
+       "doc": "Version (4) and the header length in 32-bit words.",
+       "issue": null,
+       "kind": "bits(u8)"
+      },
+      {
+       "name": "Ethernet.payload.tos",
+       "at": "0xf",
+       "size": 1,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "Ethernet.payload.totalLength",
+       "at": "0x10",
+       "size": 2,
+       "value": 60,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.id",
+       "at": "0x12",
+       "size": 2,
+       "value": "0x2766",
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.frag",
+       "at": "0x14",
+       "size": 2,
+       "value": "{\"reserved\":0,\"dontFragment\":1,\"moreFragments\":0,\"offset\":0}",
+       "doc": null,
+       "issue": null,
+       "kind": "bits(u16)"
+      },
+      {
+       "name": "Ethernet.payload.ttl",
+       "at": "0x16",
+       "size": 1,
+       "value": 64,
+       "doc": null,
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "Ethernet.payload.proto",
+       "at": "0x17",
+       "size": 1,
+       "value": "tcp",
+       "doc": "6 = tcp",
+       "issue": null,
+       "kind": "enum(u8)"
+      },
+      {
+       "name": "Ethernet.payload.checksum",
+       "at": "0x18",
+       "size": 2,
+       "value": "0x1554",
+       "doc": "The internet checksum of the header (with this field taken as zero).",
+       "issue": null,
+       "kind": "u16",
+       "check": "ok"
+      },
+      {
+       "name": "Ethernet.payload.src",
+       "at": "0x1a",
+       "size": 4,
+       "value": "127.0.0.1",
+       "doc": "(IPv4 address)",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.dst",
+       "at": "0x1e",
+       "size": 4,
+       "value": "127.0.0.1",
+       "doc": "(IPv4 address)",
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.options",
+       "at": "0x22",
+       "size": 1,
+       "value": "",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "Ethernet.payload.payload.sport",
+       "at": "0x22",
+       "size": 2,
+       "value": 53286,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.dport",
+       "at": "0x24",
+       "size": 2,
+       "value": 8000,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.seq",
+       "at": "0x26",
+       "size": 4,
+       "value": 2685265283,
+       "doc": null,
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.payload.ack",
+       "at": "0x2a",
+       "size": 4,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u32"
+      },
+      {
+       "name": "Ethernet.payload.payload.hdr",
+       "at": "0x2e",
+       "size": 2,
+       "value": "{\"offset\":10,\"reserved\":0,\"flags\":2}",
+       "doc": "The header length in 32-bit words, and the flags.",
+       "issue": null,
+       "kind": "bits(u16)"
+      },
+      {
+       "name": "Ethernet.payload.payload.flags",
+       "at": "0x30",
+       "size": 1,
+       "value": "[\"syn\"]",
+       "doc": null,
+       "issue": null,
+       "kind": "computed"
+      },
+      {
+       "name": "Ethernet.payload.payload.window",
+       "at": "0x30",
+       "size": 2,
+       "value": 65495,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.checksum",
+       "at": "0x32",
+       "size": 2,
+       "value": "0xfe30",
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.urgent",
+       "at": "0x34",
+       "size": 2,
+       "value": 0,
+       "doc": null,
+       "issue": null,
+       "kind": "u16"
+      },
+      {
+       "name": "Ethernet.payload.payload.options",
+       "at": "0x36",
+       "size": 20,
+       "value": "02 04 ff d7 04 02 08 0a 92 de dd de 00 00 00 00 01 03 03 07",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      }
+     ],
+     "legend": false
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "e9eff5cdf6954e86",
+    "builder": true,
+    "reads": [
+     "selection.packets"
+    ]
+   },
+   "telemetry": {
+    "id": "telemetry",
+    "kind": "table",
+    "title": "Telemetry (our grammar)",
+    "opts": {
+     "title": "Telemetry (our grammar)"
+    },
+    "value": [
+     {
+      "seq": 0,
+      "kind": "temp",
+      "value": 21.5
+     },
+     {
+      "seq": 1,
+      "kind": "volts",
+      "value": 3.299
+     },
+     {
+      "seq": 2,
+      "kind": "temp",
+      "value": 21.64
+     },
+     {
+      "seq": 3,
+      "kind": "volts",
+      "value": 3.297
+     },
+     {
+      "seq": 4,
+      "kind": "temp",
+      "value": 21.78
+     },
+     {
+      "seq": 5,
+      "kind": "volts",
+      "value": 3.295
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b75878ad52b14954",
+    "builder": false
+   },
+   "conversations": {
+    "id": "conversations",
+    "kind": "table",
+    "title": "Conversations",
+    "opts": {
+     "title": "Conversations",
+     "doc": {
+      "summary": "TCP connections and UDP flows; for TCP, segments are joined back into what each side sent."
+     }
+    },
+    "value": [
+     {
+      "proto": "tcp",
+      "client": "127.0.0.1:53286",
+      "server": "127.0.0.1:8000",
+      "packets": 13,
+      "start": "2026-12-05T19:51:36.215Z",
+      "seconds": 0,
+      "clientBytes": 86,
+      "serverBytes": 13601
+     },
+     {
+      "proto": "udp",
+      "client": "127.0.0.1:34639",
+      "server": "127.0.0.1:47000",
+      "packets": 6,
+      "start": "2026-12-05T19:51:36.215Z",
+      "seconds": 0.256,
+      "clientBytes": 42,
+      "serverBytes": 0
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "b261cb0e6c48cdf7",
+    "builder": false
+   },
+   "request": {
+    "id": "request",
+    "kind": "tree",
+    "title": "HTTP request (client → server)",
+    "opts": {
+     "title": "HTTP request (client → server)",
+     "open": 3,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body."
+    },
+    "value": {
+     "name": "Http",
+     "path": "Http",
+     "kind": "Http",
+     "start": 0,
+     "end": 86,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body.",
+     "children": [
+      {
+       "name": "start",
+       "path": "Http.start",
+       "kind": "str",
+       "start": 0,
+       "end": 25,
+       "doc": "The request line (GET / HTTP/1.1) or the status line (HTTP/1.1 200 OK).",
+       "value": "GET /copyright HTTP/1.1"
+      },
+      {
+       "name": "headers",
+       "path": "Http.headers",
+       "kind": "array",
+       "start": 25,
+       "end": 86,
+       "children": [
+        {
+         "name": "0",
+         "path": "Http.headers[0]",
+         "kind": "str",
+         "start": 25,
+         "end": 47,
+         "value": "Host: 127.0.0.1:8000"
+        },
+        {
+         "name": "1",
+         "path": "Http.headers[1]",
+         "kind": "str",
+         "start": 47,
+         "end": 71,
+         "value": "User-Agent: curl/8.5.0"
+        },
+        {
+         "name": "2",
+         "path": "Http.headers[2]",
+         "kind": "str",
+         "start": 71,
+         "end": 84,
+         "value": "Accept: */*"
+        },
+        {
+         "name": "3",
+         "path": "Http.headers[3]",
+         "kind": "str",
+         "start": 84,
+         "end": 86,
+         "value": ""
+        }
+       ],
+       "value": "[4]"
+      },
+      {
+       "name": "body",
+       "path": "Http.body",
+       "kind": "bytes",
+       "start": 86,
+       "end": 86,
+       "value": ""
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "418bd7e174435ce8",
+    "builder": false
+   },
+   "response": {
+    "id": "response",
+    "kind": "tree",
+    "title": "HTTP response (server → client)",
+    "opts": {
+     "title": "HTTP response (server → client)",
+     "open": 2,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body."
+    },
+    "value": {
+     "name": "Http",
+     "path": "Http",
+     "kind": "Http",
+     "start": 0,
+     "end": 13601,
+     "doc": "An HTTP/1.x message: the start line, headers, then the body.",
+     "children": [
+      {
+       "name": "start",
+       "path": "Http.start",
+       "kind": "str",
+       "start": 0,
+       "end": 17,
+       "doc": "The request line (GET / HTTP/1.1) or the status line (HTTP/1.1 200 OK).",
+       "value": "HTTP/1.0 200 OK"
+      },
+      {
+       "name": "headers",
+       "path": "Http.headers",
+       "kind": "array",
+       "start": 17,
+       "end": 203,
+       "children": [
+        {
+         "name": "0",
+         "path": "Http.headers[0]",
+         "kind": "str",
+         "start": 17,
+         "end": 55,
+         "value": "Server: SimpleHTTP/0.6 Python/3.13.2"
+        },
+        {
+         "name": "1",
+         "path": "Http.headers[1]",
+         "kind": "str",
+         "start": 55,
+         "end": 92,
+         "value": "Date: Sat, 05 Dec 2026 19:51:36 GMT"
+        },
+        {
+         "name": "2",
+         "path": "Http.headers[2]",
+         "kind": "str",
+         "start": 92,
+         "end": 132,
+         "value": "Content-type: application/octet-stream"
+        },
+        {
+         "name": "3",
+         "path": "Http.headers[3]",
+         "kind": "str",
+         "start": 132,
+         "end": 155,
+         "value": "Content-Length: 13398"
+        },
+        {
+         "name": "4",
+         "path": "Http.headers[4]",
+         "kind": "str",
+         "start": 155,
+         "end": 201,
+         "value": "Last-Modified: Wed, 05 Jul 2023 17:42:39 GMT"
+        },
+        {
+         "name": "5",
+         "path": "Http.headers[5]",
+         "kind": "str",
+         "start": 201,
+         "end": 203,
+         "value": ""
+        }
+       ],
+       "value": "[6]"
+      },
+      {
+       "name": "body",
+       "path": "Http.body",
+       "kind": "bytes",
+       "start": 203,
+       "end": 13601,
+       "value": "46 6f 72 6d 61 74 3a 20 68 74 74 70 73 3a 2f 2f 77 77 77 2e 64 65 62 69 61 6e 2e 6f 72 67 2f 64 6f 63 2f 70 61 63 6b 61 67 69 6e 67 2d 6d 61 6e … (13398 bytes)"
+      }
+     ]
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1ac2cccef9395f10",
+    "builder": false
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "Telemetry: documentation",
+    "opts": {
+     "title": "Telemetry: documentation"
+    },
+    "value": {
+     "root": "Telemetry",
+     "types": [
+      {
+       "name": "Telemetry",
+       "kind": "struct",
+       "summary": "Our sensor datagrams, on UDP port 47000.",
+       "details": null,
+       "see": [
+        "Udp"
+       ],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": "be",
+       "fields": [
+        {
+         "name": "magic",
+         "anchor": "Telemetry.magic",
+         "type": "magic(\"TM\")",
+         "offset": 0,
+         "size": 2,
+         "summary": "Every datagram starts with TM.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"TM\""
+        },
+        {
+         "name": "seq",
+         "anchor": "Telemetry.seq",
+         "type": "u16",
+         "offset": 2,
+         "size": 2,
+         "summary": "Counts up from 0.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false
+        },
+        {
+         "name": "kind",
+         "anchor": "Telemetry.kind",
+         "type": "enum(u8)",
+         "offset": 4,
+         "size": 1,
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "temp",
+           "value": 1
+          },
+          {
+           "name": "volts",
+           "value": 2
+          }
+         ],
+         "readBy": [
+          "Telemetry.value"
+         ]
+        },
+        {
+         "name": "value",
+         "anchor": "Telemetry.value",
+         "type": "choice",
+         "offset": 5,
+         "size": "varies",
+         "summary": "The reading, scaled by kind.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "kind"
+         ],
+         "cases": [
+          {
+           "key": "temp",
+           "type": "i16",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "volts",
+           "type": "u16",
+           "ref": null,
+           "summary": null
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "Telemetry.value",
+       "to": "Telemetry.kind",
+       "kind": "reads"
+      }
+     ],
+     "index": [
+      {
+       "term": "Telemetry",
+       "anchor": "Telemetry",
+       "kind": "type"
+      },
+      {
+       "term": "magic",
+       "anchor": "Telemetry.magic",
+       "kind": "field"
+      },
+      {
+       "term": "seq",
+       "anchor": "Telemetry.seq",
+       "kind": "field"
+      },
+      {
+       "term": "kind",
+       "anchor": "Telemetry.kind",
+       "kind": "field"
+      },
+      {
+       "term": "value",
+       "anchor": "Telemetry.value",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "ae33f39df81bdcf7",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 54,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "packets",
+   "packet",
+   "bytes",
+   "telemetry",
+   "conversations",
+   "request",
+   "response",
+   "docs"
+  ],
+  "body": "// A packet capture, layer by layer\n// Real loopback traffic (curl fetching a file from python's http.server, and UDP datagrams of a small sensor format)\n// decoded through ninq/fmt/net: Ethernet, IPv4 (header checksums checked), UDP, TCP. A grammar of your own joins in\n// through a table: here Telemetry, on UDP port 47000, written in this script. TCP segments are joined back into the\n// bytes each side sent, and decoded as HTTP. Click a packet to see all its layers.\nimport { ui } from 'ninq/ui'\nimport { struct, magic, u16, u8, i16, enumOf, choice, src, decode } from 'ninq/fmt'\nimport { capture, eth, http, tables } from 'ninq/fmt/net'\n\nconst Telemetry = struct('Telemetry', {\n  magic: magic('TM').doc('Every datagram starts with TM.'),\n  seq: u16.doc('Counts up from 0.'),\n  kind: enumOf(u8, { temp: 1, volts: 2 }),\n  value: choice(r => r.kind, { temp: i16.scale(0.01).units('°C'), volts: u16.scale(0.001).units('V') }).doc('The reading, scaled by kind.'),\n}).endian('be').doc({ summary: 'Our sensor datagrams, on UDP port 47000.', see: ['Udp'] })\ntables.udpPort.add(47000, Telemetry)\n\nconst cap = capture(src.file(ui.fixture('formats/loopback.pcap')))\nconst packets = cap.packets()\nconst ip = p => p.Ipv4 || p.Ipv6 || {}\nconst ports = p => p.Udp || p.Tcp || {}\nconst info = p => p.Http ? p.Http.start : p.Telemetry ? `${p.Telemetry.kind} ${p.Telemetry.value}` : p.Tcp ? p.Tcp.flags.join(',') : p.Icmp ? `icmp ${p.Icmp.type}` : ''\nconst tcp = () => cap.conversations(c => c.proto === 'tcp').first()\n\nexport default ui.bench('A packet capture, layer by layer', {\n  packets: packets.select(p => ({ n: p.n, len: p.len, layers: p.layers.slice(1).join(' / '), src: `${ip(p).src}:${ports(p).sport ?? ''}`, dst: `${ip(p).dst}:${ports(p).dport ?? ''}`, info: info(p), issues: p.issues }))\n    .as(ui.table({ title: 'Packets', doc: 'One row per packet; click one for its layers.' })),\n  packet: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.tree({ title: `Packet ${n}: layers`, open: 4 }))\n  },\n  bytes: s => {\n    const row = s.selection.packets\n    const n = row && row.n ? row.n : 1\n    return decode(cap.packets().at(n - 1).bytes(), eth).as(ui.hex({ title: `Packet ${n}: bytes`, follow: 'packet' }))\n  },\n  telemetry: packets.where(p => p.has(Telemetry)).select(p => ({ seq: p.Telemetry.seq, kind: p.Telemetry.kind, value: p.Telemetry.value }))\n    .as(ui.table({ title: 'Telemetry (our grammar)' })),\n  conversations: cap.conversations().as(ui.table({ title: 'Conversations', doc: 'TCP connections and UDP flows; for TCP, segments are joined back into what each side sent.' })),\n  request: decode(tcp().sent('client'), http).as(ui.tree({ title: 'HTTP request (client → server)', open: 3 })),\n  response: decode(tcp().sent('server'), http).as(ui.tree({ title: 'HTTP response (server → client)', open: 2 })),\n  docs: ui.docs({ title: 'Telemetry: documentation' }).of(Telemetry),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "packets": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "packet": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.packets"
+     ],
+     "tags": []
+    },
+    "bytes": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "selection.packets"
+     ],
+     "tags": []
+    },
+    "telemetry": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "conversations": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "request": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "response": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "A packet capture, layer by layer",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of A packet capture, layer by layer.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "packets",
+      "anchor": "Tiles.packets",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "One row per packet; click one for its layers.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "packet",
+      "anchor": "Tiles.packet",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": "An Ethernet II frame.",
+      "readsTo": [
+       "selection"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "bytes",
+      "anchor": "Tiles.bytes",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": "An Ethernet II frame.",
+      "readsTo": [
+       "selection"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "telemetry",
+      "anchor": "Tiles.telemetry",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "conversations",
+      "anchor": "Tiles.conversations",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "TCP connections and UDP flows; for TCP, segments are joined back into what each side sent.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "request",
+      "anchor": "Tiles.request",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": "An HTTP/1.x message: the start line, headers, then the body.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "response",
+      "anchor": "Tiles.response",
+      "type": "ui.tree",
+      "offset": null,
+      "size": "varies",
+      "summary": "An HTTP/1.x message: the start line, headers, then the body.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "docs",
+      "anchor": "Tiles.docs",
+      "type": "ui.docs",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

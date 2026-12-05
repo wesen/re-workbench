@@ -1,0 +1,5 @@
+PageNumber=2
+Collate=0
+com.apple.print.PrintSettings.PMCopies=3
+com.apple.print.PrintSettings.PMCopyCollate=1
+HardwareOption=1

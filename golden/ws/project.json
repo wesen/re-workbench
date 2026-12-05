@@ -1,0 +1,834 @@
+{
+ "name": "project",
+ "ms": 101,
+ "full": {
+  "name": "project",
+  "title": "One program, two files",
+  "script": "// Several files as one program\n// project('epson:driver') opens the toy filter and its convert manager together. The filter gets a function by name\n// with dlsym and calls it through a member; ninq records that as a link, so the call graph crosses files. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst driver = project('epson:driver')\nconst to = param.choice('to', ['CERCMGetFilterParameter::OnOperation*', 'SendMessageToConvertManager', 'CFDictionaryGetValue'], { value: 'CERCMGetFilterParameter::OnOperation*' })\nconst paths = driver.callgraph().from('CRasterToESCP::PrintOut()').to(to.value).paths({ max: 4 })\n\nexport default ui.bench('One program, two files', {\n  binaries: driver.binaries().as(ui.table({ title: 'Files' })),\n  links: driver.links().as(ui.table({ title: 'Links found (dlsym → member → call)' })),\n  graph: paths.as(ui.graph({ title: `PrintOut() → ${to.value}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  controls: ui.controls({ title: 'Target' }),\n}).state({\n  layout: {\n    split: 'col', sizes: [55, 45],\n    children: [\n      { tabs: ['graph', 'list'], active: 'graph' },\n      { split: 'row', sizes: [22, 33, 45], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['binaries'], active: 'binaries' }, { tabs: ['links'], active: 'links' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "tabs": [
+       "graph",
+       "list"
+      ],
+      "active": "graph"
+     },
+     {
+      "split": "row",
+      "sizes": [
+       22,
+       33,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "binaries"
+        ],
+        "active": "binaries"
+       },
+       {
+        "tabs": [
+         "links"
+        ],
+        "active": "links"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "binaries": {
+    "id": "binaries",
+    "kind": "table",
+    "title": "Files",
+    "opts": {
+     "title": "Files"
+    },
+    "value": [
+     {
+      "name": "rastertoescpII",
+      "file": "rastertoescpII",
+      "arch": "x86_64",
+      "functions": 29
+     },
+     {
+      "name": "EPConvertManager",
+      "file": "libEPConvertManager.so",
+      "arch": "x86_64",
+      "functions": 17
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [],
+    "tags": [],
+    "hash": "d4bc1ad973a8b672",
+    "builder": false
+   },
+   "links": {
+    "id": "links",
+    "kind": "table",
+    "title": "Links found (dlsym → member → call)",
+    "opts": {
+     "title": "Links found (dlsym → member → call)"
+    },
+    "value": [
+     {
+      "binary": "rastertoescpII",
+      "member": "CERCMConvertManagerFramework+0x0",
+      "name": "SendMessageToConvertManager",
+      "resolved": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "L1": "A call through a member that holds a pointer fetched by name goes to the export with that name"
+     },
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 44,
+    "paths": [],
+    "tags": [],
+    "hash": "8d459a3b62b1764a",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "PrintOut() → CERCMGetFilterParameter::OnOperation*",
+    "opts": {
+     "title": "PrintOut() → CERCMGetFilterParameter::OnOperation*",
+     "dir": "LR"
+    },
+    "value": [
+     [
+      "rastertoescpII:CRasterToESCP::PrintOut()",
+      "rastertoescpII:CRasterDataManager::CreatePrintSetting()",
+      "rastertoescpII:CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "libEPConvertManager.so:SendMessageToConvertManager [link]",
+      "libEPConvertManager.so:CERCMGetFilterParameter::OnOperation(void*) [virtual]"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "V1": "A virtual call can reach the method in its slot of any class in the same file"
+     },
+     "files": [
+      "libEPConvertManager.so",
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so",
+     "file:rastertoescpII"
+    ],
+    "hash": "74fadf44c8617b50",
+    "builder": false
+   },
+   "list": {
+    "id": "list",
+    "kind": "table",
+    "title": "Paths",
+    "opts": {
+     "title": "Paths"
+    },
+    "value": [
+     [
+      "rastertoescpII:CRasterToESCP::PrintOut()",
+      "rastertoescpII:CRasterDataManager::CreatePrintSetting()",
+      "rastertoescpII:CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "libEPConvertManager.so:SendMessageToConvertManager [link]",
+      "libEPConvertManager.so:CERCMGetFilterParameter::OnOperation(void*) [virtual]"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "V1": "A virtual call can reach the method in its slot of any class in the same file"
+     },
+     "files": [
+      "libEPConvertManager.so",
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so",
+     "file:rastertoescpII"
+    ],
+    "hash": "f199eb94eb107984",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Target",
+    "opts": {
+     "title": "Target"
+    },
+    "value": [
+     {
+      "name": "to",
+      "kind": "choice",
+      "choices": [
+       "CERCMGetFilterParameter::OnOperation*",
+       "SendMessageToConvertManager",
+       "CFDictionaryGetValue"
+      ],
+      "value": "CERCMGetFilterParameter::OnOperation*"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8d474de0103062d0",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "to",
+    "kind": "choice",
+    "choices": [
+     "CERCMGetFilterParameter::OnOperation*",
+     "SendMessageToConvertManager",
+     "CFDictionaryGetValue"
+    ],
+    "value": "CERCMGetFilterParameter::OnOperation*"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 42,
+  "hasBench": true,
+  "reads": [
+   "params.to"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "binaries",
+   "links",
+   "graph",
+   "list",
+   "controls"
+  ],
+  "body": "// Several files as one program\n// project('epson:driver') opens the toy filter and its convert manager together. The filter gets a function by name\n// with dlsym and calls it through a member; ninq records that as a link, so the call graph crosses files. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst driver = project('epson:driver')\nconst to = param.choice('to', ['CERCMGetFilterParameter::OnOperation*', 'SendMessageToConvertManager', 'CFDictionaryGetValue'], { value: 'CERCMGetFilterParameter::OnOperation*' })\nconst paths = driver.callgraph().from('CRasterToESCP::PrintOut()').to(to.value).paths({ max: 4 })\n\nexport default ui.bench('One program, two files', {\n  binaries: driver.binaries().as(ui.table({ title: 'Files' })),\n  links: driver.links().as(ui.table({ title: 'Links found (dlsym → member → call)' })),\n  graph: paths.as(ui.graph({ title: `PrintOut() → ${to.value}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  controls: ui.controls({ title: 'Target' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.to"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "binaries": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "links": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so",
+      "file:rastertoescpII"
+     ]
+    },
+    "list": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so",
+      "file:rastertoescpII"
+     ]
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "project",
+  "title": "One program, two files",
+  "script": "// Several files as one program\n// project('epson:driver') opens the toy filter and its convert manager together. The filter gets a function by name\n// with dlsym and calls it through a member; ninq records that as a link, so the call graph crosses files. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst driver = project('epson:driver')\nconst to = param.choice('to', ['CERCMGetFilterParameter::OnOperation*', 'SendMessageToConvertManager', 'CFDictionaryGetValue'], { value: 'CERCMGetFilterParameter::OnOperation*' })\nconst paths = driver.callgraph().from('CRasterToESCP::PrintOut()').to(to.value).paths({ max: 4 })\n\nexport default ui.bench('One program, two files', {\n  binaries: driver.binaries().as(ui.table({ title: 'Files' })),\n  links: driver.links().as(ui.table({ title: 'Links found (dlsym → member → call)' })),\n  graph: paths.as(ui.graph({ title: `PrintOut() → ${to.value}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  controls: ui.controls({ title: 'Target' }),\n}).state({\n  layout: {\n    split: 'col', sizes: [55, 45],\n    children: [\n      { tabs: ['graph', 'list'], active: 'graph' },\n      { split: 'row', sizes: [22, 33, 45], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['binaries'], active: 'binaries' }, { tabs: ['links'], active: 'links' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "col",
+    "sizes": [
+     55,
+     45
+    ],
+    "children": [
+     {
+      "tabs": [
+       "graph",
+       "list"
+      ],
+      "active": "graph"
+     },
+     {
+      "split": "row",
+      "sizes": [
+       22,
+       33,
+       45
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "binaries"
+        ],
+        "active": "binaries"
+       },
+       {
+        "tabs": [
+         "links"
+        ],
+        "active": "links"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "binaries": {
+    "id": "binaries",
+    "kind": "table",
+    "title": "Files",
+    "opts": {
+     "title": "Files"
+    },
+    "value": [
+     {
+      "name": "rastertoescpII",
+      "file": "rastertoescpII",
+      "arch": "x86_64",
+      "functions": 29
+     },
+     {
+      "name": "EPConvertManager",
+      "file": "libEPConvertManager.so",
+      "arch": "x86_64",
+      "functions": 17
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [],
+    "tags": [],
+    "hash": "d4bc1ad973a8b672",
+    "builder": false
+   },
+   "links": {
+    "id": "links",
+    "kind": "table",
+    "title": "Links found (dlsym → member → call)",
+    "opts": {
+     "title": "Links found (dlsym → member → call)"
+    },
+    "value": [
+     {
+      "binary": "rastertoescpII",
+      "member": "CERCMConvertManagerFramework+0x0",
+      "name": "SendMessageToConvertManager",
+      "resolved": true
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "L1": "A call through a member that holds a pointer fetched by name goes to the export with that name"
+     },
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 44,
+    "paths": [],
+    "tags": [],
+    "hash": "8d459a3b62b1764a",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "PrintOut() → CERCMGetFilterParameter::OnOperation*",
+    "opts": {
+     "title": "PrintOut() → CERCMGetFilterParameter::OnOperation*",
+     "dir": "LR"
+    },
+    "value": [
+     [
+      "rastertoescpII:CRasterToESCP::PrintOut()",
+      "rastertoescpII:CRasterDataManager::CreatePrintSetting()",
+      "rastertoescpII:CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "libEPConvertManager.so:SendMessageToConvertManager [link]",
+      "libEPConvertManager.so:CERCMGetFilterParameter::OnOperation(void*) [virtual]"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "V1": "A virtual call can reach the method in its slot of any class in the same file"
+     },
+     "files": [
+      "libEPConvertManager.so",
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so",
+     "file:rastertoescpII"
+    ],
+    "hash": "74fadf44c8617b50",
+    "builder": false
+   },
+   "list": {
+    "id": "list",
+    "kind": "table",
+    "title": "Paths",
+    "opts": {
+     "title": "Paths"
+    },
+    "value": [
+     [
+      "rastertoescpII:CRasterToESCP::PrintOut()",
+      "rastertoescpII:CRasterDataManager::CreatePrintSetting()",
+      "rastertoescpII:CERCMConvertManagerFramework::SendGetFilterParameterMessage()",
+      "libEPConvertManager.so:SendMessageToConvertManager [link]",
+      "libEPConvertManager.so:CERCMGetFilterParameter::OnOperation(void*) [virtual]"
+     ]
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "V1": "A virtual call can reach the method in its slot of any class in the same file"
+     },
+     "files": [
+      "libEPConvertManager.so",
+      "rastertoescpII"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+     "<state>/toy/aa735d6cbed0/13.51/rastertoescpII"
+    ],
+    "tags": [
+     "file:libEPConvertManager.so",
+     "file:rastertoescpII"
+    ],
+    "hash": "f199eb94eb107984",
+    "builder": false
+   },
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Target",
+    "opts": {
+     "title": "Target"
+    },
+    "value": [
+     {
+      "name": "to",
+      "kind": "choice",
+      "choices": [
+       "CERCMGetFilterParameter::OnOperation*",
+       "SendMessageToConvertManager",
+       "CFDictionaryGetValue"
+      ],
+      "value": "CERCMGetFilterParameter::OnOperation*"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8d474de0103062d0",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "to",
+    "kind": "choice",
+    "choices": [
+     "CERCMGetFilterParameter::OnOperation*",
+     "SendMessageToConvertManager",
+     "CFDictionaryGetValue"
+    ],
+    "value": "CERCMGetFilterParameter::OnOperation*"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 42,
+  "hasBench": true,
+  "reads": [
+   "params.to"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "binaries",
+   "links",
+   "graph",
+   "list",
+   "controls"
+  ],
+  "body": "// Several files as one program\n// project('epson:driver') opens the toy filter and its convert manager together. The filter gets a function by name\n// with dlsym and calls it through a member; ninq records that as a link, so the call graph crosses files. Needs --toy.\nimport { ui } from 'ninq/ui'\n\nconst driver = project('epson:driver')\nconst to = param.choice('to', ['CERCMGetFilterParameter::OnOperation*', 'SendMessageToConvertManager', 'CFDictionaryGetValue'], { value: 'CERCMGetFilterParameter::OnOperation*' })\nconst paths = driver.callgraph().from('CRasterToESCP::PrintOut()').to(to.value).paths({ max: 4 })\n\nexport default ui.bench('One program, two files', {\n  binaries: driver.binaries().as(ui.table({ title: 'Files' })),\n  links: driver.links().as(ui.table({ title: 'Links found (dlsym → member → call)' })),\n  graph: paths.as(ui.graph({ title: `PrintOut() → ${to.value}`, dir: 'LR' })),\n  list: paths.as(ui.table({ title: 'Paths' })),\n  controls: ui.controls({ title: 'Target' }),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.to"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "binaries": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "links": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so",
+      "file:rastertoescpII"
+     ]
+    },
+    "list": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libEPConvertManager.so",
+      "file:rastertoescpII"
+     ]
+    },
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "One program, two files",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of One program, two files.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "binaries",
+      "anchor": "Tiles.binaries",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "links",
+      "anchor": "Tiles.links",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "graph",
+      "anchor": "Tiles.graph",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "list",
+      "anchor": "Tiles.list",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "to",
+      "anchor": "Parameters.to",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "CERCMGetFilterParameter::OnOperation*",
+        "value": "CERCMGetFilterParameter::OnOperation*"
+       },
+       {
+        "name": "SendMessageToConvertManager",
+        "value": "SendMessageToConvertManager"
+       },
+       {
+        "name": "CFDictionaryGetValue",
+        "value": "CFDictionaryGetValue"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

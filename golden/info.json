@@ -1,0 +1,453 @@
+{
+ "workspaces": [
+  {
+   "name": "agent",
+   "title": "The agent playground",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "annotations",
+   "title": "Proposing names and comments",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "callgraph",
+   "title": "Who calls whom",
+   "modified": 1796500303.5030115
+  },
+  {
+   "name": "capture",
+   "title": "A packet capture, layer by layer",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "cfg",
+   "title": "Control flow of a state machine",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "copies",
+   "title": "Copies with a length from the input",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "crash",
+   "title": "Crash triage, joined to the code",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "debugger",
+   "title": "Watching it run",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "describe",
+   "title": "Describing a format: drawing files",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "dsp",
+   "title": "Renaming a preset on an old DSP",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "escpr",
+   "title": "An Epson print job, command by command",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "file-format",
+   "title": "A file format, from both sides",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "files",
+   "title": "Real files, one grammar each",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "firmware",
+   "title": "A memory image in Intel HEX",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "first-bench",
+   "title": "Your first bench",
+   "modified": 1796500303.5030115
+  },
+  {
+   "name": "frames",
+   "title": "Frames on a serial line",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "il-levels",
+   "title": "One function, four levels",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "imports",
+   "title": "What a program asks of its libraries",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "layout",
+   "title": "Where things are in a file",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "navigate",
+   "title": "Following one cursor, with bookmarks",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "params",
+   "title": "Parameters drive the bench",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "patch-diff",
+   "title": "What a patch fixed, and what it missed",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "patch-verify",
+   "title": "A patch that checks itself",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "project",
+   "title": "Several files as one program",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "protocol",
+   "title": "A serial protocol, decoded",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "scan",
+   "title": "What's inside a blob",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "sections",
+   "title": "Sections, entropy and bytes",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "shared-cursor",
+   "title": "One cursor, two benches",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "side-by-side",
+   "title": "Two functions side by side",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "spreadsheet",
+   "title": "Tiles that read tiles",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "state",
+   "title": "Widgets over the bench's own state",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "stream",
+   "title": "Stops, as they happen",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "strings",
+   "title": "Strings and who uses them",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "stripped",
+   "title": "Getting names back",
+   "modified": 1796500303.5040114
+  },
+  {
+   "name": "struct",
+   "title": "Recovering a struct from its uses",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "tour",
+   "title": "A tour of a stripped program",
+   "modified": 1796500303.5030115
+  },
+  {
+   "name": "traffic",
+   "title": "Who talks to whom",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "unknown",
+   "title": "A format nobody described (yet)",
+   "modified": 1796500303.5060112
+  },
+  {
+   "name": "verdicts",
+   "title": "Verdicts and a claim",
+   "modified": 1796500303.5050113
+  },
+  {
+   "name": "versions",
+   "title": "Two versions of a rule",
+   "modified": 1796500303.5050113
+  }
+ ],
+ "presets": [
+  {
+   "id": "a-first-bench",
+   "title": "Your first bench",
+   "about": "One small program (a serial protocol's receiver), four tiles. Click a function; drag a tab onto another tile's edge to dock it there, or into its tab row; drag the gutters. Open \"Script\" to see every change written into .state().",
+   "group": "Start here"
+  },
+  {
+   "id": "a-tour",
+   "title": "A tour of a stripped program",
+   "about": "/usr/bin/ls has no symbols. Every tile follows one cursor (ui.nav): click a function, a line, a block or a blue call, and the rest follow; Alt+← and Alt+→ go back and forward. Moving inside a function is drawn by the page; going to another one runs the script again, which reuses every query that did not change.",
+   "group": "Start here"
+  },
+  {
+   "id": "b-callgraph",
+   "title": "Who calls whom",
+   "about": "The call graph of a small game loop, and the paths from main to the function you pick. Calls through pointers (all[i]->ops->update) are not edges, so Actor_Seek has no path from main: the graph says only what it can see.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-cfg",
+   "title": "Control flow of a state machine",
+   "about": "rx_byte() is the protocol's receive state machine: an if/else chain on rx_state. The graph shows its blocks and the conditions on its edges; click a block to see its instructions and where it goes.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-il-levels",
+   "title": "One function, four levels",
+   "about": "The same function as instructions (asm), effects (llil), events (mlil: calls, stores, branches) and pseudo-C (hlil), in tabs. Choose the function in Controls; with NINQ_BACKEND=binja the last three are Binary Ninja's own.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-navigate",
+   "title": "Following one cursor, with bookmarks",
+   "about": "The bench's state is a store: actions, and pure reducers that run in the page and on the server. Every tile here follows the cursor (sync). The bookmarks are a slice of this script's own: press b to bookmark the cursor and Shift+B to clear them. Alt+← / Alt+→ go back and forward; Ctrl+Z undoes any of it. Open Script to watch .state().",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-shared-cursor",
+   "title": "One cursor, two benches",
+   "about": "ui.cursor('proto', { shared: true }) is a cursor of the project: every bench that declares it follows the same one. Make a second workspace from this preset (New → this one again), open each in its own browser tab or window, and move in either: the other follows. Each bench keeps its own view (pseudo-C, IL or asm) in a slice of its own.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-side-by-side",
+   "title": "Two functions side by side",
+   "about": "Each side has a cursor of its own (ui.cursor): its function list, pseudo-C, asm and bytes follow it, and clicking on one side never moves the other. Here libtlv 2.4.1's patched ParseTlvRecord, and its unpatched sibling ParseExtRecord: the length check is on one side only. Alt+← goes back on the side you used last.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-spreadsheet",
+   "title": "Tiles that read tiles",
+   "about": "Like a spreadsheet: some tiles are worked out from other tiles' values (s.tiles.fns) and from selectors (ui.select, pure, so the page works them out too, at once). A tile written as s => tile is built alone, and built again only when what it read changes; each tile's footer says what it read. Press [ and ] (or the buttons) to change the size threshold: the big-functions table is drawn here with no request, and only the summary goes to the server.",
+   "group": "Reading code"
+  },
+  {
+   "id": "b-stripped",
+   "title": "Getting names back",
+   "about": "demo:proto and the same program stripped of symbols. compare() pairs functions by name, then by an exact hash of their code, then by similarity; strings and calls say what the unnamed ones do. Group g puts the names back.",
+   "group": "Reading code"
+  },
+  {
+   "id": "c-copies",
+   "title": "Copies with a length from the input",
+   "about": "Every memcpy in demo:libtlv@2.4.0, with where its length comes from and whether a check guards it. Lengths read from the message (load16(arg0 + 2): header.size) with no guard are the ones to read first.",
+   "group": "Whole-binary questions"
+  },
+  {
+   "id": "c-imports",
+   "title": "What a program asks of its libraries",
+   "about": "Calls from /usr/bin/ls to imported functions, by count. Pick an import for its call sites, and a call site for the code around it.",
+   "group": "Whole-binary questions"
+  },
+  {
+   "id": "c-params",
+   "title": "Parameters drive the bench",
+   "about": "Sliders, choices and toggles are declared in the script (param.*). Moving one writes its value into .state() and re-runs the script; only the queries that depend on it are worked out again.",
+   "group": "Whole-binary questions"
+  },
+  {
+   "id": "c-sections",
+   "title": "Sections, entropy and bytes",
+   "about": "The file's sections as a ribbon colored by entropy (bits per byte: code ~6, text ~4, compressed or encrypted ~8). Pick a section for its bytes; shift-click in the hex view selects a range. Choose the file in Controls.",
+   "group": "Whole-binary questions"
+  },
+  {
+   "id": "c-strings",
+   "title": "Strings and who uses them",
+   "about": "Every string in /usr/bin/gzip with the functions that reference it. Pick one: its uses are marked in the code. The first fallback row comes from running the query now (.run()), then plain JavaScript picks it.",
+   "group": "Whole-binary questions"
+  },
+  {
+   "id": "d-file-format",
+   "title": "A file format, from both sides",
+   "about": "demo:dwx reads drawings: a 16-byte header, a table of (offset, size) entries, 24-byte records. The structs are declared from the reader's code, then used to decode sample files; the hex view colors each field. The check table says which files the reader would reject, and why, by replaying its checks in JavaScript.",
+   "group": "Types and data"
+  },
+  {
+   "id": "d-protocol",
+   "title": "A serial protocol, decoded",
+   "about": "The command table in demo:proto (struct command COMMANDS[]) is read from the file with a declared type; a capture of frames (0x7e, length, command, payload, crc16) is split and checked in JavaScript with the same CRC as the firmware's crc16(). Pick a frame: its bytes light up and its handler's code opens.",
+   "group": "Types and data"
+  },
+  {
+   "id": "d-struct",
+   "title": "Recovering a struct from its uses",
+   "about": "demo:shapes passes an Actor* as the first argument to its Actor_* functions. The script reads each function's events, collects the offsets and widths used on the object, and proposes a struct; the heat map shows who uses which field. The source has 11 members; see how many the uses find.",
+   "group": "Types and data"
+  },
+  {
+   "id": "e-crash",
+   "title": "Crash triage, joined to the code",
+   "about": "A crash report of the toy Epson filter (recorded under gdb when the bench started) is bound to the binary: frames become functions and call sites (basis observed). Pick a frame. Where does the NULL dictionary come from? Needs --toy.",
+   "group": "Evidence and runs"
+  },
+  {
+   "id": "e-debugger",
+   "title": "Watching it run",
+   "about": "demo:proto runs under gdb with the frame capture on stdin. Breakpoints are patterns (the call to dispatch in frame_done), so the stops read the call's holes from registers: basis observed. Needs the server's --allow debug.",
+   "group": "Evidence and runs"
+  },
+  {
+   "id": "e-stream",
+   "title": "Stops, as they happen",
+   "about": "A feed is a list in the bench's state that the server appends to while its producer runs. Here the producer runs demo:proto under gdb and emits each stop when it happens; the page draws them as they arrive, and a selector counts them by command. Start and Stop are actions (feeds/start, feeds/stop), so the agent can press them too, and History shows the stream. Click a stop to read the code there. Needs the server's --allow debug.",
+   "group": "Evidence and runs"
+  },
+  {
+   "id": "e-verdicts",
+   "title": "Verdicts and a claim",
+   "about": "Questions with a yes/no answer say on what basis and what they assumed. Here: does a message reach an unchecked copy in libtlv 2.4.1? The claim collects the steps; its strength is its weakest step, and what is missing is listed.",
+   "group": "Evidence and runs"
+  },
+  {
+   "id": "f-patch-diff",
+   "title": "What a patch fixed, and what it missed",
+   "about": "libtlv 2.4.0 → 2.4.1. compare() pairs the functions and diffs the changed ones; the variant table looks for the same pattern (a memcpy of header.size bytes) everywhere in 2.4.1, and colors the copies no check guards.",
+   "group": "Versions and programs"
+  },
+  {
+   "id": "f-project",
+   "title": "Several files as one program",
+   "about": "project('epson:driver') opens the toy filter and its convert manager together. The filter gets a function by name with dlsym and calls it through a member; ninq records that as a link, so the call graph crosses files. Needs --toy.",
+   "group": "Versions and programs"
+  },
+  {
+   "id": "f-versions",
+   "title": "Two versions of a rule",
+   "about": "When does the toy convert manager force CopyMode to 3? summarize() explores UpdateCopyMode() with the two settings it reads as symbolic inputs, for 13.50 and 13.51; the heat map shows the output for every input. Needs --toy.",
+   "group": "Versions and programs"
+  },
+  {
+   "id": "g-annotations",
+   "title": "Proposing names and comments",
+   "about": "Changes (renames, comments, tags) are proposed, not written, until you press Apply (and the server runs with --allow write-db). Here the stripped proto handlers get names worked out from the strings they print. The tray shows each change with its basis; Apply writes it to the annotation layer, and later runs show the new names.",
+   "group": "Changes"
+  },
+  {
+   "id": "g-patch-verify",
+   "title": "A patch that checks itself",
+   "about": "A fix for the libtlv overflow: make ParseExtRecord return early (ret 0) so it never reaches its memcpy. The patch is applied to a copy under .ninq/tmp, then verify() asks questions of the patched copy before anything is written; a gate holds it back unless the evidence agrees. Nothing is written without --allow-write and Apply.",
+   "group": "Changes"
+  },
+  {
+   "id": "h-agent",
+   "title": "The agent playground",
+   "about": "The agent on the right has one tool, eval(code), which runs after this script. Ask it a question, or switch it to JS and run the code yourself. Everything it changes in the bench is written into this script. Try the prompts below.",
+   "group": "The agent"
+  },
+  {
+   "id": "i-capture",
+   "title": "A packet capture, layer by layer",
+   "about": "Real loopback traffic (curl fetching a file from python's http.server, and UDP datagrams of a small sensor format) decoded through ninq/fmt/net: Ethernet, IPv4 (header checksums checked), UDP, TCP. A grammar of your own joins in through a table: here Telemetry, on UDP port 47000, written in this script. TCP segments are joined back into the bytes each side sent, and decoded as HTTP. Click a packet to see all its layers.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-describe",
+   "title": "Describing a format: drawing files",
+   "about": "A format described with ninq/fmt, from scratch, with a doc on every part: the same grammar decodes the file (each field has a span, a value and its doc: hover a byte), draws its structure, writes its documentation and its dependency graph. dwx.c reads the same files: the listing shows the function that checks what the grammar checks. Choose broken.dwx or legacy-flags.dwx to see issues: they are reported, not thrown.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-dsp",
+   "title": "Renaming a preset on an old DSP",
+   "about": "A capture of a vendor's control app talking to an LX-48 (a made-up 2000s installed-sound DSP, on TCP port 2101) while the operator renamed preset 3 to \"Wedding\" and preset 5 to \"Sunday AM\". Nothing in ninq knows the protocol. From the capture: find the names in the bytes, see the frames around them (0x02 … 0x03, with 0x1b escapes), cut the stream into frames, line up messages of one kind, find the checksum, write the grammar and check it against every frame both ways, then build the bytes that rename another preset (the captured rename must come out byte for byte).",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-escpr",
+   "title": "An Epson print job, command by command",
+   "about": "The ESC/P-R jobs this project captured from Epson's driver (capture only: nothing is sent to a printer), decoded by the grammar in ninq/fmt/formats: the 1284.4 exit and EJL lines, remote-mode commands, then ESC/P-R commands with their parameters (the quality, page-quality and ABWP records are the ones tools/escprctl.py reads). The diff lines the two jobs up command by command: the contrast experiment added one command, q setb (contrast 10 in it).",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-files",
+   "title": "Real files, one grammar each",
+   "about": "Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-firmware",
+   "title": "A memory image in Intel HEX",
+   "about": "objcopy wrote demo:proto's code and data as Intel HEX and as S-records: text that says which bytes go at which address. src.ihex() reads the records (each one's checksum checked), and gives a memory image: its map, its gaps, and the bytes at any address. The S-records must hold the same bytes; scan() and explore() look inside.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-frames",
+   "title": "Frames on a serial line",
+   "about": "demo:proto reads a byte stream of frames (0x7e, length, command, payload, CRC-16) one byte at a time in rx_byte() and checks each frame in frame_done(). The same frames, described with ninq/fmt: frames() cuts the stream, and when a frame is bad (a wrong CRC, bytes between frames) it reports it and looks for the next 0x7e. Turn on damage to flip a bit and put junk between frames; encode builds frames from values with the same grammar.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-scan",
+   "title": "What's inside a blob",
+   "about": "A file made by joining real files (an Epson job, a PNG, a gzip file, a ZIP, the start of an ELF executable) on 512-byte boundaries, as firmware images often are. scan() finds what it knows by its magic number and checks each find with its grammar (ok means it decodes with no issues). Click a find to decode it.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "i-unknown",
+   "title": "A format nobody described (yet)",
+   "about": "A compiled terminfo entry, read as if its format were unknown. explore() looks at it (entropy, strings, record strides, numbers that could be counts), and a session describes it step by step: select bytes in the hex view and define them (u16.le, str…), or let the agent do it with s.at(0).define('u16.le', 'magic', { why }). Every step is an action of this bench: History shows who did what and why, and it can be undone. The tree shows the grammar so far.",
+   "group": "Formats (ninq/fmt)"
+  },
+  {
+   "id": "j-layout",
+   "title": "Where things are in a file",
+   "about": "/bin/ls decoded as ELF. Its sections are ranges over the file: drag across them to pick a range of offsets, and the table keeps the sections inside it. The decoded structure is a treemap sized by bytes (double-click to zoom in); the entropy plot brushes too, and the ranges dim what is outside its brush. A section's bytes are pixels (click one in the ranges or the table), and the gallery shows every loaded section the same way. The memory map of the firmware image (demo:proto as Intel HEX) is ranges too, by address.",
+   "group": "General-purpose widgets"
+  },
+  {
+   "id": "j-state",
+   "title": "Widgets over the bench's own state",
+   "about": "Not every tile is a query. Here some data is the bench's own state, and the widgets change it: a board of tasks (drag a card to another column: its move reducer runs), an inspector over a slice of settings (edit any value: an edit/set action, no reducer to write, ↶ undoes it; the image and the icicle follow it), the two captured ESC/P-R jobs compared structurally (what the contrast experiment changed), logo.png's pixels unfiltered by this script, the job's bytes as an icicle, and a log that a producer fills command by command.",
+   "group": "General-purpose widgets"
+  },
+  {
+   "id": "j-traffic",
+   "title": "Who talks to whom",
+   "about": "The loopback capture (curl fetching a file from python's http.server, UDP datagrams to port 47000 that come back as ICMP \"port unreachable\"), drawn by general-purpose widgets: a sequence diagram of the packets between endpoints, a timeline of the conversations, packet sizes over time (brush a range: the packets, the sequence and the log keep the packets inside it), where the bytes go (sankey), who sends to whom (matrix), a pivot you can regroup, and the packets as a log. Every tile reads the same rows; the links between them are options, not code.",
+   "group": "General-purpose widgets"
+  }
+ ],
+ "agent": {
+  "provider": "mock",
+  "model": "mock",
+  "ready": true,
+  "status": "idle",
+  "why": null
+ }
+}

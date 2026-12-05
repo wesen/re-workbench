@@ -1,0 +1,2477 @@
+{
+ "name": "side-by-side",
+ "ms": 64,
+ "full": {
+  "name": "side-by-side",
+  "title": "Two functions side by side",
+  "script": "// Two functions side by side\n// Each side has a cursor of its own (ui.cursor): its function list, pseudo-C, asm and bytes follow it, and clicking\n// on one side never moves the other. Here libtlv 2.4.1's patched ParseTlvRecord, and its unpatched sibling\n// ParseExtRecord: the length check is on one side only. Alt+← goes back on the side you used last.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nui.cursor('left', { fn: 'ParseTlvRecord', color: 'blue' })      // each side, and its cursor marks, in its color\nui.cursor('right', { fn: 'ParseExtRecord', color: 'amber' })   \n\n// a byte in a hex view gives an address alone: find its function, on either side\nui.effect(['left/goto', 'right/goto'], a => a.fn || !a.address ? a : { ...a, fn: lib.at(a.address).name })\n\n// one side of the bench: four tiles that follow one cursor. Each is built alone (s => tile), so a jump on the left\n// builds only the left's tiles again; the right's stay as they are.\nfunction side(id) {\n  const name = s => s[id].fn\n  return {\n    [`${id}_fns`]: lib.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions', sync: id })),\n    [`${id}_code`]: s => lib.fn(name(s)).il('hlil').as(ui.listing({ title: `${name(s)}()`, sync: id })),\n    [`${id}_asm`]: s => lib.fn(name(s)).il('asm').as(ui.listing({ title: `${name(s)}: asm`, sync: id })),\n    [`${id}_hex`]: s => {\n      const info = lib.fn(name(s)).info()\n      return lib.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${name(s)}: bytes`, sync: id }))\n    },\n  }\n}\n\nexport default ui.bench('Two functions side by side', { ...side('left'), ...side('right') }, { look: { by: 'cursor', names: true } }).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [52, 48], children: [\n        { split: 'row', sizes: [30, 70], children: [{ tabs: ['left_fns'], active: 'left_fns' }, { tabs: ['left_code'], active: 'left_code' }] },\n        { split: 'row', sizes: [55, 45], children: [{ tabs: ['left_asm'], active: 'left_asm' }, { tabs: ['left_hex'], active: 'left_hex' }] },\n      ] },\n      { split: 'col', sizes: [52, 48], children: [\n        { split: 'row', sizes: [30, 70], children: [{ tabs: ['right_fns'], active: 'right_fns' }, { tabs: ['right_code'], active: 'right_code' }] },\n        { split: 'row', sizes: [55, 45], children: [{ tabs: ['right_asm'], active: 'right_asm' }, { tabs: ['right_hex'], active: 'right_hex' }] },\n      ] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       52,
+       48
+      ],
+      "children": [
+       {
+        "split": "row",
+        "sizes": [
+         30,
+         70
+        ],
+        "children": [
+         {
+          "tabs": [
+           "left_fns"
+          ],
+          "active": "left_fns"
+         },
+         {
+          "tabs": [
+           "left_code"
+          ],
+          "active": "left_code"
+         }
+        ]
+       },
+       {
+        "split": "row",
+        "sizes": [
+         55,
+         45
+        ],
+        "children": [
+         {
+          "tabs": [
+           "left_asm"
+          ],
+          "active": "left_asm"
+         },
+         {
+          "tabs": [
+           "left_hex"
+          ],
+          "active": "left_hex"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       52,
+       48
+      ],
+      "children": [
+       {
+        "split": "row",
+        "sizes": [
+         30,
+         70
+        ],
+        "children": [
+         {
+          "tabs": [
+           "right_fns"
+          ],
+          "active": "right_fns"
+         },
+         {
+          "tabs": [
+           "right_code"
+          ],
+          "active": "right_code"
+         }
+        ]
+       },
+       {
+        "split": "row",
+        "sizes": [
+         55,
+         45
+        ],
+        "children": [
+         {
+          "tabs": [
+           "right_asm"
+          ],
+          "active": "right_asm"
+         },
+         {
+          "tabs": [
+           "right_hex"
+          ],
+          "active": "right_hex"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "left": {
+    "fn": "ParseTlvRecord",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "right": {
+    "fn": "ParseExtRecord",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "left_fns": {
+    "id": "left_fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 84
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "d7298453028f9d01",
+    "builder": false
+   },
+   "left_code": {
+    "id": "left_code",
+    "kind": "listing",
+    "title": "ParseTlvRecord()",
+    "opts": {
+     "title": "ParseTlvRecord()",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "address": "0x11cc",
+      "text": "ParseTlvRecord"
+     },
+     {
+      "address": "0x11cc",
+      "text": "{"
+     },
+     {
+      "address": "0x11ec",
+      "text": "    if (512 < load16((arg0 + 2))) goto L_1219;"
+     },
+     {
+      "address": "0x11fb",
+      "text": "    memcpy(arg1, arg0 + 8, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1209",
+      "text": "    Dispatch(load16(arg0), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1218",
+      "text": "    return one of(0xffffffea, result(Dispatch()));"
+     },
+     {
+      "address": "0x1219",
+      "text": "L_1219:"
+     },
+     {
+      "address": "0x121e",
+      "text": "    goto L_120e;"
+     },
+     {
+      "address": "0x1220",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseTlvRecord",
+     "address": "0x11cc",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "0403e3b34882ed38",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "left_asm": {
+    "id": "left_asm",
+    "kind": "listing",
+    "title": "ParseTlvRecord: asm",
+    "opts": {
+     "title": "ParseTlvRecord: asm",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "address": "0x11cc",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x11cd",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x11d0",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x11d2",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x11d4",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x11d5",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x11d9",
+      "bytes": "0fb75702",
+      "text": "movzx edx, word ptr [rdi + 2]"
+     },
+     {
+      "address": "0x11dd",
+      "bytes": "440fb7e2",
+      "text": "movzx r12d, dx"
+     },
+     {
+      "address": "0x11e1",
+      "bytes": "440fb72f",
+      "text": "movzx r13d, word ptr [rdi]"
+     },
+     {
+      "address": "0x11e5",
+      "bytes": "4181fc00020000",
+      "text": "cmp r12d, 0x200"
+     },
+     {
+      "address": "0x11ec",
+      "bytes": "7f2b",
+      "text": "jg 0x1219"
+     },
+     {
+      "address": "0x11ee",
+      "bytes": "4889f3",
+      "text": "mov rbx, rsi"
+     },
+     {
+      "address": "0x11f1",
+      "bytes": "0fb7d2",
+      "text": "movzx edx, dx"
+     },
+     {
+      "address": "0x11f4",
+      "bytes": "488d7708",
+      "text": "lea rsi, [rdi + 8]"
+     },
+     {
+      "address": "0x11f8",
+      "bytes": "4889df",
+      "text": "mov rdi, rbx"
+     },
+     {
+      "address": "0x11fb",
+      "bytes": "e860feffff",
+      "text": "call 0x1060"
+     },
+     {
+      "address": "0x1200",
+      "bytes": "4489e2",
+      "text": "mov edx, r12d"
+     },
+     {
+      "address": "0x1203",
+      "bytes": "4889de",
+      "text": "mov rsi, rbx"
+     },
+     {
+      "address": "0x1206",
+      "bytes": "4489ef",
+      "text": "mov edi, r13d"
+     },
+     {
+      "address": "0x1209",
+      "bytes": "e8b2feffff",
+      "text": "call 0x10c0"
+     },
+     {
+      "address": "0x120e",
+      "bytes": "4883c408",
+      "text": "add rsp, 8"
+     },
+     {
+      "address": "0x1212",
+      "bytes": "5b",
+      "text": "pop rbx"
+     },
+     {
+      "address": "0x1213",
+      "bytes": "415c",
+      "text": "pop r12"
+     },
+     {
+      "address": "0x1215",
+      "bytes": "415d",
+      "text": "pop r13"
+     },
+     {
+      "address": "0x1217",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1218",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1219",
+      "bytes": "b8eaffffff",
+      "text": "mov eax, 0xffffffea"
+     },
+     {
+      "address": "0x121e",
+      "bytes": "ebee",
+      "text": "jmp 0x120e"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseTlvRecord",
+     "address": "0x11cc",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "9a3d395f6cdc6a15",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "left_hex": {
+    "id": "left_hex",
+    "kind": "hex",
+    "title": "ParseTlvRecord: bytes",
+    "opts": {
+     "title": "ParseTlvRecord: bytes",
+     "sync": "left"
+    },
+    "value": {
+     "address": "0x11cc",
+     "size": 84,
+     "hex": "554889e541554154534883ec080fb75702440fb7e2440fb72f4181fc000200007f2b4889f30fb7d2488d77084889dfe860feffff4489e24889de4489efe8b2feffff4883c4085b415c415d5dc3b8eaffffffebee",
+     "entropy": 5.036
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "ad997626b8eb78c8",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "right_fns": {
+    "id": "right_fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 84
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "ed329d4f42eca938",
+    "builder": false
+   },
+   "right_code": {
+    "id": "right_code",
+    "kind": "listing",
+    "title": "ParseExtRecord()",
+    "opts": {
+     "title": "ParseExtRecord()",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "e0e6f991b5359378",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   },
+   "right_asm": {
+    "id": "right_asm",
+    "kind": "listing",
+    "title": "ParseExtRecord: asm",
+    "opts": {
+     "title": "ParseExtRecord: asm",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x1221",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x1224",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x1226",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x1228",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x1229",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x122d",
+      "bytes": "4889fb",
+      "text": "mov rbx, rdi"
+     },
+     {
+      "address": "0x1230",
+      "bytes": "4989f4",
+      "text": "mov r12, rsi"
+     },
+     {
+      "address": "0x1233",
+      "bytes": "440fb76f02",
+      "text": "movzx r13d, word ptr [rdi + 2]"
+     },
+     {
+      "address": "0x1238",
+      "bytes": "410fb7d5",
+      "text": "movzx edx, r13w"
+     },
+     {
+      "address": "0x123c",
+      "bytes": "488d770c",
+      "text": "lea rsi, [rdi + 0xc]"
+     },
+     {
+      "address": "0x1240",
+      "bytes": "4c89e7",
+      "text": "mov rdi, r12"
+     },
+     {
+      "address": "0x1243",
+      "bytes": "e818feffff",
+      "text": "call 0x1060"
+     },
+     {
+      "address": "0x1248",
+      "bytes": "410fb7d5",
+      "text": "movzx edx, r13w"
+     },
+     {
+      "address": "0x124c",
+      "bytes": "0fb73b",
+      "text": "movzx edi, word ptr [rbx]"
+     },
+     {
+      "address": "0x124f",
+      "bytes": "83e70f",
+      "text": "and edi, 0xf"
+     },
+     {
+      "address": "0x1252",
+      "bytes": "4c89e6",
+      "text": "mov rsi, r12"
+     },
+     {
+      "address": "0x1255",
+      "bytes": "e866feffff",
+      "text": "call 0x10c0"
+     },
+     {
+      "address": "0x125a",
+      "bytes": "4883c408",
+      "text": "add rsp, 8"
+     },
+     {
+      "address": "0x125e",
+      "bytes": "5b",
+      "text": "pop rbx"
+     },
+     {
+      "address": "0x125f",
+      "bytes": "415c",
+      "text": "pop r12"
+     },
+     {
+      "address": "0x1261",
+      "bytes": "415d",
+      "text": "pop r13"
+     },
+     {
+      "address": "0x1263",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1264",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "4cc0fc297d41831f",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   },
+   "right_hex": {
+    "id": "right_hex",
+    "kind": "hex",
+    "title": "ParseExtRecord: bytes",
+    "opts": {
+     "title": "ParseExtRecord: bytes",
+     "sync": "right"
+    },
+    "value": {
+     "address": "0x1220",
+     "size": 69,
+     "hex": "554889e541554154534883ec084889fb4989f4440fb76f02410fb7d5488d770c4c89e7e818feffff410fb7d50fb73b83e70f4c89e6e866feffff4883c4085b415c415d5dc3",
+     "entropy": 4.846
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "b7698505fdc0dd48",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 43,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "left",
+   "right"
+  ],
+  "slices": {
+   "left": {
+    "cursor": true,
+    "initial": {
+     "fn": "ParseTlvRecord",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "color": "blue"
+   },
+   "right": {
+    "cursor": true,
+    "initial": {
+     "fn": "ParseExtRecord",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "color": "amber"
+   }
+  },
+  "keys": {},
+  "effects": [
+   "left/goto",
+   "right/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "left_fns",
+   "left_code",
+   "left_asm",
+   "left_hex",
+   "right_fns",
+   "right_code",
+   "right_asm",
+   "right_hex"
+  ],
+  "body": "// Two functions side by side\n// Each side has a cursor of its own (ui.cursor): its function list, pseudo-C, asm and bytes follow it, and clicking\n// on one side never moves the other. Here libtlv 2.4.1's patched ParseTlvRecord, and its unpatched sibling\n// ParseExtRecord: the length check is on one side only. Alt+← goes back on the side you used last.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nui.cursor('left', { fn: 'ParseTlvRecord', color: 'blue' })      // each side, and its cursor marks, in its color\nui.cursor('right', { fn: 'ParseExtRecord', color: 'amber' })   \n\n// a byte in a hex view gives an address alone: find its function, on either side\nui.effect(['left/goto', 'right/goto'], a => a.fn || !a.address ? a : { ...a, fn: lib.at(a.address).name })\n\n// one side of the bench: four tiles that follow one cursor. Each is built alone (s => tile), so a jump on the left\n// builds only the left's tiles again; the right's stay as they are.\nfunction side(id) {\n  const name = s => s[id].fn\n  return {\n    [`${id}_fns`]: lib.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions', sync: id })),\n    [`${id}_code`]: s => lib.fn(name(s)).il('hlil').as(ui.listing({ title: `${name(s)}()`, sync: id })),\n    [`${id}_asm`]: s => lib.fn(name(s)).il('asm').as(ui.listing({ title: `${name(s)}: asm`, sync: id })),\n    [`${id}_hex`]: s => {\n      const info = lib.fn(name(s)).info()\n      return lib.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${name(s)}: bytes`, sync: id }))\n    },\n  }\n}\n\nexport default ui.bench('Two functions side by side', { ...side('left'), ...side('right') }, { look: { by: 'cursor', names: true } })\n",
+  "look": {
+   "by": "cursor",
+   "names": true
+  },
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "left": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "right": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "left/goto": {
+     "runs": "server"
+    },
+    "right/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "left_fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "side-by-side",
+  "title": "Two functions side by side",
+  "script": "// Two functions side by side\n// Each side has a cursor of its own (ui.cursor): its function list, pseudo-C, asm and bytes follow it, and clicking\n// on one side never moves the other. Here libtlv 2.4.1's patched ParseTlvRecord, and its unpatched sibling\n// ParseExtRecord: the length check is on one side only. Alt+← goes back on the side you used last.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nui.cursor('left', { fn: 'ParseTlvRecord', color: 'blue' })      // each side, and its cursor marks, in its color\nui.cursor('right', { fn: 'ParseExtRecord', color: 'amber' })   \n\n// a byte in a hex view gives an address alone: find its function, on either side\nui.effect(['left/goto', 'right/goto'], a => a.fn || !a.address ? a : { ...a, fn: lib.at(a.address).name })\n\n// one side of the bench: four tiles that follow one cursor. Each is built alone (s => tile), so a jump on the left\n// builds only the left's tiles again; the right's stay as they are.\nfunction side(id) {\n  const name = s => s[id].fn\n  return {\n    [`${id}_fns`]: lib.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions', sync: id })),\n    [`${id}_code`]: s => lib.fn(name(s)).il('hlil').as(ui.listing({ title: `${name(s)}()`, sync: id })),\n    [`${id}_asm`]: s => lib.fn(name(s)).il('asm').as(ui.listing({ title: `${name(s)}: asm`, sync: id })),\n    [`${id}_hex`]: s => {\n      const info = lib.fn(name(s)).info()\n      return lib.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${name(s)}: bytes`, sync: id }))\n    },\n  }\n}\n\nexport default ui.bench('Two functions side by side', { ...side('left'), ...side('right') }, { look: { by: 'cursor', names: true } }).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { split: 'col', sizes: [52, 48], children: [\n        { split: 'row', sizes: [30, 70], children: [{ tabs: ['left_fns'], active: 'left_fns' }, { tabs: ['left_code'], active: 'left_code' }] },\n        { split: 'row', sizes: [55, 45], children: [{ tabs: ['left_asm'], active: 'left_asm' }, { tabs: ['left_hex'], active: 'left_hex' }] },\n      ] },\n      { split: 'col', sizes: [52, 48], children: [\n        { split: 'row', sizes: [30, 70], children: [{ tabs: ['right_fns'], active: 'right_fns' }, { tabs: ['right_code'], active: 'right_code' }] },\n        { split: 'row', sizes: [55, 45], children: [{ tabs: ['right_asm'], active: 'right_asm' }, { tabs: ['right_hex'], active: 'right_hex' }] },\n      ] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       52,
+       48
+      ],
+      "children": [
+       {
+        "split": "row",
+        "sizes": [
+         30,
+         70
+        ],
+        "children": [
+         {
+          "tabs": [
+           "left_fns"
+          ],
+          "active": "left_fns"
+         },
+         {
+          "tabs": [
+           "left_code"
+          ],
+          "active": "left_code"
+         }
+        ]
+       },
+       {
+        "split": "row",
+        "sizes": [
+         55,
+         45
+        ],
+        "children": [
+         {
+          "tabs": [
+           "left_asm"
+          ],
+          "active": "left_asm"
+         },
+         {
+          "tabs": [
+           "left_hex"
+          ],
+          "active": "left_hex"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       52,
+       48
+      ],
+      "children": [
+       {
+        "split": "row",
+        "sizes": [
+         30,
+         70
+        ],
+        "children": [
+         {
+          "tabs": [
+           "right_fns"
+          ],
+          "active": "right_fns"
+         },
+         {
+          "tabs": [
+           "right_code"
+          ],
+          "active": "right_code"
+         }
+        ]
+       },
+       {
+        "split": "row",
+        "sizes": [
+         55,
+         45
+        ],
+        "children": [
+         {
+          "tabs": [
+           "right_asm"
+          ],
+          "active": "right_asm"
+         },
+         {
+          "tabs": [
+           "right_hex"
+          ],
+          "active": "right_hex"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "left": {
+    "fn": "ParseTlvRecord",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "right": {
+    "fn": "ParseExtRecord",
+    "address": null,
+    "back": [],
+    "forward": []
+   },
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "left_fns": {
+    "id": "left_fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 84
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "d7298453028f9d01",
+    "builder": false
+   },
+   "left_code": {
+    "id": "left_code",
+    "kind": "listing",
+    "title": "ParseTlvRecord()",
+    "opts": {
+     "title": "ParseTlvRecord()",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "address": "0x11cc",
+      "text": "ParseTlvRecord"
+     },
+     {
+      "address": "0x11cc",
+      "text": "{"
+     },
+     {
+      "address": "0x11ec",
+      "text": "    if (512 < load16((arg0 + 2))) goto L_1219;"
+     },
+     {
+      "address": "0x11fb",
+      "text": "    memcpy(arg1, arg0 + 8, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1209",
+      "text": "    Dispatch(load16(arg0), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x120e",
+      "text": "L_120e:"
+     },
+     {
+      "address": "0x1218",
+      "text": "    return one of(0xffffffea, result(Dispatch()));"
+     },
+     {
+      "address": "0x1219",
+      "text": "L_1219:"
+     },
+     {
+      "address": "0x121e",
+      "text": "    goto L_120e;"
+     },
+     {
+      "address": "0x1220",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseTlvRecord",
+     "address": "0x11cc",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "0403e3b34882ed38",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "left_asm": {
+    "id": "left_asm",
+    "kind": "listing",
+    "title": "ParseTlvRecord: asm",
+    "opts": {
+     "title": "ParseTlvRecord: asm",
+     "sync": "left"
+    },
+    "value": [
+     {
+      "address": "0x11cc",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x11cd",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x11d0",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x11d2",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x11d4",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x11d5",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x11d9",
+      "bytes": "0fb75702",
+      "text": "movzx edx, word ptr [rdi + 2]"
+     },
+     {
+      "address": "0x11dd",
+      "bytes": "440fb7e2",
+      "text": "movzx r12d, dx"
+     },
+     {
+      "address": "0x11e1",
+      "bytes": "440fb72f",
+      "text": "movzx r13d, word ptr [rdi]"
+     },
+     {
+      "address": "0x11e5",
+      "bytes": "4181fc00020000",
+      "text": "cmp r12d, 0x200"
+     },
+     {
+      "address": "0x11ec",
+      "bytes": "7f2b",
+      "text": "jg 0x1219"
+     },
+     {
+      "address": "0x11ee",
+      "bytes": "4889f3",
+      "text": "mov rbx, rsi"
+     },
+     {
+      "address": "0x11f1",
+      "bytes": "0fb7d2",
+      "text": "movzx edx, dx"
+     },
+     {
+      "address": "0x11f4",
+      "bytes": "488d7708",
+      "text": "lea rsi, [rdi + 8]"
+     },
+     {
+      "address": "0x11f8",
+      "bytes": "4889df",
+      "text": "mov rdi, rbx"
+     },
+     {
+      "address": "0x11fb",
+      "bytes": "e860feffff",
+      "text": "call 0x1060"
+     },
+     {
+      "address": "0x1200",
+      "bytes": "4489e2",
+      "text": "mov edx, r12d"
+     },
+     {
+      "address": "0x1203",
+      "bytes": "4889de",
+      "text": "mov rsi, rbx"
+     },
+     {
+      "address": "0x1206",
+      "bytes": "4489ef",
+      "text": "mov edi, r13d"
+     },
+     {
+      "address": "0x1209",
+      "bytes": "e8b2feffff",
+      "text": "call 0x10c0"
+     },
+     {
+      "address": "0x120e",
+      "bytes": "4883c408",
+      "text": "add rsp, 8"
+     },
+     {
+      "address": "0x1212",
+      "bytes": "5b",
+      "text": "pop rbx"
+     },
+     {
+      "address": "0x1213",
+      "bytes": "415c",
+      "text": "pop r12"
+     },
+     {
+      "address": "0x1215",
+      "bytes": "415d",
+      "text": "pop r13"
+     },
+     {
+      "address": "0x1217",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1218",
+      "bytes": "c3",
+      "text": "ret"
+     },
+     {
+      "address": "0x1219",
+      "bytes": "b8eaffffff",
+      "text": "mov eax, 0xffffffea"
+     },
+     {
+      "address": "0x121e",
+      "bytes": "ebee",
+      "text": "jmp 0x120e"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseTlvRecord",
+     "address": "0x11cc",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "9a3d395f6cdc6a15",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "left_hex": {
+    "id": "left_hex",
+    "kind": "hex",
+    "title": "ParseTlvRecord: bytes",
+    "opts": {
+     "title": "ParseTlvRecord: bytes",
+     "sync": "left"
+    },
+    "value": {
+     "address": "0x11cc",
+     "size": 84,
+     "hex": "554889e541554154534883ec080fb75702440fb7e2440fb72f4181fc000200007f2b4889f30fb7d2488d77084889dfe860feffff4489e24889de4489efe8b2feffff4883c4085b415c415d5dc3b8eaffffffebee",
+     "entropy": 5.036
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "ad997626b8eb78c8",
+    "builder": true,
+    "reads": [
+     "left.fn"
+    ]
+   },
+   "right_fns": {
+    "id": "right_fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 84
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "ed329d4f42eca938",
+    "builder": false
+   },
+   "right_code": {
+    "id": "right_code",
+    "kind": "listing",
+    "title": "ParseExtRecord()",
+    "opts": {
+     "title": "ParseExtRecord()",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 2,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "e0e6f991b5359378",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   },
+   "right_asm": {
+    "id": "right_asm",
+    "kind": "listing",
+    "title": "ParseExtRecord: asm",
+    "opts": {
+     "title": "ParseExtRecord: asm",
+     "sync": "right"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "bytes": "55",
+      "text": "push rbp"
+     },
+     {
+      "address": "0x1221",
+      "bytes": "4889e5",
+      "text": "mov rbp, rsp"
+     },
+     {
+      "address": "0x1224",
+      "bytes": "4155",
+      "text": "push r13"
+     },
+     {
+      "address": "0x1226",
+      "bytes": "4154",
+      "text": "push r12"
+     },
+     {
+      "address": "0x1228",
+      "bytes": "53",
+      "text": "push rbx"
+     },
+     {
+      "address": "0x1229",
+      "bytes": "4883ec08",
+      "text": "sub rsp, 8"
+     },
+     {
+      "address": "0x122d",
+      "bytes": "4889fb",
+      "text": "mov rbx, rdi"
+     },
+     {
+      "address": "0x1230",
+      "bytes": "4989f4",
+      "text": "mov r12, rsi"
+     },
+     {
+      "address": "0x1233",
+      "bytes": "440fb76f02",
+      "text": "movzx r13d, word ptr [rdi + 2]"
+     },
+     {
+      "address": "0x1238",
+      "bytes": "410fb7d5",
+      "text": "movzx edx, r13w"
+     },
+     {
+      "address": "0x123c",
+      "bytes": "488d770c",
+      "text": "lea rsi, [rdi + 0xc]"
+     },
+     {
+      "address": "0x1240",
+      "bytes": "4c89e7",
+      "text": "mov rdi, r12"
+     },
+     {
+      "address": "0x1243",
+      "bytes": "e818feffff",
+      "text": "call 0x1060"
+     },
+     {
+      "address": "0x1248",
+      "bytes": "410fb7d5",
+      "text": "movzx edx, r13w"
+     },
+     {
+      "address": "0x124c",
+      "bytes": "0fb73b",
+      "text": "movzx edi, word ptr [rbx]"
+     },
+     {
+      "address": "0x124f",
+      "bytes": "83e70f",
+      "text": "and edi, 0xf"
+     },
+     {
+      "address": "0x1252",
+      "bytes": "4c89e6",
+      "text": "mov rsi, r12"
+     },
+     {
+      "address": "0x1255",
+      "bytes": "e866feffff",
+      "text": "call 0x10c0"
+     },
+     {
+      "address": "0x125a",
+      "bytes": "4883c408",
+      "text": "add rsp, 8"
+     },
+     {
+      "address": "0x125e",
+      "bytes": "5b",
+      "text": "pop rbx"
+     },
+     {
+      "address": "0x125f",
+      "bytes": "415c",
+      "text": "pop r12"
+     },
+     {
+      "address": "0x1261",
+      "bytes": "415d",
+      "text": "pop r13"
+     },
+     {
+      "address": "0x1263",
+      "bytes": "5d",
+      "text": "pop rbp"
+     },
+     {
+      "address": "0x1264",
+      "bytes": "c3",
+      "text": "ret"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "4cc0fc297d41831f",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   },
+   "right_hex": {
+    "id": "right_hex",
+    "kind": "hex",
+    "title": "ParseExtRecord: bytes",
+    "opts": {
+     "title": "ParseExtRecord: bytes",
+     "sync": "right"
+    },
+    "value": {
+     "address": "0x1220",
+     "size": 69,
+     "hex": "554889e541554154534883ec084889fb4989f4440fb76f02410fb7d5488d770c4c89e7e818feffff410fb7d50fb73b83e70f4c89e6e866feffff4883c4085b415c415d5dc3",
+     "entropy": 4.846
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "b7698505fdc0dd48",
+    "builder": true,
+    "reads": [
+     "right.fn"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 43,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "left",
+   "right"
+  ],
+  "slices": {
+   "left": {
+    "cursor": true,
+    "initial": {
+     "fn": "ParseTlvRecord",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "color": "blue"
+   },
+   "right": {
+    "cursor": true,
+    "initial": {
+     "fn": "ParseExtRecord",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true,
+    "color": "amber"
+   }
+  },
+  "keys": {},
+  "effects": [
+   "left/goto",
+   "right/goto"
+  ],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "left_fns",
+   "left_code",
+   "left_asm",
+   "left_hex",
+   "right_fns",
+   "right_code",
+   "right_asm",
+   "right_hex"
+  ],
+  "body": "// Two functions side by side\n// Each side has a cursor of its own (ui.cursor): its function list, pseudo-C, asm and bytes follow it, and clicking\n// on one side never moves the other. Here libtlv 2.4.1's patched ParseTlvRecord, and its unpatched sibling\n// ParseExtRecord: the length check is on one side only. Alt+← goes back on the side you used last.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nui.cursor('left', { fn: 'ParseTlvRecord', color: 'blue' })      // each side, and its cursor marks, in its color\nui.cursor('right', { fn: 'ParseExtRecord', color: 'amber' })   \n\n// a byte in a hex view gives an address alone: find its function, on either side\nui.effect(['left/goto', 'right/goto'], a => a.fn || !a.address ? a : { ...a, fn: lib.at(a.address).name })\n\n// one side of the bench: four tiles that follow one cursor. Each is built alone (s => tile), so a jump on the left\n// builds only the left's tiles again; the right's stay as they are.\nfunction side(id) {\n  const name = s => s[id].fn\n  return {\n    [`${id}_fns`]: lib.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions', sync: id })),\n    [`${id}_code`]: s => lib.fn(name(s)).il('hlil').as(ui.listing({ title: `${name(s)}()`, sync: id })),\n    [`${id}_asm`]: s => lib.fn(name(s)).il('asm').as(ui.listing({ title: `${name(s)}: asm`, sync: id })),\n    [`${id}_hex`]: s => {\n      const info = lib.fn(name(s)).info()\n      return lib.bytes(info.pick('address'), info.pick('size')).as(ui.hex({ title: `${name(s)}: bytes`, sync: id }))\n    },\n  }\n}\n\nexport default ui.bench('Two functions side by side', { ...side('left'), ...side('right') }, { look: { by: 'cursor', names: true } })\n",
+  "look": {
+   "by": "cursor",
+   "names": true
+  },
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "left": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    },
+    "right": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {},
+   "effects": {
+    "left/goto": {
+     "runs": "server"
+    },
+    "right/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "left_fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "left_hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "left.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_asm": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "right_hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "right.fn"
+     ],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Two functions side by side",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Two functions side by side.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "left_fns",
+      "anchor": "Tiles.left_fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "left_code",
+      "anchor": "Tiles.left_code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "left"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "left_asm",
+      "anchor": "Tiles.left_asm",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "left"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "left_hex",
+      "anchor": "Tiles.left_hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "left"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "right_fns",
+      "anchor": "Tiles.right_fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "right_code",
+      "anchor": "Tiles.right_code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "right"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "right_asm",
+      "anchor": "Tiles.right_asm",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "right"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "right_hex",
+      "anchor": "Tiles.right_hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "right"
+      ],
+      "details": "built alone when what it reads changes"
+     }
+    ]
+   },
+   {
+    "name": "left",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.left_fns",
+     "Tiles.left_code",
+     "Tiles.left_asm",
+     "Tiles.left_hex"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "left/goto",
+      "anchor": "left.left/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "left/back",
+      "anchor": "left.left/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "left/forward",
+      "anchor": "left.left/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "right",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.right_fns",
+     "Tiles.right_code",
+     "Tiles.right_asm",
+     "Tiles.right_hex"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "right/goto",
+      "anchor": "right.right/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "right/back",
+      "anchor": "right.right/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "right/forward",
+      "anchor": "right.right/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "left",
+    "anchor": "left",
+    "kind": "cursor"
+   },
+   {
+    "term": "right",
+    "anchor": "right",
+    "kind": "cursor"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

@@ -1,0 +1,128 @@
+{"app_name": "rastertoescpII", "bug_type": "309", "os_version": "Linux 6.8.0-151-generic", "written_by": "ninq crash"}
+{
+  "usedImages": [
+    {
+      "name": "rastertoescpII",
+      "path": "/ninq-state/toy/aa735d6cbed0/13.51/rastertoescpII",
+      "base": 93824992231424,
+      "arch": "x86_64",
+      "sha256": "97e5add76770a22f25031a908bf3b8e5d8f130e4560b271f5af47fa2d6f5dd30"
+    },
+    {
+      "name": "libstdc++.so.6.0.33",
+      "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+      "base": 140737345748992,
+      "arch": "x86_64",
+      "sha256": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11"
+    },
+    {
+      "name": "libc.so.6",
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "base": 140737349943296,
+      "arch": "x86_64",
+      "sha256": "755a371e86cc9f564ab54f66140747700fb0a103f698f659f2060f707897e09a"
+    },
+    {
+      "name": "libgcc_s.so.1",
+      "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "base": 140737352294400,
+      "arch": "x86_64",
+      "sha256": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb"
+    },
+    {
+      "name": "libm.so.6",
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "base": 140737352482816,
+      "arch": "x86_64",
+      "sha256": "5dcc4d25466e29ca390ed6fabb371c69b65dff6fa4e91c34561057a020d6994a"
+    },
+    {
+      "name": "libEPConvertManager.so",
+      "path": "/ninq-state/toy/aa735d6cbed0/13.51/libEPConvertManager.so",
+      "base": 140737353822208,
+      "arch": "x86_64",
+      "sha256": "a7a29d5e5ed272372d63c005b529c37c05ef60dceba80090a700dd9f724f5662"
+    },
+    {
+      "name": "libCoreFoundation.so",
+      "path": "/ninq-state/toy/aa735d6cbed0/13.51/libCoreFoundation.so",
+      "base": 140737353842688,
+      "arch": "x86_64",
+      "sha256": "9000fdbbf3625c1c947fe099b6016b5fe4bf76d756b688d38b62566c1a63b3d4"
+    },
+    {
+      "name": "ld-linux-x86-64.so.2",
+      "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "base": 140737353895936,
+      "arch": "x86_64",
+      "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+    }
+  ],
+  "faultingThread": 0,
+  "threads": [
+    {
+      "triggered": true,
+      "frames": [
+        {
+          "symbol": "CFDictionaryGetValue",
+          "imageIndex": 6,
+          "imageOffset": 4571
+        },
+        {
+          "symbol": "CCFDictionary::GetValue(void const*, long long*)",
+          "imageIndex": 0,
+          "imageOffset": 4639
+        },
+        {
+          "symbol": "CRasterToESCP::InitializeSkipPageSettings()",
+          "imageIndex": 0,
+          "imageOffset": 5011
+        },
+        {
+          "symbol": "CRasterToESCP::PrintOut()",
+          "imageIndex": 0,
+          "imageOffset": 5247
+        },
+        {
+          "symbol": "main",
+          "imageIndex": 0,
+          "imageOffset": 6787
+        }
+      ],
+      "threadState": {
+        "rdi": {
+          "value": 0
+        },
+        "rsi": {
+          "value": 93824992239648
+        },
+        "rdx": {
+          "value": 140737488343656
+        },
+        "rcx": {
+          "value": 0
+        },
+        "r8": {
+          "value": 93824992257552
+        },
+        "r9": {
+          "value": 0
+        },
+        "rip": {
+          "value": 140737353847259
+        },
+        "rsp": {
+          "value": 140737488343552
+        },
+        "rbp": {
+          "value": 140737488343600
+        }
+      }
+    }
+  ],
+  "exception": {
+    "type": "SIGSEGV",
+    "signal": "SIGSEGV",
+    "address": "0x0"
+  }
+}

@@ -1,0 +1,2198 @@
+{
+ "name": "cfg",
+ "ms": 77,
+ "full": {
+  "name": "cfg",
+  "title": "Control flow: demo:proto",
+  "script": "// Control flow of a state machine\n// rx_byte() is the protocol's receive state machine: an if/else chain on rx_state. The graph shows its blocks and\n// the conditions on its edges; click a block to see its instructions and where it goes.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['rx_byte', 'crc16', 'dispatch', 'frame_done', 'main'], { value: 'rx_byte' })\nconst fn = proto.fn(which.value)\nconst cfg = fn.cfg()\n\n// a selection may name a block from another function (after changing the choice); keep it only if it still exists\nconst nodes = cfg.pick('nodes').rows().run()\nconst sel = ui.selected('graph', null)\nconst block = sel && nodes.some(n => n.id === sel.id) ? sel : null\n\nconst blocks = cfg.pick('nodes').rows().select(n => ({ block: n.id, instructions: n.insns, events: n.lines }))\nconst picked = block ? cfg.pick('nodes').rows().where(n => n.id === block.id).first() : ui.note('Click a block in the graph.')\nconst out = block ? cfg.pick('edges').rows().where(e => e.from === block.id || e.to === block.id) : cfg.pick('edges').rows()\n\nexport default ui.bench('Control flow: demo:proto', {\n  controls: ui.controls({ title: 'Function' }),\n  graph: cfg.as(ui.graph({ title: `${which.value}: blocks`, dir: 'TB' })),\n  block: block ? picked.as(ui.json({ title: `Block ${block.id}` })) : picked,\n  edges: out.as(ui.table({ title: block ? `Edges of ${block.id}` : 'Edges' })),\n  blocks: blocks.as(ui.table({ title: 'Blocks' })),\n  code: fn.il('hlil').as(ui.listing({ title: 'Pseudo-C' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [58, 42],\n    children: [\n      { tabs: ['graph', 'code'], active: 'graph' },\n      { split: 'col', sizes: [14, 30, 28, 28], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['block'], active: 'block' }, { tabs: ['edges'], active: 'edges' }, { tabs: ['blocks'], active: 'blocks' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     58,
+     42
+    ],
+    "children": [
+     {
+      "tabs": [
+       "graph",
+       "code"
+      ],
+      "active": "graph"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       14,
+       30,
+       28,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "block"
+        ],
+        "active": "block"
+       },
+       {
+        "tabs": [
+         "edges"
+        ],
+        "active": "edges"
+       },
+       {
+        "tabs": [
+         "blocks"
+        ],
+        "active": "blocks"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Function",
+    "opts": {
+     "title": "Function"
+    },
+    "value": [
+     {
+      "name": "function",
+      "kind": "choice",
+      "choices": [
+       "rx_byte",
+       "crc16",
+       "dispatch",
+       "frame_done",
+       "main"
+      ],
+      "value": "rx_byte"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "59647c7a42a9e778",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "rx_byte: blocks",
+    "opts": {
+     "title": "rx_byte: blocks",
+     "dir": "TB"
+    },
+    "value": {
+     "function": "rx_byte",
+     "nodes": [
+      {
+       "id": "0x1398",
+       "end": "0x13a2",
+       "label": "0x1398  rx_byte",
+       "lines": [],
+       "asm": [
+        "mov eax, dword ptr [rip + 0x2ca2]",
+        "test eax, eax",
+        "jne 0x13b4"
+       ],
+       "insns": 3
+      },
+      {
+       "id": "0x13a2",
+       "end": "0x13a8",
+       "label": "0x13a2",
+       "lines": [],
+       "asm": [
+        "cmp dil, 0x7e",
+        "je 0x13a9"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13a8",
+       "end": "0x13a9",
+       "label": "0x13a8",
+       "lines": [
+        "return one of(load32(0x4040), load8(0x40a0))"
+       ],
+       "asm": [
+        "ret"
+       ],
+       "insns": 1
+      },
+      {
+       "id": "0x13a9",
+       "end": "0x13b4",
+       "label": "0x13a9",
+       "lines": [
+        "*(int32_t *)(0x4040) = 1",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2c8d], 1",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b4",
+       "end": "0x13b9",
+       "label": "0x13b4",
+       "lines": [],
+       "asm": [
+        "cmp eax, 1",
+        "je 0x13e1"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b9",
+       "end": "0x13be",
+       "label": "0x13b9",
+       "lines": [],
+       "asm": [
+        "cmp eax, 2",
+        "je 0x1402"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13be",
+       "end": "0x13c3",
+       "label": "0x13be",
+       "lines": [],
+       "asm": [
+        "cmp eax, 3",
+        "je 0x141f"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13c3",
+       "end": "0x13cc",
+       "label": "0x13c3",
+       "lines": [],
+       "asm": [
+        "cmp eax, 4",
+        "jne 0x1454"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13cc",
+       "end": "0x13e1",
+       "label": "0x13cc",
+       "lines": [
+        "*(int16_t *)(0x4054) = low16(arg0) << 8",
+        "*(int32_t *)(0x4040) = 5",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "shl edi, 8",
+        "mov word ptr [rip + 0x2c7e], di",
+        "mov dword ptr [rip + 0x2c60], 5",
+        "ret"
+       ],
+       "insns": 4
+      },
+      {
+       "id": "0x13e1",
+       "end": "0x1402",
+       "label": "0x13e1",
+       "lines": [
+        "*(int8_t *)(0x40a2) = low8(arg0)",
+        "*(int8_t *)(0x40a0) = 0",
+        "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+        "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2cba], dil",
+        "mov byte ptr [rip + 0x2cb1], 0",
+        "cmp dil, 0x40",
+        "setbe al",
+        "movzx eax, al",
+        "add eax, eax",
+        "mov dword ptr [rip + 0x2c3f], eax",
+        "ret"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1402",
+       "end": "0x141f",
+       "label": "0x1402",
+       "lines": [
+        "*(int8_t *)(0x40a1) = low8(arg0)",
+        "*(int32_t *)(0x4040) = low32(unknown(adc))",
+        "return unknown(adc)"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2c98], dil",
+        "cmp byte ptr [rip + 0x2c92], 1",
+        "mov eax, 3",
+        "adc eax, 0",
+        "mov dword ptr [rip + 0x2c22], eax",
+        "ret"
+       ],
+       "insns": 6
+      },
+      {
+       "id": "0x141f",
+       "end": "0x1449",
+       "label": "0x141f",
+       "lines": [
+        "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+        "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+       ],
+       "asm": [
+        "movzx eax, byte ptr [rip + 0x2c7a]",
+        "lea edx, [rax + 1]",
+        "mov byte ptr [rip + 0x2c71], dl",
+        "movzx eax, al",
+        "lea rcx, [rip + 0x2c27]",
+        "mov byte ptr [rcx + rax], dil",
+        "cmp dl, byte ptr [rip + 0x2c5f]",
+        "jne 0x13a8"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1449",
+       "end": "0x1454",
+       "label": "0x1449",
+       "lines": [
+        "*(int32_t *)(0x4040) = 4",
+        "return load8(0x40a0)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2bed], 4",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x1454",
+       "end": "0x1474",
+       "label": "0x1454",
+       "lines": [
+        "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+        "*(int32_t *)(0x4040) = 0",
+        "frame_done()",
+        "return result(frame_done())"
+       ],
+       "asm": [
+        "push rbp",
+        "mov rbp, rsp",
+        "movzx edi, dil",
+        "or word ptr [rip + 0x2bf1], di",
+        "mov dword ptr [rip + 0x2bd3], 0",
+        "call 0x12fa",
+        "pop rbp",
+        "ret"
+       ],
+       "insns": 8
+      }
+     ],
+     "edges": [
+      {
+       "from": "0x1398",
+       "to": "0x13b4",
+       "label": "load32(0x4040) != 0"
+      },
+      {
+       "from": "0x1398",
+       "to": "0x13a2",
+       "label": "load32(0x4040) == 0"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a9",
+       "label": "low8(arg0) == 126"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a8",
+       "label": "low8(arg0) != 126"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13e1",
+       "label": "load32(0x4040) == 1"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13b9",
+       "label": "load32(0x4040) != 1"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x1402",
+       "label": "load32(0x4040) == 2"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x13be",
+       "label": "load32(0x4040) != 2"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x141f",
+       "label": "load32(0x4040) == 3"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x13c3",
+       "label": "load32(0x4040) != 3"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x1454",
+       "label": "load32(0x4040) != 4"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x13cc",
+       "label": "load32(0x4040) == 4"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x13a8",
+       "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x1449",
+       "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+      }
+     ],
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "a04be35c902cf77e",
+    "builder": false
+   },
+   "block": {
+    "id": "block",
+    "kind": "markdown",
+    "title": "block",
+    "opts": {},
+    "value": "Click a block in the graph.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "75f88df836c3bead",
+    "builder": false
+   },
+   "edges": {
+    "id": "edges",
+    "kind": "table",
+    "title": "Edges",
+    "opts": {
+     "title": "Edges"
+    },
+    "value": [
+     {
+      "from": "0x1398",
+      "to": "0x13b4",
+      "label": "load32(0x4040) != 0"
+     },
+     {
+      "from": "0x1398",
+      "to": "0x13a2",
+      "label": "load32(0x4040) == 0"
+     },
+     {
+      "from": "0x13a2",
+      "to": "0x13a9",
+      "label": "low8(arg0) == 126"
+     },
+     {
+      "from": "0x13a2",
+      "to": "0x13a8",
+      "label": "low8(arg0) != 126"
+     },
+     {
+      "from": "0x13b4",
+      "to": "0x13e1",
+      "label": "load32(0x4040) == 1"
+     },
+     {
+      "from": "0x13b4",
+      "to": "0x13b9",
+      "label": "load32(0x4040) != 1"
+     },
+     {
+      "from": "0x13b9",
+      "to": "0x1402",
+      "label": "load32(0x4040) == 2"
+     },
+     {
+      "from": "0x13b9",
+      "to": "0x13be",
+      "label": "load32(0x4040) != 2"
+     },
+     {
+      "from": "0x13be",
+      "to": "0x141f",
+      "label": "load32(0x4040) == 3"
+     },
+     {
+      "from": "0x13be",
+      "to": "0x13c3",
+      "label": "load32(0x4040) != 3"
+     },
+     {
+      "from": "0x13c3",
+      "to": "0x1454",
+      "label": "load32(0x4040) != 4"
+     },
+     {
+      "from": "0x13c3",
+      "to": "0x13cc",
+      "label": "load32(0x4040) == 4"
+     },
+     {
+      "from": "0x141f",
+      "to": "0x13a8",
+      "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+     },
+     {
+      "from": "0x141f",
+      "to": "0x1449",
+      "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "556901830577f90b",
+    "builder": false
+   },
+   "blocks": {
+    "id": "blocks",
+    "kind": "table",
+    "title": "Blocks",
+    "opts": {
+     "title": "Blocks"
+    },
+    "value": [
+     {
+      "block": "0x1398",
+      "instructions": 3,
+      "events": []
+     },
+     {
+      "block": "0x13a2",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13a8",
+      "instructions": 1,
+      "events": [
+       "return one of(load32(0x4040), load8(0x40a0))"
+      ]
+     },
+     {
+      "block": "0x13a9",
+      "instructions": 2,
+      "events": [
+       "*(int32_t *)(0x4040) = 1",
+       "return load32(0x4040)"
+      ]
+     },
+     {
+      "block": "0x13b4",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13b9",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13be",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13c3",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13cc",
+      "instructions": 4,
+      "events": [
+       "*(int16_t *)(0x4054) = low16(arg0) << 8",
+       "*(int32_t *)(0x4040) = 5",
+       "return load32(0x4040)"
+      ]
+     },
+     {
+      "block": "0x13e1",
+      "instructions": 8,
+      "events": [
+       "*(int8_t *)(0x40a2) = low8(arg0)",
+       "*(int8_t *)(0x40a0) = 0",
+       "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+       "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+      ]
+     },
+     {
+      "block": "0x1402",
+      "instructions": 6,
+      "events": [
+       "*(int8_t *)(0x40a1) = low8(arg0)",
+       "*(int32_t *)(0x4040) = low32(unknown(adc))",
+       "return unknown(adc)"
+      ]
+     },
+     {
+      "block": "0x141f",
+      "instructions": 8,
+      "events": [
+       "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+       "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+      ]
+     },
+     {
+      "block": "0x1449",
+      "instructions": 2,
+      "events": [
+       "*(int32_t *)(0x4040) = 4",
+       "return load8(0x40a0)"
+      ]
+     },
+     {
+      "block": "0x1454",
+      "instructions": 8,
+      "events": [
+       "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+       "*(int32_t *)(0x4040) = 0",
+       "frame_done()",
+       "return result(frame_done())"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c21095f9f786e221",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "Pseudo-C",
+    "opts": {
+     "title": "Pseudo-C"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "88088d6da2327fd4",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "function",
+    "kind": "choice",
+    "choices": [
+     "rx_byte",
+     "crc16",
+     "dispatch",
+     "frame_done",
+     "main"
+    ],
+    "value": "rx_byte"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 67,
+  "hasBench": true,
+  "reads": [
+   "params.function",
+   "selection.graph"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "graph",
+   "block",
+   "edges",
+   "blocks",
+   "code"
+  ],
+  "body": "// Control flow of a state machine\n// rx_byte() is the protocol's receive state machine: an if/else chain on rx_state. The graph shows its blocks and\n// the conditions on its edges; click a block to see its instructions and where it goes.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['rx_byte', 'crc16', 'dispatch', 'frame_done', 'main'], { value: 'rx_byte' })\nconst fn = proto.fn(which.value)\nconst cfg = fn.cfg()\n\n// a selection may name a block from another function (after changing the choice); keep it only if it still exists\nconst nodes = cfg.pick('nodes').rows().run()\nconst sel = ui.selected('graph', null)\nconst block = sel && nodes.some(n => n.id === sel.id) ? sel : null\n\nconst blocks = cfg.pick('nodes').rows().select(n => ({ block: n.id, instructions: n.insns, events: n.lines }))\nconst picked = block ? cfg.pick('nodes').rows().where(n => n.id === block.id).first() : ui.note('Click a block in the graph.')\nconst out = block ? cfg.pick('edges').rows().where(e => e.from === block.id || e.to === block.id) : cfg.pick('edges').rows()\n\nexport default ui.bench('Control flow: demo:proto', {\n  controls: ui.controls({ title: 'Function' }),\n  graph: cfg.as(ui.graph({ title: `${which.value}: blocks`, dir: 'TB' })),\n  block: block ? picked.as(ui.json({ title: `Block ${block.id}` })) : picked,\n  edges: out.as(ui.table({ title: block ? `Edges of ${block.id}` : 'Edges' })),\n  blocks: blocks.as(ui.table({ title: 'Blocks' })),\n  code: fn.il('hlil').as(ui.listing({ title: 'Pseudo-C' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.function",
+     "selection.graph"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "block": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "edges": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "blocks": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "cfg",
+  "title": "Control flow: demo:proto",
+  "script": "// Control flow of a state machine\n// rx_byte() is the protocol's receive state machine: an if/else chain on rx_state. The graph shows its blocks and\n// the conditions on its edges; click a block to see its instructions and where it goes.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['rx_byte', 'crc16', 'dispatch', 'frame_done', 'main'], { value: 'rx_byte' })\nconst fn = proto.fn(which.value)\nconst cfg = fn.cfg()\n\n// a selection may name a block from another function (after changing the choice); keep it only if it still exists\nconst nodes = cfg.pick('nodes').rows().run()\nconst sel = ui.selected('graph', null)\nconst block = sel && nodes.some(n => n.id === sel.id) ? sel : null\n\nconst blocks = cfg.pick('nodes').rows().select(n => ({ block: n.id, instructions: n.insns, events: n.lines }))\nconst picked = block ? cfg.pick('nodes').rows().where(n => n.id === block.id).first() : ui.note('Click a block in the graph.')\nconst out = block ? cfg.pick('edges').rows().where(e => e.from === block.id || e.to === block.id) : cfg.pick('edges').rows()\n\nexport default ui.bench('Control flow: demo:proto', {\n  controls: ui.controls({ title: 'Function' }),\n  graph: cfg.as(ui.graph({ title: `${which.value}: blocks`, dir: 'TB' })),\n  block: block ? picked.as(ui.json({ title: `Block ${block.id}` })) : picked,\n  edges: out.as(ui.table({ title: block ? `Edges of ${block.id}` : 'Edges' })),\n  blocks: blocks.as(ui.table({ title: 'Blocks' })),\n  code: fn.il('hlil').as(ui.listing({ title: 'Pseudo-C' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [58, 42],\n    children: [\n      { tabs: ['graph', 'code'], active: 'graph' },\n      { split: 'col', sizes: [14, 30, 28, 28], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['block'], active: 'block' }, { tabs: ['edges'], active: 'edges' }, { tabs: ['blocks'], active: 'blocks' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     58,
+     42
+    ],
+    "children": [
+     {
+      "tabs": [
+       "graph",
+       "code"
+      ],
+      "active": "graph"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       14,
+       30,
+       28,
+       28
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "block"
+        ],
+        "active": "block"
+       },
+       {
+        "tabs": [
+         "edges"
+        ],
+        "active": "edges"
+       },
+       {
+        "tabs": [
+         "blocks"
+        ],
+        "active": "blocks"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "Function",
+    "opts": {
+     "title": "Function"
+    },
+    "value": [
+     {
+      "name": "function",
+      "kind": "choice",
+      "choices": [
+       "rx_byte",
+       "crc16",
+       "dispatch",
+       "frame_done",
+       "main"
+      ],
+      "value": "rx_byte"
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "59647c7a42a9e778",
+    "builder": false
+   },
+   "graph": {
+    "id": "graph",
+    "kind": "graph",
+    "title": "rx_byte: blocks",
+    "opts": {
+     "title": "rx_byte: blocks",
+     "dir": "TB"
+    },
+    "value": {
+     "function": "rx_byte",
+     "nodes": [
+      {
+       "id": "0x1398",
+       "end": "0x13a2",
+       "label": "0x1398  rx_byte",
+       "lines": [],
+       "asm": [
+        "mov eax, dword ptr [rip + 0x2ca2]",
+        "test eax, eax",
+        "jne 0x13b4"
+       ],
+       "insns": 3
+      },
+      {
+       "id": "0x13a2",
+       "end": "0x13a8",
+       "label": "0x13a2",
+       "lines": [],
+       "asm": [
+        "cmp dil, 0x7e",
+        "je 0x13a9"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13a8",
+       "end": "0x13a9",
+       "label": "0x13a8",
+       "lines": [
+        "return one of(load32(0x4040), load8(0x40a0))"
+       ],
+       "asm": [
+        "ret"
+       ],
+       "insns": 1
+      },
+      {
+       "id": "0x13a9",
+       "end": "0x13b4",
+       "label": "0x13a9",
+       "lines": [
+        "*(int32_t *)(0x4040) = 1",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2c8d], 1",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b4",
+       "end": "0x13b9",
+       "label": "0x13b4",
+       "lines": [],
+       "asm": [
+        "cmp eax, 1",
+        "je 0x13e1"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13b9",
+       "end": "0x13be",
+       "label": "0x13b9",
+       "lines": [],
+       "asm": [
+        "cmp eax, 2",
+        "je 0x1402"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13be",
+       "end": "0x13c3",
+       "label": "0x13be",
+       "lines": [],
+       "asm": [
+        "cmp eax, 3",
+        "je 0x141f"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13c3",
+       "end": "0x13cc",
+       "label": "0x13c3",
+       "lines": [],
+       "asm": [
+        "cmp eax, 4",
+        "jne 0x1454"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x13cc",
+       "end": "0x13e1",
+       "label": "0x13cc",
+       "lines": [
+        "*(int16_t *)(0x4054) = low16(arg0) << 8",
+        "*(int32_t *)(0x4040) = 5",
+        "return load32(0x4040)"
+       ],
+       "asm": [
+        "shl edi, 8",
+        "mov word ptr [rip + 0x2c7e], di",
+        "mov dword ptr [rip + 0x2c60], 5",
+        "ret"
+       ],
+       "insns": 4
+      },
+      {
+       "id": "0x13e1",
+       "end": "0x1402",
+       "label": "0x13e1",
+       "lines": [
+        "*(int8_t *)(0x40a2) = low8(arg0)",
+        "*(int8_t *)(0x40a0) = 0",
+        "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+        "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2cba], dil",
+        "mov byte ptr [rip + 0x2cb1], 0",
+        "cmp dil, 0x40",
+        "setbe al",
+        "movzx eax, al",
+        "add eax, eax",
+        "mov dword ptr [rip + 0x2c3f], eax",
+        "ret"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1402",
+       "end": "0x141f",
+       "label": "0x1402",
+       "lines": [
+        "*(int8_t *)(0x40a1) = low8(arg0)",
+        "*(int32_t *)(0x4040) = low32(unknown(adc))",
+        "return unknown(adc)"
+       ],
+       "asm": [
+        "mov byte ptr [rip + 0x2c98], dil",
+        "cmp byte ptr [rip + 0x2c92], 1",
+        "mov eax, 3",
+        "adc eax, 0",
+        "mov dword ptr [rip + 0x2c22], eax",
+        "ret"
+       ],
+       "insns": 6
+      },
+      {
+       "id": "0x141f",
+       "end": "0x1449",
+       "label": "0x141f",
+       "lines": [
+        "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+        "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+       ],
+       "asm": [
+        "movzx eax, byte ptr [rip + 0x2c7a]",
+        "lea edx, [rax + 1]",
+        "mov byte ptr [rip + 0x2c71], dl",
+        "movzx eax, al",
+        "lea rcx, [rip + 0x2c27]",
+        "mov byte ptr [rcx + rax], dil",
+        "cmp dl, byte ptr [rip + 0x2c5f]",
+        "jne 0x13a8"
+       ],
+       "insns": 8
+      },
+      {
+       "id": "0x1449",
+       "end": "0x1454",
+       "label": "0x1449",
+       "lines": [
+        "*(int32_t *)(0x4040) = 4",
+        "return load8(0x40a0)"
+       ],
+       "asm": [
+        "mov dword ptr [rip + 0x2bed], 4",
+        "ret"
+       ],
+       "insns": 2
+      },
+      {
+       "id": "0x1454",
+       "end": "0x1474",
+       "label": "0x1454",
+       "lines": [
+        "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+        "*(int32_t *)(0x4040) = 0",
+        "frame_done()",
+        "return result(frame_done())"
+       ],
+       "asm": [
+        "push rbp",
+        "mov rbp, rsp",
+        "movzx edi, dil",
+        "or word ptr [rip + 0x2bf1], di",
+        "mov dword ptr [rip + 0x2bd3], 0",
+        "call 0x12fa",
+        "pop rbp",
+        "ret"
+       ],
+       "insns": 8
+      }
+     ],
+     "edges": [
+      {
+       "from": "0x1398",
+       "to": "0x13b4",
+       "label": "load32(0x4040) != 0"
+      },
+      {
+       "from": "0x1398",
+       "to": "0x13a2",
+       "label": "load32(0x4040) == 0"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a9",
+       "label": "low8(arg0) == 126"
+      },
+      {
+       "from": "0x13a2",
+       "to": "0x13a8",
+       "label": "low8(arg0) != 126"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13e1",
+       "label": "load32(0x4040) == 1"
+      },
+      {
+       "from": "0x13b4",
+       "to": "0x13b9",
+       "label": "load32(0x4040) != 1"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x1402",
+       "label": "load32(0x4040) == 2"
+      },
+      {
+       "from": "0x13b9",
+       "to": "0x13be",
+       "label": "load32(0x4040) != 2"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x141f",
+       "label": "load32(0x4040) == 3"
+      },
+      {
+       "from": "0x13be",
+       "to": "0x13c3",
+       "label": "load32(0x4040) != 3"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x1454",
+       "label": "load32(0x4040) != 4"
+      },
+      {
+       "from": "0x13c3",
+       "to": "0x13cc",
+       "label": "load32(0x4040) == 4"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x13a8",
+       "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+      },
+      {
+       "from": "0x141f",
+       "to": "0x1449",
+       "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+      }
+     ],
+     "complete": true
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 4,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "a04be35c902cf77e",
+    "builder": false
+   },
+   "block": {
+    "id": "block",
+    "kind": "markdown",
+    "title": "block",
+    "opts": {},
+    "value": "Click a block in the graph.",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "75f88df836c3bead",
+    "builder": false
+   },
+   "edges": {
+    "id": "edges",
+    "kind": "table",
+    "title": "Edges",
+    "opts": {
+     "title": "Edges"
+    },
+    "value": [
+     {
+      "from": "0x1398",
+      "to": "0x13b4",
+      "label": "load32(0x4040) != 0"
+     },
+     {
+      "from": "0x1398",
+      "to": "0x13a2",
+      "label": "load32(0x4040) == 0"
+     },
+     {
+      "from": "0x13a2",
+      "to": "0x13a9",
+      "label": "low8(arg0) == 126"
+     },
+     {
+      "from": "0x13a2",
+      "to": "0x13a8",
+      "label": "low8(arg0) != 126"
+     },
+     {
+      "from": "0x13b4",
+      "to": "0x13e1",
+      "label": "load32(0x4040) == 1"
+     },
+     {
+      "from": "0x13b4",
+      "to": "0x13b9",
+      "label": "load32(0x4040) != 1"
+     },
+     {
+      "from": "0x13b9",
+      "to": "0x1402",
+      "label": "load32(0x4040) == 2"
+     },
+     {
+      "from": "0x13b9",
+      "to": "0x13be",
+      "label": "load32(0x4040) != 2"
+     },
+     {
+      "from": "0x13be",
+      "to": "0x141f",
+      "label": "load32(0x4040) == 3"
+     },
+     {
+      "from": "0x13be",
+      "to": "0x13c3",
+      "label": "load32(0x4040) != 3"
+     },
+     {
+      "from": "0x13c3",
+      "to": "0x1454",
+      "label": "load32(0x4040) != 4"
+     },
+     {
+      "from": "0x13c3",
+      "to": "0x13cc",
+      "label": "load32(0x4040) == 4"
+     },
+     {
+      "from": "0x141f",
+      "to": "0x13a8",
+      "label": "(load8(0x40a0) + 1) != load8(0x40a2)"
+     },
+     {
+      "from": "0x141f",
+      "to": "0x1449",
+      "label": "(load8(0x40a0) + 1) == load8(0x40a2)"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "556901830577f90b",
+    "builder": false
+   },
+   "blocks": {
+    "id": "blocks",
+    "kind": "table",
+    "title": "Blocks",
+    "opts": {
+     "title": "Blocks"
+    },
+    "value": [
+     {
+      "block": "0x1398",
+      "instructions": 3,
+      "events": []
+     },
+     {
+      "block": "0x13a2",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13a8",
+      "instructions": 1,
+      "events": [
+       "return one of(load32(0x4040), load8(0x40a0))"
+      ]
+     },
+     {
+      "block": "0x13a9",
+      "instructions": 2,
+      "events": [
+       "*(int32_t *)(0x4040) = 1",
+       "return load32(0x4040)"
+      ]
+     },
+     {
+      "block": "0x13b4",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13b9",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13be",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13c3",
+      "instructions": 2,
+      "events": []
+     },
+     {
+      "block": "0x13cc",
+      "instructions": 4,
+      "events": [
+       "*(int16_t *)(0x4054) = low16(arg0) << 8",
+       "*(int32_t *)(0x4040) = 5",
+       "return load32(0x4040)"
+      ]
+     },
+     {
+      "block": "0x13e1",
+      "instructions": 8,
+      "events": [
+       "*(int8_t *)(0x40a2) = low8(arg0)",
+       "*(int8_t *)(0x40a0) = 0",
+       "*(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0)",
+       "return (64 >=u low8(arg0) + 64 >=u low8(arg0))"
+      ]
+     },
+     {
+      "block": "0x1402",
+      "instructions": 6,
+      "events": [
+       "*(int8_t *)(0x40a1) = low8(arg0)",
+       "*(int32_t *)(0x4040) = low32(unknown(adc))",
+       "return unknown(adc)"
+      ]
+     },
+     {
+      "block": "0x141f",
+      "instructions": 8,
+      "events": [
+       "*(int8_t *)(0x40a0) = load8(0x40a0) + 1",
+       "*(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0)"
+      ]
+     },
+     {
+      "block": "0x1449",
+      "instructions": 2,
+      "events": [
+       "*(int32_t *)(0x4040) = 4",
+       "return load8(0x40a0)"
+      ]
+     },
+     {
+      "block": "0x1454",
+      "instructions": 8,
+      "events": [
+       "*(int16_t *)(0x4054) = load16(0x4054) | low8(arg0)",
+       "*(int32_t *)(0x4040) = 0",
+       "frame_done()",
+       "return result(frame_done())"
+      ]
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "c21095f9f786e221",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "Pseudo-C",
+    "opts": {
+     "title": "Pseudo-C"
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "88088d6da2327fd4",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "function",
+    "kind": "choice",
+    "choices": [
+     "rx_byte",
+     "crc16",
+     "dispatch",
+     "frame_done",
+     "main"
+    ],
+    "value": "rx_byte"
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 67,
+  "hasBench": true,
+  "reads": [
+   "params.function",
+   "selection.graph"
+  ],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "graph",
+   "block",
+   "edges",
+   "blocks",
+   "code"
+  ],
+  "body": "// Control flow of a state machine\n// rx_byte() is the protocol's receive state machine: an if/else chain on rx_state. The graph shows its blocks and\n// the conditions on its edges; click a block to see its instructions and where it goes.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst which = param.choice('function', ['rx_byte', 'crc16', 'dispatch', 'frame_done', 'main'], { value: 'rx_byte' })\nconst fn = proto.fn(which.value)\nconst cfg = fn.cfg()\n\n// a selection may name a block from another function (after changing the choice); keep it only if it still exists\nconst nodes = cfg.pick('nodes').rows().run()\nconst sel = ui.selected('graph', null)\nconst block = sel && nodes.some(n => n.id === sel.id) ? sel : null\n\nconst blocks = cfg.pick('nodes').rows().select(n => ({ block: n.id, instructions: n.insns, events: n.lines }))\nconst picked = block ? cfg.pick('nodes').rows().where(n => n.id === block.id).first() : ui.note('Click a block in the graph.')\nconst out = block ? cfg.pick('edges').rows().where(e => e.from === block.id || e.to === block.id) : cfg.pick('edges').rows()\n\nexport default ui.bench('Control flow: demo:proto', {\n  controls: ui.controls({ title: 'Function' }),\n  graph: cfg.as(ui.graph({ title: `${which.value}: blocks`, dir: 'TB' })),\n  block: block ? picked.as(ui.json({ title: `Block ${block.id}` })) : picked,\n  edges: out.as(ui.table({ title: block ? `Edges of ${block.id}` : 'Edges' })),\n  blocks: blocks.as(ui.table({ title: 'Blocks' })),\n  code: fn.il('hlil').as(ui.listing({ title: 'Pseudo-C' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": [
+     "params.function",
+     "selection.graph"
+    ]
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "graph": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "block": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "edges": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "blocks": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Control flow: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Control flow: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "graph",
+      "anchor": "Tiles.graph",
+      "type": "ui.graph",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "block",
+      "anchor": "Tiles.block",
+      "type": "ui.markdown",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "edges",
+      "anchor": "Tiles.edges",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "blocks",
+      "anchor": "Tiles.blocks",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "function",
+      "anchor": "Parameters.function",
+      "type": "choice",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "units": null,
+      "values": [
+       {
+        "name": "rx_byte",
+        "value": "rx_byte"
+       },
+       {
+        "name": "crc16",
+        "value": "crc16"
+       },
+       {
+        "name": "dispatch",
+        "value": "dispatch"
+       },
+       {
+        "name": "frame_done",
+        "value": "frame_done"
+       },
+       {
+        "name": "main",
+        "value": "main"
+       }
+      ],
+      "readBy": [
+       "Tiles.(the script)"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

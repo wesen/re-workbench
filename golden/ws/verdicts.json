@@ -1,0 +1,1117 @@
+{
+ "name": "verdicts",
+ "ms": 77,
+ "full": {
+  "name": "verdicts",
+  "title": "Verdicts: libtlv 2.4.1",
+  "script": "// Verdicts and a claim\n// Questions with a yes/no answer say on what basis and what they assumed. Here: does a message reach an unchecked\n// copy in libtlv 2.4.1? The claim collects the steps; its strength is its weakest step, and what is missing is listed.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst copy = name => lib.fn(name).calls(code.call('memcpy', $.dst, $.src, $.len)).first()\nconst tlv = copy('ParseTlvRecord'), ext = copy('ParseExtRecord'), attr = copy('CopyAttr')\n\nconst c = claim('In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)')\n  .step('ParseExtRecord copies header.size bytes', ext.len.text(), { expect: 'load16((arg0 + 2))' })\n  .step('no check guards that copy', ext.guard().count(), { expect: 0 })\n  .step('the patched sibling checks the same length', tlv.guard().count(), { expect: 1 })\n  .step('OnMessage reaches ParseExtRecord', lib.callgraph().from('OnMessage').to('ParseExtRecord').paths().count(), { expect: 1 })\n  .step('the destination is a stack buffer in DispatchRecord', lib.fn('DispatchRecord').il('hlil').any(r => r.text.includes('ParseExtRecord')), { expect: true })\n  .missing('a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)')\n\nexport default ui.bench('Verdicts: libtlv 2.4.1', {\n  claim: c.as(ui.notebook({ title: 'The claim, step by step' })),\n  reaches: lib.fn('OnMessage').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'OnMessage never reaches memcpy?' })),\n  pure: lib.fn('LibraryVersion').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'LibraryVersion never reaches memcpy?' })),\n  guarded: tlv.guardedBy(v.any).as(ui.badge({ title: \"ParseTlvRecord's copy is guarded?\" })),\n  guards: ui.table({ title: 'Checks before each copy' }).of([\n    { fn: 'ParseTlvRecord', len: tlv.len.text().run(), checks: tlv.guard().count().run() },\n    { fn: 'ParseExtRecord', len: ext.len.text().run(), checks: ext.guard().count().run() },\n    { fn: 'CopyAttr', len: attr.len.text().run(), checks: attr.guard().count().run() },\n  ]),\n  code: lib.fn('ParseExtRecord').il('hlil').as(ui.listing({ title: 'ParseExtRecord()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { tabs: ['claim'], active: 'claim' },\n      { split: 'col', sizes: [18, 18, 18, 46], children: [{ tabs: ['reaches'], active: 'reaches' }, { tabs: ['pure'], active: 'pure' }, { tabs: ['guarded'], active: 'guarded' }, { tabs: ['guards', 'code'], active: 'guards' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "tabs": [
+       "claim"
+      ],
+      "active": "claim"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       18,
+       18,
+       18,
+       46
+      ],
+      "children": [
+       {
+        "tabs": [
+         "reaches"
+        ],
+        "active": "reaches"
+       },
+       {
+        "tabs": [
+         "pure"
+        ],
+        "active": "pure"
+       },
+       {
+        "tabs": [
+         "guarded"
+        ],
+        "active": "guarded"
+       },
+       {
+        "tabs": [
+         "guards",
+         "code"
+        ],
+        "active": "guards"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "claim": {
+    "id": "claim",
+    "kind": "notebook",
+    "title": "The claim, step by step",
+    "opts": {
+     "title": "The claim, step by step"
+    },
+    "value": {
+     "claim": "In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)",
+     "answer": "yes",
+     "strength": "static",
+     "steps": [
+      {
+       "step": "ParseExtRecord copies header.size bytes",
+       "answer": "yes",
+       "basis": "static",
+       "value": "load16((arg0 + 2))"
+      },
+      {
+       "step": "no check guards that copy",
+       "answer": "yes",
+       "basis": "static",
+       "value": 0
+      },
+      {
+       "step": "the patched sibling checks the same length",
+       "answer": "yes",
+       "basis": "static",
+       "value": 1
+      },
+      {
+       "step": "OnMessage reaches ParseExtRecord",
+       "answer": "yes",
+       "basis": "static",
+       "value": 1
+      },
+      {
+       "step": "the destination is a stack buffer in DispatchRecord",
+       "answer": "yes",
+       "basis": "static",
+       "value": true
+      }
+     ],
+     "missing": [
+      "a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "5a55aa51f22ea99b",
+    "builder": false
+   },
+   "reaches": {
+    "id": "reaches",
+    "kind": "badge",
+    "title": "OnMessage never reaches memcpy?",
+    "opts": {
+     "title": "OnMessage never reaches memcpy?"
+    },
+    "value": {
+     "answer": "no",
+     "basis": "static",
+     "why": "ParseExtRecord calls memcpy at 0x1243",
+     "checked": "3 functions"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "OnMessage",
+     "address": "0x1322",
+     "calls": [
+      "DispatchRecord"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "05b86445e9a01d62",
+    "builder": false
+   },
+   "pure": {
+    "id": "pure",
+    "kind": "badge",
+    "title": "LibraryVersion never reaches memcpy?",
+    "opts": {
+     "title": "LibraryVersion never reaches memcpy?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static",
+     "checked": "1 functions"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "LibraryVersion",
+     "address": "0x1444",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "25c81ae83dce292f",
+    "builder": false
+   },
+   "guarded": {
+    "id": "guarded",
+    "kind": "badge",
+    "title": "ParseTlvRecord's copy is guarded?",
+    "opts": {
+     "title": "ParseTlvRecord's copy is guarded?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "2afc601aa4082c4a",
+    "builder": false
+   },
+   "guards": {
+    "id": "guards",
+    "kind": "table",
+    "title": "Checks before each copy",
+    "opts": {
+     "title": "Checks before each copy"
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "len": "load16((arg0 + 2))",
+      "checks": 1
+     },
+     {
+      "fn": "ParseExtRecord",
+      "len": "load16((arg0 + 2))",
+      "checks": 0
+     },
+     {
+      "fn": "CopyAttr",
+      "len": "signed(ite(low32(arg2) < load16((arg0 + 2)), low32(arg2), load16((arg0 + 2))))",
+      "checks": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8d335c0f611ac5d3",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "ParseExtRecord()",
+    "opts": {
+     "title": "ParseExtRecord()"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "1486ac45f9f0179f",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 61,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "claim",
+   "reaches",
+   "pure",
+   "guarded",
+   "guards",
+   "code"
+  ],
+  "body": "// Verdicts and a claim\n// Questions with a yes/no answer say on what basis and what they assumed. Here: does a message reach an unchecked\n// copy in libtlv 2.4.1? The claim collects the steps; its strength is its weakest step, and what is missing is listed.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst copy = name => lib.fn(name).calls(code.call('memcpy', $.dst, $.src, $.len)).first()\nconst tlv = copy('ParseTlvRecord'), ext = copy('ParseExtRecord'), attr = copy('CopyAttr')\n\nconst c = claim('In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)')\n  .step('ParseExtRecord copies header.size bytes', ext.len.text(), { expect: 'load16((arg0 + 2))' })\n  .step('no check guards that copy', ext.guard().count(), { expect: 0 })\n  .step('the patched sibling checks the same length', tlv.guard().count(), { expect: 1 })\n  .step('OnMessage reaches ParseExtRecord', lib.callgraph().from('OnMessage').to('ParseExtRecord').paths().count(), { expect: 1 })\n  .step('the destination is a stack buffer in DispatchRecord', lib.fn('DispatchRecord').il('hlil').any(r => r.text.includes('ParseExtRecord')), { expect: true })\n  .missing('a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)')\n\nexport default ui.bench('Verdicts: libtlv 2.4.1', {\n  claim: c.as(ui.notebook({ title: 'The claim, step by step' })),\n  reaches: lib.fn('OnMessage').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'OnMessage never reaches memcpy?' })),\n  pure: lib.fn('LibraryVersion').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'LibraryVersion never reaches memcpy?' })),\n  guarded: tlv.guardedBy(v.any).as(ui.badge({ title: \"ParseTlvRecord's copy is guarded?\" })),\n  guards: ui.table({ title: 'Checks before each copy' }).of([\n    { fn: 'ParseTlvRecord', len: tlv.len.text().run(), checks: tlv.guard().count().run() },\n    { fn: 'ParseExtRecord', len: ext.len.text().run(), checks: ext.guard().count().run() },\n    { fn: 'CopyAttr', len: attr.len.text().run(), checks: attr.guard().count().run() },\n  ]),\n  code: lib.fn('ParseExtRecord').il('hlil').as(ui.listing({ title: 'ParseExtRecord()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "claim": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "reaches": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "pure": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "guarded": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "guards": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "verdicts",
+  "title": "Verdicts: libtlv 2.4.1",
+  "script": "// Verdicts and a claim\n// Questions with a yes/no answer say on what basis and what they assumed. Here: does a message reach an unchecked\n// copy in libtlv 2.4.1? The claim collects the steps; its strength is its weakest step, and what is missing is listed.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst copy = name => lib.fn(name).calls(code.call('memcpy', $.dst, $.src, $.len)).first()\nconst tlv = copy('ParseTlvRecord'), ext = copy('ParseExtRecord'), attr = copy('CopyAttr')\n\nconst c = claim('In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)')\n  .step('ParseExtRecord copies header.size bytes', ext.len.text(), { expect: 'load16((arg0 + 2))' })\n  .step('no check guards that copy', ext.guard().count(), { expect: 0 })\n  .step('the patched sibling checks the same length', tlv.guard().count(), { expect: 1 })\n  .step('OnMessage reaches ParseExtRecord', lib.callgraph().from('OnMessage').to('ParseExtRecord').paths().count(), { expect: 1 })\n  .step('the destination is a stack buffer in DispatchRecord', lib.fn('DispatchRecord').il('hlil').any(r => r.text.includes('ParseExtRecord')), { expect: true })\n  .missing('a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)')\n\nexport default ui.bench('Verdicts: libtlv 2.4.1', {\n  claim: c.as(ui.notebook({ title: 'The claim, step by step' })),\n  reaches: lib.fn('OnMessage').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'OnMessage never reaches memcpy?' })),\n  pure: lib.fn('LibraryVersion').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'LibraryVersion never reaches memcpy?' })),\n  guarded: tlv.guardedBy(v.any).as(ui.badge({ title: \"ParseTlvRecord's copy is guarded?\" })),\n  guards: ui.table({ title: 'Checks before each copy' }).of([\n    { fn: 'ParseTlvRecord', len: tlv.len.text().run(), checks: tlv.guard().count().run() },\n    { fn: 'ParseExtRecord', len: ext.len.text().run(), checks: ext.guard().count().run() },\n    { fn: 'CopyAttr', len: attr.len.text().run(), checks: attr.guard().count().run() },\n  ]),\n  code: lib.fn('ParseExtRecord').il('hlil').as(ui.listing({ title: 'ParseExtRecord()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [50, 50],\n    children: [\n      { tabs: ['claim'], active: 'claim' },\n      { split: 'col', sizes: [18, 18, 18, 46], children: [{ tabs: ['reaches'], active: 'reaches' }, { tabs: ['pure'], active: 'pure' }, { tabs: ['guarded'], active: 'guarded' }, { tabs: ['guards', 'code'], active: 'guards' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     50,
+     50
+    ],
+    "children": [
+     {
+      "tabs": [
+       "claim"
+      ],
+      "active": "claim"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       18,
+       18,
+       18,
+       46
+      ],
+      "children": [
+       {
+        "tabs": [
+         "reaches"
+        ],
+        "active": "reaches"
+       },
+       {
+        "tabs": [
+         "pure"
+        ],
+        "active": "pure"
+       },
+       {
+        "tabs": [
+         "guarded"
+        ],
+        "active": "guarded"
+       },
+       {
+        "tabs": [
+         "guards",
+         "code"
+        ],
+        "active": "guards"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "claim": {
+    "id": "claim",
+    "kind": "notebook",
+    "title": "The claim, step by step",
+    "opts": {
+     "title": "The claim, step by step"
+    },
+    "value": {
+     "claim": "In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)",
+     "answer": "yes",
+     "strength": "static",
+     "steps": [
+      {
+       "step": "ParseExtRecord copies header.size bytes",
+       "answer": "yes",
+       "basis": "static",
+       "value": "load16((arg0 + 2))"
+      },
+      {
+       "step": "no check guards that copy",
+       "answer": "yes",
+       "basis": "static",
+       "value": 0
+      },
+      {
+       "step": "the patched sibling checks the same length",
+       "answer": "yes",
+       "basis": "static",
+       "value": 1
+      },
+      {
+       "step": "OnMessage reaches ParseExtRecord",
+       "answer": "yes",
+       "basis": "static",
+       "value": 1
+      },
+      {
+       "step": "the destination is a stack buffer in DispatchRecord",
+       "answer": "yes",
+       "basis": "static",
+       "value": true
+      }
+     ],
+     "missing": [
+      "a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)"
+     ]
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 7,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "5a55aa51f22ea99b",
+    "builder": false
+   },
+   "reaches": {
+    "id": "reaches",
+    "kind": "badge",
+    "title": "OnMessage never reaches memcpy?",
+    "opts": {
+     "title": "OnMessage never reaches memcpy?"
+    },
+    "value": {
+     "answer": "no",
+     "basis": "static",
+     "why": "ParseExtRecord calls memcpy at 0x1243",
+     "checked": "3 functions"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "OnMessage",
+     "address": "0x1322",
+     "calls": [
+      "DispatchRecord"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "05b86445e9a01d62",
+    "builder": false
+   },
+   "pure": {
+    "id": "pure",
+    "kind": "badge",
+    "title": "LibraryVersion never reaches memcpy?",
+    "opts": {
+     "title": "LibraryVersion never reaches memcpy?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static",
+     "checked": "1 functions"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "LibraryVersion",
+     "address": "0x1444",
+     "calls": []
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "25c81ae83dce292f",
+    "builder": false
+   },
+   "guarded": {
+    "id": "guarded",
+    "kind": "badge",
+    "title": "ParseTlvRecord's copy is guarded?",
+    "opts": {
+     "title": "ParseTlvRecord's copy is guarded?"
+    },
+    "value": {
+     "answer": "yes",
+     "basis": "static"
+    },
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "2afc601aa4082c4a",
+    "builder": false
+   },
+   "guards": {
+    "id": "guards",
+    "kind": "table",
+    "title": "Checks before each copy",
+    "opts": {
+     "title": "Checks before each copy"
+    },
+    "value": [
+     {
+      "fn": "ParseTlvRecord",
+      "len": "load16((arg0 + 2))",
+      "checks": 1
+     },
+     {
+      "fn": "ParseExtRecord",
+      "len": "load16((arg0 + 2))",
+      "checks": 0
+     },
+     {
+      "fn": "CopyAttr",
+      "len": "signed(ite(low32(arg2) < load16((arg0 + 2)), low32(arg2), load16((arg0 + 2))))",
+      "checks": 0
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "8d335c0f611ac5d3",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "ParseExtRecord()",
+    "opts": {
+     "title": "ParseExtRecord()"
+    },
+    "value": [
+     {
+      "address": "0x1220",
+      "text": "ParseExtRecord"
+     },
+     {
+      "address": "0x1220",
+      "text": "{"
+     },
+     {
+      "address": "0x1243",
+      "text": "    memcpy(arg1, arg0 + 12, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1255",
+      "text": "    Dispatch((load16(arg0) & 15), arg1, load16((arg0 + 2)));"
+     },
+     {
+      "address": "0x1264",
+      "text": "    return result(Dispatch());"
+     },
+     {
+      "address": "0x1265",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.1"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "ParseExtRecord",
+     "address": "0x1220",
+     "calls": [
+      "Dispatch"
+     ]
+    },
+    "ms": 0,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.1"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.1"
+    ],
+    "hash": "1486ac45f9f0179f",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 61,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "claim",
+   "reaches",
+   "pure",
+   "guarded",
+   "guards",
+   "code"
+  ],
+  "body": "// Verdicts and a claim\n// Questions with a yes/no answer say on what basis and what they assumed. Here: does a message reach an unchecked\n// copy in libtlv 2.4.1? The claim collects the steps; its strength is its weakest step, and what is missing is listed.\nimport { ui } from 'ninq/ui'\n\nconst lib = bin('demo:libtlv@2.4.1')\nconst copy = name => lib.fn(name).calls(code.call('memcpy', $.dst, $.src, $.len)).first()\nconst tlv = copy('ParseTlvRecord'), ext = copy('ParseExtRecord'), attr = copy('CopyAttr')\n\nconst c = claim('In libtlv 2.4.1, a message still reaches a memcpy whose length it controls (ParseExtRecord)')\n  .step('ParseExtRecord copies header.size bytes', ext.len.text(), { expect: 'load16((arg0 + 2))' })\n  .step('no check guards that copy', ext.guard().count(), { expect: 0 })\n  .step('the patched sibling checks the same length', tlv.guard().count(), { expect: 1 })\n  .step('OnMessage reaches ParseExtRecord', lib.callgraph().from('OnMessage').to('ParseExtRecord').paths().count(), { expect: 1 })\n  .step('the destination is a stack buffer in DispatchRecord', lib.fn('DispatchRecord').il('hlil').any(r => r.text.includes('ParseExtRecord')), { expect: true })\n  .missing('a message with size > 0x200 that crashes 2.4.1 (a fuzzer, or a capture)')\n\nexport default ui.bench('Verdicts: libtlv 2.4.1', {\n  claim: c.as(ui.notebook({ title: 'The claim, step by step' })),\n  reaches: lib.fn('OnMessage').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'OnMessage never reaches memcpy?' })),\n  pure: lib.fn('LibraryVersion').never(code.call('memcpy'), { through: true }).as(ui.badge({ title: 'LibraryVersion never reaches memcpy?' })),\n  guarded: tlv.guardedBy(v.any).as(ui.badge({ title: \"ParseTlvRecord's copy is guarded?\" })),\n  guards: ui.table({ title: 'Checks before each copy' }).of([\n    { fn: 'ParseTlvRecord', len: tlv.len.text().run(), checks: tlv.guard().count().run() },\n    { fn: 'ParseExtRecord', len: ext.len.text().run(), checks: ext.guard().count().run() },\n    { fn: 'CopyAttr', len: attr.len.text().run(), checks: attr.guard().count().run() },\n  ]),\n  code: lib.fn('ParseExtRecord').il('hlil').as(ui.listing({ title: 'ParseExtRecord()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "claim": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "reaches": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "pure": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "guarded": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    },
+    "guards": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.1"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Verdicts: libtlv 2.4.1",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Verdicts: libtlv 2.4.1.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "claim",
+      "anchor": "Tiles.claim",
+      "type": "ui.notebook",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "reaches",
+      "anchor": "Tiles.reaches",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "pure",
+      "anchor": "Tiles.pure",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "guarded",
+      "anchor": "Tiles.guarded",
+      "type": "ui.badge",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "guards",
+      "anchor": "Tiles.guards",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

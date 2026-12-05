@@ -1,0 +1,2052 @@
+{
+ "name": "frames",
+ "ms": 78,
+ "full": {
+  "name": "frames",
+  "title": "Frames on a serial line",
+  "script": "// Frames on a serial line\n// demo:proto reads a byte stream of frames (0x7e, length, command, payload, CRC-16) one byte at a time in rx_byte()\n// and checks each frame in frame_done(). The same frames, described with ninq/fmt: frames() cuts the stream, and when\n// a frame is bad (a wrong CRC, bytes between frames) it reports it and looks for the next 0x7e. Turn on damage to\n// flip a bit and put junk between frames; encode builds frames from values with the same grammar.\nimport { ui } from 'ninq/ui'\nimport { src, frames, param, decode, array } from 'ninq/fmt'\nimport { protoFrame } from 'ninq/fmt/formats'\n\nconst damage = param.toggle('damage', { value: false, doc: 'Insert junk bytes and flip one bit of a frame.' })\nconst stream = () => {\n  const good = Array.from(src.file(ui.fixture('proto-frames.bin')).data())\n  if (!damage.value) return src.bytes(good, { name: 'proto-frames.bin' })\n  return src.bytes([0x55, 0x55, ...good.slice(0, 5), 0x12, ...good.slice(5, 12), ...good.slice(12).map((b, i) => i === 3 ? b ^ 0x40 : b)], { name: 'damaged stream' })\n}\nconst proto = bin('demo:proto')\n\nexport default ui.bench('Frames on a serial line', {\n  controls: ui.controls(),\n  frames: s => frames(stream(), protoFrame).select(f => ({ n: f.n, at: f.at, size: f.size, ok: f.ok, cmd: f.cmd ?? '', payload: f.payload ? JSON.stringify(f.payload) : '', crc: f.crc ?? '', issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Frames', doc: 'What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e.' })),\n  hex: s => decode(stream(), protoFrame).as(ui.hex({ title: 'The first frame, in the stream', size: 64 })),\n  encoded: ui.table({ title: 'Encoded with the same grammar', doc: 'Values in, bytes out: len and crc are worked out from the grammar.' })\n    .of([{ cmd: 'ping' }, { cmd: 'setSpeed', payload: { speed: 1000 } }, { cmd: 'status' }]\n      .map(v => ({ value: JSON.stringify(v), bytes: protoFrame.encode(v).hex(), roundtrip: protoFrame.roundtrip(protoFrame.encode(v)).same ? 'same bytes' : 'differs' }))),\n  docs: ui.docs({ title: 'The frame: documentation' }).of(protoFrame),\n  rx: proto.fn('rx_byte').il('hlil').as(ui.listing({ title: 'proto.c: rx_byte()', doc: 'The receive state machine the grammar describes.' })),\n  check: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'proto.c: frame_done()', doc: 'Where the CRC is checked: crc16() over the command and payload.' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [48, 52],\n    children: [\n      { split: 'col', sizes: [11, 50, 41], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['frames'], active: 'frames' }, { tabs: ['encoded', 'hex'], active: 'encoded' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['docs'], active: 'docs' }, { tabs: ['check', 'rx'], active: 'check' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     48,
+     52
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       49.02,
+       40.2
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "frames"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "encoded",
+         "hex"
+        ],
+        "active": "encoded"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "docs"
+        ],
+        "active": "docs"
+       },
+       {
+        "tabs": [
+         "check",
+         "rx"
+        ],
+        "active": "check"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "damage",
+      "kind": "toggle",
+      "value": false,
+      "doc": "Insert junk bytes and flip one bit of a frame."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "193d5176c2aeae9f",
+    "builder": false
+   },
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Frames",
+    "opts": {
+     "title": "Frames",
+     "doc": {
+      "summary": "What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "at": 0,
+      "size": 5,
+      "ok": true,
+      "cmd": "ping",
+      "payload": "{}",
+      "crc": 61905,
+      "issue": ""
+     },
+     {
+      "n": 2,
+      "at": 5,
+      "size": 7,
+      "ok": true,
+      "cmd": "setSpeed",
+      "payload": "{\"speed\":1000}",
+      "crc": 21535,
+      "issue": ""
+     },
+     {
+      "n": 3,
+      "at": 12,
+      "size": 5,
+      "ok": true,
+      "cmd": "start",
+      "payload": "{}",
+      "crc": 55203,
+      "issue": ""
+     },
+     {
+      "n": 4,
+      "at": 17,
+      "size": 5,
+      "ok": true,
+      "cmd": "status",
+      "payload": "{}",
+      "crc": 43316,
+      "issue": ""
+     },
+     {
+      "n": 5,
+      "at": 22,
+      "size": 5,
+      "ok": true,
+      "cmd": "stop",
+      "payload": "{}",
+      "crc": 51074,
+      "issue": ""
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "20912fdf4ef34cdd",
+    "builder": true,
+    "reads": [
+     "params.damage"
+    ]
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "The first frame, in the stream",
+    "opts": {
+     "title": "The first frame, in the stream",
+     "size": 64,
+     "doc": "A frame of demo:proto's serial protocol: 0x7e, length, command, payload, CRC-16."
+    },
+    "value": {
+     "hex": {
+      "hex": "7e0001f1d17e022103e8541f7e0030d7a37e0040a9347e0031c782",
+      "address": "0x0",
+      "size": 27,
+      "stream": "proto-frames.bin"
+     },
+     "fields": [
+      {
+       "name": "ProtoFrame.sof",
+       "at": "0x0",
+       "size": 1,
+       "value": "~",
+       "doc": "Start of frame.",
+       "issue": null,
+       "kind": "magic"
+      },
+      {
+       "name": "ProtoFrame.len",
+       "at": "0x1",
+       "size": 1,
+       "value": 0,
+       "doc": "Payload length (rx_byte drops frames longer than 64).",
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "ProtoFrame.cmd",
+       "at": "0x2",
+       "size": 1,
+       "value": "ping",
+       "doc": "The command: dispatch() looks it up in COMMANDS. — 1 = ping",
+       "issue": null,
+       "kind": "enum(u8)"
+      },
+      {
+       "name": "ProtoFrame.payload",
+       "at": "0x3",
+       "size": 1,
+       "value": "",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "ProtoFrame.crc",
+       "at": "0x3",
+       "size": 2,
+       "value": "0xf1d1",
+       "doc": "CRC-16/CCITT-FALSE of cmd and payload, high byte first (frame_done() checks it).",
+       "issue": null,
+       "kind": "u16",
+       "check": "ok"
+      }
+     ],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "52b9d6c7b49f31f2",
+    "builder": true,
+    "reads": [
+     "params.damage"
+    ]
+   },
+   "encoded": {
+    "id": "encoded",
+    "kind": "table",
+    "title": "Encoded with the same grammar",
+    "opts": {
+     "title": "Encoded with the same grammar",
+     "doc": {
+      "summary": "Values in, bytes out: len and crc are worked out from the grammar."
+     }
+    },
+    "value": [
+     {
+      "value": "{\"cmd\":\"ping\"}",
+      "bytes": "7e 00 01 f1 d1",
+      "roundtrip": "same bytes"
+     },
+     {
+      "value": "{\"cmd\":\"setSpeed\",\"payload\":{\"speed\":1000}}",
+      "bytes": "7e 02 21 03 e8 54 1f",
+      "roundtrip": "same bytes"
+     },
+     {
+      "value": "{\"cmd\":\"status\"}",
+      "bytes": "7e 00 40 a9 34",
+      "roundtrip": "same bytes"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36d4a74412bc0def",
+    "builder": false
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "The frame: documentation",
+    "opts": {
+     "title": "The frame: documentation"
+    },
+    "value": {
+     "root": "ProtoFrame",
+     "types": [
+      {
+       "name": "ProtoFrame",
+       "kind": "struct",
+       "summary": "A frame of demo:proto's serial protocol: 0x7e, length, command, payload, CRC-16.",
+       "details": null,
+       "see": [
+        "tests/fixtures/ninq/demos/proto.c"
+       ],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": null,
+       "fields": [
+        {
+         "name": "sof",
+         "anchor": "ProtoFrame.sof",
+         "type": "magic(\"~\")",
+         "offset": 0,
+         "size": 1,
+         "summary": "Start of frame.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"~\""
+        },
+        {
+         "name": "len",
+         "anchor": "ProtoFrame.len",
+         "type": "u8",
+         "offset": 1,
+         "size": 1,
+         "summary": "Payload length (rx_byte drops frames longer than 64).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "cmd",
+          "payload"
+         ],
+         "derived": "r => r.cmd === 'setSpeed' ? 2 : r.payload ? r.payload.length : 0",
+         "readBy": [
+          "ProtoFrame.payload"
+         ]
+        },
+        {
+         "name": "cmd",
+         "anchor": "ProtoFrame.cmd",
+         "type": "enum(u8)",
+         "offset": 2,
+         "size": 1,
+         "summary": "The command: dispatch() looks it up in COMMANDS.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "ping",
+           "value": 1
+          },
+          {
+           "name": "setSpeed",
+           "value": 33
+          },
+          {
+           "name": "start",
+           "value": 48
+          },
+          {
+           "name": "stop",
+           "value": 49
+          },
+          {
+           "name": "status",
+           "value": 64
+          }
+         ],
+         "readBy": [
+          "ProtoFrame.len",
+          "ProtoFrame.payload"
+         ]
+        },
+        {
+         "name": "payload",
+         "anchor": "ProtoFrame.payload",
+         "type": "choice",
+         "offset": 3,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "len",
+          "cmd"
+         ],
+         "cases": [
+          {
+           "key": "setSpeed",
+           "type": "u16.be",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "default",
+           "type": "bytes()",
+           "ref": null
+          }
+         ],
+         "readBy": [
+          "ProtoFrame.len"
+         ]
+        },
+        {
+         "name": "crc",
+         "anchor": "ProtoFrame.crc",
+         "type": "u16.be",
+         "offset": null,
+         "size": 2,
+         "summary": "CRC-16/CCITT-FALSE of cmd and payload, high byte first (frame_done() checks it).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "check": "crc16/ccitt-false over cmd, payload"
+        }
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "ProtoFrame.len",
+       "to": "ProtoFrame.cmd",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.len",
+       "to": "ProtoFrame.payload",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.payload",
+       "to": "ProtoFrame.len",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.payload",
+       "to": "ProtoFrame.cmd",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.crc",
+       "to": "ProtoFrame.cmd",
+       "kind": "checks"
+      },
+      {
+       "from": "ProtoFrame.crc",
+       "to": "ProtoFrame.payload",
+       "kind": "checks"
+      }
+     ],
+     "index": [
+      {
+       "term": "ProtoFrame",
+       "anchor": "ProtoFrame",
+       "kind": "type"
+      },
+      {
+       "term": "sof",
+       "anchor": "ProtoFrame.sof",
+       "kind": "field"
+      },
+      {
+       "term": "len",
+       "anchor": "ProtoFrame.len",
+       "kind": "field"
+      },
+      {
+       "term": "cmd",
+       "anchor": "ProtoFrame.cmd",
+       "kind": "field"
+      },
+      {
+       "term": "payload",
+       "anchor": "ProtoFrame.payload",
+       "kind": "field"
+      },
+      {
+       "term": "crc",
+       "anchor": "ProtoFrame.crc",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2f1f9b862774e1a6",
+    "builder": false
+   },
+   "rx": {
+    "id": "rx",
+    "kind": "listing",
+    "title": "proto.c: rx_byte()",
+    "opts": {
+     "title": "proto.c: rx_byte()",
+     "doc": {
+      "summary": "The receive state machine the grammar describes."
+     }
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 24,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "2372554b0a1c8f1c",
+    "builder": false
+   },
+   "check": {
+    "id": "check",
+    "kind": "listing",
+    "title": "proto.c: frame_done()",
+    "opts": {
+     "title": "proto.c: frame_done()",
+     "doc": {
+      "summary": "Where the CRC is checked: crc16() over the command and payload."
+     }
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "edab8c2b750eb84b",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "damage",
+    "kind": "toggle",
+    "value": false,
+    "doc": "Insert junk bytes and flip one bit of a frame."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 44,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "frames",
+   "hex",
+   "encoded",
+   "docs",
+   "rx",
+   "check"
+  ],
+  "body": "// Frames on a serial line\n// demo:proto reads a byte stream of frames (0x7e, length, command, payload, CRC-16) one byte at a time in rx_byte()\n// and checks each frame in frame_done(). The same frames, described with ninq/fmt: frames() cuts the stream, and when\n// a frame is bad (a wrong CRC, bytes between frames) it reports it and looks for the next 0x7e. Turn on damage to\n// flip a bit and put junk between frames; encode builds frames from values with the same grammar.\nimport { ui } from 'ninq/ui'\nimport { src, frames, param, decode, array } from 'ninq/fmt'\nimport { protoFrame } from 'ninq/fmt/formats'\n\nconst damage = param.toggle('damage', { value: false, doc: 'Insert junk bytes and flip one bit of a frame.' })\nconst stream = () => {\n  const good = Array.from(src.file(ui.fixture('proto-frames.bin')).data())\n  if (!damage.value) return src.bytes(good, { name: 'proto-frames.bin' })\n  return src.bytes([0x55, 0x55, ...good.slice(0, 5), 0x12, ...good.slice(5, 12), ...good.slice(12).map((b, i) => i === 3 ? b ^ 0x40 : b)], { name: 'damaged stream' })\n}\nconst proto = bin('demo:proto')\n\nexport default ui.bench('Frames on a serial line', {\n  controls: ui.controls(),\n  frames: s => frames(stream(), protoFrame).select(f => ({ n: f.n, at: f.at, size: f.size, ok: f.ok, cmd: f.cmd ?? '', payload: f.payload ? JSON.stringify(f.payload) : '', crc: f.crc ?? '', issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Frames', doc: 'What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e.' })),\n  hex: s => decode(stream(), protoFrame).as(ui.hex({ title: 'The first frame, in the stream', size: 64 })),\n  encoded: ui.table({ title: 'Encoded with the same grammar', doc: 'Values in, bytes out: len and crc are worked out from the grammar.' })\n    .of([{ cmd: 'ping' }, { cmd: 'setSpeed', payload: { speed: 1000 } }, { cmd: 'status' }]\n      .map(v => ({ value: JSON.stringify(v), bytes: protoFrame.encode(v).hex(), roundtrip: protoFrame.roundtrip(protoFrame.encode(v)).same ? 'same bytes' : 'differs' }))),\n  docs: ui.docs({ title: 'The frame: documentation' }).of(protoFrame),\n  rx: proto.fn('rx_byte').il('hlil').as(ui.listing({ title: 'proto.c: rx_byte()', doc: 'The receive state machine the grammar describes.' })),\n  check: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'proto.c: frame_done()', doc: 'Where the CRC is checked: crc16() over the command and payload.' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "frames": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.damage"
+     ],
+     "tags": []
+    },
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.damage"
+     ],
+     "tags": []
+    },
+    "encoded": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "rx": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "check": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "frames",
+  "title": "Frames on a serial line",
+  "script": "// Frames on a serial line\n// demo:proto reads a byte stream of frames (0x7e, length, command, payload, CRC-16) one byte at a time in rx_byte()\n// and checks each frame in frame_done(). The same frames, described with ninq/fmt: frames() cuts the stream, and when\n// a frame is bad (a wrong CRC, bytes between frames) it reports it and looks for the next 0x7e. Turn on damage to\n// flip a bit and put junk between frames; encode builds frames from values with the same grammar.\nimport { ui } from 'ninq/ui'\nimport { src, frames, param, decode, array } from 'ninq/fmt'\nimport { protoFrame } from 'ninq/fmt/formats'\n\nconst damage = param.toggle('damage', { value: false, doc: 'Insert junk bytes and flip one bit of a frame.' })\nconst stream = () => {\n  const good = Array.from(src.file(ui.fixture('proto-frames.bin')).data())\n  if (!damage.value) return src.bytes(good, { name: 'proto-frames.bin' })\n  return src.bytes([0x55, 0x55, ...good.slice(0, 5), 0x12, ...good.slice(5, 12), ...good.slice(12).map((b, i) => i === 3 ? b ^ 0x40 : b)], { name: 'damaged stream' })\n}\nconst proto = bin('demo:proto')\n\nexport default ui.bench('Frames on a serial line', {\n  controls: ui.controls(),\n  frames: s => frames(stream(), protoFrame).select(f => ({ n: f.n, at: f.at, size: f.size, ok: f.ok, cmd: f.cmd ?? '', payload: f.payload ? JSON.stringify(f.payload) : '', crc: f.crc ?? '', issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Frames', doc: 'What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e.' })),\n  hex: s => decode(stream(), protoFrame).as(ui.hex({ title: 'The first frame, in the stream', size: 64 })),\n  encoded: ui.table({ title: 'Encoded with the same grammar', doc: 'Values in, bytes out: len and crc are worked out from the grammar.' })\n    .of([{ cmd: 'ping' }, { cmd: 'setSpeed', payload: { speed: 1000 } }, { cmd: 'status' }]\n      .map(v => ({ value: JSON.stringify(v), bytes: protoFrame.encode(v).hex(), roundtrip: protoFrame.roundtrip(protoFrame.encode(v)).same ? 'same bytes' : 'differs' }))),\n  docs: ui.docs({ title: 'The frame: documentation' }).of(protoFrame),\n  rx: proto.fn('rx_byte').il('hlil').as(ui.listing({ title: 'proto.c: rx_byte()', doc: 'The receive state machine the grammar describes.' })),\n  check: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'proto.c: frame_done()', doc: 'Where the CRC is checked: crc16() over the command and payload.' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [48, 52],\n    children: [\n      { split: 'col', sizes: [11, 50, 41], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['frames'], active: 'frames' }, { tabs: ['encoded', 'hex'], active: 'encoded' }] },\n      { split: 'col', sizes: [50, 50], children: [{ tabs: ['docs'], active: 'docs' }, { tabs: ['check', 'rx'], active: 'check' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     48,
+     52
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       10.78,
+       49.02,
+       40.2
+      ],
+      "children": [
+       {
+        "tabs": [
+         "controls"
+        ],
+        "active": "controls"
+       },
+       {
+        "tabs": [
+         "frames"
+        ],
+        "active": "frames"
+       },
+       {
+        "tabs": [
+         "encoded",
+         "hex"
+        ],
+        "active": "encoded"
+       }
+      ]
+     },
+     {
+      "split": "col",
+      "sizes": [
+       50,
+       50
+      ],
+      "children": [
+       {
+        "tabs": [
+         "docs"
+        ],
+        "active": "docs"
+       },
+       {
+        "tabs": [
+         "check",
+         "rx"
+        ],
+        "active": "check"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "controls": {
+    "id": "controls",
+    "kind": "controls",
+    "title": "controls",
+    "opts": {},
+    "value": [
+     {
+      "name": "damage",
+      "kind": "toggle",
+      "value": false,
+      "doc": "Insert junk bytes and flip one bit of a frame."
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "193d5176c2aeae9f",
+    "builder": false
+   },
+   "frames": {
+    "id": "frames",
+    "kind": "table",
+    "title": "Frames",
+    "opts": {
+     "title": "Frames",
+     "doc": {
+      "summary": "What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e."
+     }
+    },
+    "value": [
+     {
+      "n": 1,
+      "at": 0,
+      "size": 5,
+      "ok": true,
+      "cmd": "ping",
+      "payload": "{}",
+      "crc": 61905,
+      "issue": ""
+     },
+     {
+      "n": 2,
+      "at": 5,
+      "size": 7,
+      "ok": true,
+      "cmd": "setSpeed",
+      "payload": "{\"speed\":1000}",
+      "crc": 21535,
+      "issue": ""
+     },
+     {
+      "n": 3,
+      "at": 12,
+      "size": 5,
+      "ok": true,
+      "cmd": "start",
+      "payload": "{}",
+      "crc": 55203,
+      "issue": ""
+     },
+     {
+      "n": 4,
+      "at": 17,
+      "size": 5,
+      "ok": true,
+      "cmd": "status",
+      "payload": "{}",
+      "crc": 43316,
+      "issue": ""
+     },
+     {
+      "n": 5,
+      "at": 22,
+      "size": 5,
+      "ok": true,
+      "cmd": "stop",
+      "payload": "{}",
+      "crc": 51074,
+      "issue": ""
+     }
+    ],
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "20912fdf4ef34cdd",
+    "builder": true,
+    "reads": [
+     "params.damage"
+    ]
+   },
+   "hex": {
+    "id": "hex",
+    "kind": "hex",
+    "title": "The first frame, in the stream",
+    "opts": {
+     "title": "The first frame, in the stream",
+     "size": 64,
+     "doc": "A frame of demo:proto's serial protocol: 0x7e, length, command, payload, CRC-16."
+    },
+    "value": {
+     "hex": {
+      "hex": "7e0001f1d17e022103e8541f7e0030d7a37e0040a9347e0031c782",
+      "address": "0x0",
+      "size": 27,
+      "stream": "proto-frames.bin"
+     },
+     "fields": [
+      {
+       "name": "ProtoFrame.sof",
+       "at": "0x0",
+       "size": 1,
+       "value": "~",
+       "doc": "Start of frame.",
+       "issue": null,
+       "kind": "magic"
+      },
+      {
+       "name": "ProtoFrame.len",
+       "at": "0x1",
+       "size": 1,
+       "value": 0,
+       "doc": "Payload length (rx_byte drops frames longer than 64).",
+       "issue": null,
+       "kind": "u8"
+      },
+      {
+       "name": "ProtoFrame.cmd",
+       "at": "0x2",
+       "size": 1,
+       "value": "ping",
+       "doc": "The command: dispatch() looks it up in COMMANDS. — 1 = ping",
+       "issue": null,
+       "kind": "enum(u8)"
+      },
+      {
+       "name": "ProtoFrame.payload",
+       "at": "0x3",
+       "size": 1,
+       "value": "",
+       "doc": null,
+       "issue": null,
+       "kind": "bytes"
+      },
+      {
+       "name": "ProtoFrame.crc",
+       "at": "0x3",
+       "size": 2,
+       "value": "0xf1d1",
+       "doc": "CRC-16/CCITT-FALSE of cmd and payload, high byte first (frame_done() checks it).",
+       "issue": null,
+       "kind": "u16",
+       "check": "ok"
+      }
+     ],
+     "legend": true
+    },
+    "evidence": {
+     "basis": "decoded",
+     "issues": 0,
+     "files": []
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "52b9d6c7b49f31f2",
+    "builder": true,
+    "reads": [
+     "params.damage"
+    ]
+   },
+   "encoded": {
+    "id": "encoded",
+    "kind": "table",
+    "title": "Encoded with the same grammar",
+    "opts": {
+     "title": "Encoded with the same grammar",
+     "doc": {
+      "summary": "Values in, bytes out: len and crc are worked out from the grammar."
+     }
+    },
+    "value": [
+     {
+      "value": "{\"cmd\":\"ping\"}",
+      "bytes": "7e 00 01 f1 d1",
+      "roundtrip": "same bytes"
+     },
+     {
+      "value": "{\"cmd\":\"setSpeed\",\"payload\":{\"speed\":1000}}",
+      "bytes": "7e 02 21 03 e8 54 1f",
+      "roundtrip": "same bytes"
+     },
+     {
+      "value": "{\"cmd\":\"status\"}",
+      "bytes": "7e 00 40 a9 34",
+      "roundtrip": "same bytes"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "36d4a74412bc0def",
+    "builder": false
+   },
+   "docs": {
+    "id": "docs",
+    "kind": "docs",
+    "title": "The frame: documentation",
+    "opts": {
+     "title": "The frame: documentation"
+    },
+    "value": {
+     "root": "ProtoFrame",
+     "types": [
+      {
+       "name": "ProtoFrame",
+       "kind": "struct",
+       "summary": "A frame of demo:proto's serial protocol: 0x7e, length, command, payload, CRC-16.",
+       "details": null,
+       "see": [
+        "tests/fixtures/ninq/demos/proto.c"
+       ],
+       "spec": null,
+       "example": null,
+       "size": "varies",
+       "endian": null,
+       "fields": [
+        {
+         "name": "sof",
+         "anchor": "ProtoFrame.sof",
+         "type": "magic(\"~\")",
+         "offset": 0,
+         "size": 1,
+         "summary": "Start of frame.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "constant": "\"~\""
+        },
+        {
+         "name": "len",
+         "anchor": "ProtoFrame.len",
+         "type": "u8",
+         "offset": 1,
+         "size": 1,
+         "summary": "Payload length (rx_byte drops frames longer than 64).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "cmd",
+          "payload"
+         ],
+         "derived": "r => r.cmd === 'setSpeed' ? 2 : r.payload ? r.payload.length : 0",
+         "readBy": [
+          "ProtoFrame.payload"
+         ]
+        },
+        {
+         "name": "cmd",
+         "anchor": "ProtoFrame.cmd",
+         "type": "enum(u8)",
+         "offset": 2,
+         "size": 1,
+         "summary": "The command: dispatch() looks it up in COMMANDS.",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "values": [
+          {
+           "name": "ping",
+           "value": 1
+          },
+          {
+           "name": "setSpeed",
+           "value": 33
+          },
+          {
+           "name": "start",
+           "value": 48
+          },
+          {
+           "name": "stop",
+           "value": 49
+          },
+          {
+           "name": "status",
+           "value": 64
+          }
+         ],
+         "readBy": [
+          "ProtoFrame.len",
+          "ProtoFrame.payload"
+         ]
+        },
+        {
+         "name": "payload",
+         "anchor": "ProtoFrame.payload",
+         "type": "choice",
+         "offset": 3,
+         "size": "varies",
+         "summary": null,
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "reads": [
+          "len",
+          "cmd"
+         ],
+         "cases": [
+          {
+           "key": "setSpeed",
+           "type": "u16.be",
+           "ref": null,
+           "summary": null
+          },
+          {
+           "key": "default",
+           "type": "bytes()",
+           "ref": null
+          }
+         ],
+         "readBy": [
+          "ProtoFrame.len"
+         ]
+        },
+        {
+         "name": "crc",
+         "anchor": "ProtoFrame.crc",
+         "type": "u16.be",
+         "offset": null,
+         "size": 2,
+         "summary": "CRC-16/CCITT-FALSE of cmd and payload, high byte first (frame_done() checks it).",
+         "details": null,
+         "units": null,
+         "dynamic": false,
+         "see": [],
+         "hidden": false,
+         "check": "crc16/ccitt-false over cmd, payload"
+        }
+       ]
+      }
+     ],
+     "refs": [
+      {
+       "from": "ProtoFrame.len",
+       "to": "ProtoFrame.cmd",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.len",
+       "to": "ProtoFrame.payload",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.payload",
+       "to": "ProtoFrame.len",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.payload",
+       "to": "ProtoFrame.cmd",
+       "kind": "reads"
+      },
+      {
+       "from": "ProtoFrame.crc",
+       "to": "ProtoFrame.cmd",
+       "kind": "checks"
+      },
+      {
+       "from": "ProtoFrame.crc",
+       "to": "ProtoFrame.payload",
+       "kind": "checks"
+      }
+     ],
+     "index": [
+      {
+       "term": "ProtoFrame",
+       "anchor": "ProtoFrame",
+       "kind": "type"
+      },
+      {
+       "term": "sof",
+       "anchor": "ProtoFrame.sof",
+       "kind": "field"
+      },
+      {
+       "term": "len",
+       "anchor": "ProtoFrame.len",
+       "kind": "field"
+      },
+      {
+       "term": "cmd",
+       "anchor": "ProtoFrame.cmd",
+       "kind": "field"
+      },
+      {
+       "term": "payload",
+       "anchor": "ProtoFrame.payload",
+       "kind": "field"
+      },
+      {
+       "term": "crc",
+       "anchor": "ProtoFrame.crc",
+       "kind": "field"
+      }
+     ]
+    },
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "2f1f9b862774e1a6",
+    "builder": false
+   },
+   "rx": {
+    "id": "rx",
+    "kind": "listing",
+    "title": "proto.c: rx_byte()",
+    "opts": {
+     "title": "proto.c: rx_byte()",
+     "doc": {
+      "summary": "The receive state machine the grammar describes."
+     }
+    },
+    "value": [
+     {
+      "address": "0x1398",
+      "text": "rx_byte"
+     },
+     {
+      "address": "0x1398",
+      "text": "{"
+     },
+     {
+      "address": "0x13a0",
+      "text": "    if (load32(0x4040) != 0) goto L_13b4;"
+     },
+     {
+      "address": "0x13a6",
+      "text": "    if (low8(arg0) == 126) goto L_13a9;"
+     },
+     {
+      "address": "0x13a8",
+      "text": "L_13a8:"
+     },
+     {
+      "address": "0x13a8",
+      "text": "    return one of(load32(0x4040), load8(0x40a0));"
+     },
+     {
+      "address": "0x13a9",
+      "text": "L_13a9:"
+     },
+     {
+      "address": "0x13a9",
+      "text": "    *(int32_t *)(0x4040) = 1;"
+     },
+     {
+      "address": "0x13b3",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13b4",
+      "text": "L_13b4:"
+     },
+     {
+      "address": "0x13b7",
+      "text": "    if (load32(0x4040) == 1) goto L_13e1;"
+     },
+     {
+      "address": "0x13bc",
+      "text": "    if (load32(0x4040) == 2) goto L_1402;"
+     },
+     {
+      "address": "0x13c1",
+      "text": "    if (load32(0x4040) == 3) goto L_141f;"
+     },
+     {
+      "address": "0x13c6",
+      "text": "    if (load32(0x4040) != 4) goto L_1454;"
+     },
+     {
+      "address": "0x13cf",
+      "text": "    *(int16_t *)(0x4054) = low16(arg0) << 8;"
+     },
+     {
+      "address": "0x13d6",
+      "text": "    *(int32_t *)(0x4040) = 5;"
+     },
+     {
+      "address": "0x13e0",
+      "text": "    return load32(0x4040);"
+     },
+     {
+      "address": "0x13e1",
+      "text": "L_13e1:"
+     },
+     {
+      "address": "0x13e1",
+      "text": "    *(int8_t *)(0x40a2) = low8(arg0);"
+     },
+     {
+      "address": "0x13e8",
+      "text": "    *(int8_t *)(0x40a0) = 0;"
+     },
+     {
+      "address": "0x13fb",
+      "text": "    *(int32_t *)(0x4040) = 64 >=u low8(arg0) + 64 >=u low8(arg0);"
+     },
+     {
+      "address": "0x1401",
+      "text": "    return (64 >=u low8(arg0) + 64 >=u low8(arg0));"
+     },
+     {
+      "address": "0x1402",
+      "text": "L_1402:"
+     },
+     {
+      "address": "0x1402",
+      "text": "    *(int8_t *)(0x40a1) = low8(arg0);"
+     },
+     {
+      "address": "0x1418",
+      "text": "    *(int32_t *)(0x4040) = low32(unknown(adc));"
+     },
+     {
+      "address": "0x141e",
+      "text": "    return unknown(adc);"
+     },
+     {
+      "address": "0x141f",
+      "text": "L_141f:"
+     },
+     {
+      "address": "0x1429",
+      "text": "    *(int8_t *)(0x40a0) = load8(0x40a0) + 1;"
+     },
+     {
+      "address": "0x1439",
+      "text": "    *(int8_t *)(load8(0x40a0) + 0x4060) = low8(arg0);"
+     },
+     {
+      "address": "0x1443",
+      "text": "    if ((load8(0x40a0) + 1) != load8(0x40a2)) goto L_13a8;"
+     },
+     {
+      "address": "0x1449",
+      "text": "    *(int32_t *)(0x4040) = 4;"
+     },
+     {
+      "address": "0x1453",
+      "text": "    return load8(0x40a0);"
+     },
+     {
+      "address": "0x1454",
+      "text": "L_1454:"
+     },
+     {
+      "address": "0x145c",
+      "text": "    *(int16_t *)(0x4054) = load16(0x4054) | low8(arg0);"
+     },
+     {
+      "address": "0x1463",
+      "text": "    *(int32_t *)(0x4040) = 0;"
+     },
+     {
+      "address": "0x146d",
+      "text": "    frame_done();"
+     },
+     {
+      "address": "0x1473",
+      "text": "    return result(frame_done());"
+     },
+     {
+      "address": "0x1474",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "rx_byte",
+     "address": "0x1398",
+     "calls": [
+      "frame_done"
+     ]
+    },
+    "ms": 24,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "2372554b0a1c8f1c",
+    "builder": false
+   },
+   "check": {
+    "id": "check",
+    "kind": "listing",
+    "title": "proto.c: frame_done()",
+    "opts": {
+     "title": "proto.c: frame_done()",
+     "doc": {
+      "summary": "Where the CRC is checked: crc16() over the command and payload."
+     }
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 1,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "edab8c2b750eb84b",
+    "builder": false
+   }
+  },
+  "params": [
+   {
+    "name": "damage",
+    "kind": "toggle",
+    "value": false,
+    "doc": "Insert junk bytes and flip one bit of a frame."
+   }
+  ],
+  "logs": [],
+  "notes": [],
+  "ms": 44,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "controls",
+   "frames",
+   "hex",
+   "encoded",
+   "docs",
+   "rx",
+   "check"
+  ],
+  "body": "// Frames on a serial line\n// demo:proto reads a byte stream of frames (0x7e, length, command, payload, CRC-16) one byte at a time in rx_byte()\n// and checks each frame in frame_done(). The same frames, described with ninq/fmt: frames() cuts the stream, and when\n// a frame is bad (a wrong CRC, bytes between frames) it reports it and looks for the next 0x7e. Turn on damage to\n// flip a bit and put junk between frames; encode builds frames from values with the same grammar.\nimport { ui } from 'ninq/ui'\nimport { src, frames, param, decode, array } from 'ninq/fmt'\nimport { protoFrame } from 'ninq/fmt/formats'\n\nconst damage = param.toggle('damage', { value: false, doc: 'Insert junk bytes and flip one bit of a frame.' })\nconst stream = () => {\n  const good = Array.from(src.file(ui.fixture('proto-frames.bin')).data())\n  if (!damage.value) return src.bytes(good, { name: 'proto-frames.bin' })\n  return src.bytes([0x55, 0x55, ...good.slice(0, 5), 0x12, ...good.slice(5, 12), ...good.slice(12).map((b, i) => i === 3 ? b ^ 0x40 : b)], { name: 'damaged stream' })\n}\nconst proto = bin('demo:proto')\n\nexport default ui.bench('Frames on a serial line', {\n  controls: ui.controls(),\n  frames: s => frames(stream(), protoFrame).select(f => ({ n: f.n, at: f.at, size: f.size, ok: f.ok, cmd: f.cmd ?? '', payload: f.payload ? JSON.stringify(f.payload) : '', crc: f.crc ?? '', issue: f.issue ?? '' }))\n    .as(ui.table({ title: 'Frames', doc: 'What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e.' })),\n  hex: s => decode(stream(), protoFrame).as(ui.hex({ title: 'The first frame, in the stream', size: 64 })),\n  encoded: ui.table({ title: 'Encoded with the same grammar', doc: 'Values in, bytes out: len and crc are worked out from the grammar.' })\n    .of([{ cmd: 'ping' }, { cmd: 'setSpeed', payload: { speed: 1000 } }, { cmd: 'status' }]\n      .map(v => ({ value: JSON.stringify(v), bytes: protoFrame.encode(v).hex(), roundtrip: protoFrame.roundtrip(protoFrame.encode(v)).same ? 'same bytes' : 'differs' }))),\n  docs: ui.docs({ title: 'The frame: documentation' }).of(protoFrame),\n  rx: proto.fn('rx_byte').il('hlil').as(ui.listing({ title: 'proto.c: rx_byte()', doc: 'The receive state machine the grammar describes.' })),\n  check: proto.fn('frame_done').il('hlil').as(ui.listing({ title: 'proto.c: frame_done()', doc: 'Where the CRC is checked: crc16() over the command and payload.' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "controls": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "frames": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.damage"
+     ],
+     "tags": []
+    },
+    "hex": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "params.damage"
+     ],
+     "tags": []
+    },
+    "encoded": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "docs": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "rx": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    },
+    "check": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Frames on a serial line",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Frames on a serial line.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "controls",
+      "anchor": "Tiles.controls",
+      "type": "ui.controls",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "frames",
+      "anchor": "Tiles.frames",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "What frames() found: good frames, bad ones, and bytes skipped to find the next 0x7e.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "hex",
+      "anchor": "Tiles.hex",
+      "type": "ui.hex",
+      "offset": null,
+      "size": "varies",
+      "summary": "A frame of demo:proto's serial protocol: 0x7e, length, command, payload, CRC-16.",
+      "readsTo": [
+       "params"
+      ],
+      "details": "built alone when what it reads changes"
+     },
+     {
+      "name": "encoded",
+      "anchor": "Tiles.encoded",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": "Values in, bytes out: len and crc are worked out from the grammar.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "docs",
+      "anchor": "Tiles.docs",
+      "type": "ui.docs",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "rx",
+      "anchor": "Tiles.rx",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": "The receive state machine the grammar describes.",
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "check",
+      "anchor": "Tiles.check",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": "Where the CRC is checked: crc16() over the command and payload.",
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "Parameters",
+    "kind": "params",
+    "summary": "Controls the script reads.",
+    "size": "varies",
+    "fields": [
+     {
+      "name": "damage",
+      "anchor": "Parameters.damage",
+      "type": "toggle",
+      "offset": null,
+      "size": "varies",
+      "summary": "Insert junk bytes and flip one bit of a frame.",
+      "units": null,
+      "values": null,
+      "readBy": [
+       "Tiles.frames",
+       "Tiles.hex"
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "Parameters",
+    "anchor": "Parameters",
+    "kind": "params"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

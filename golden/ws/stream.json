@@ -1,0 +1,921 @@
+{
+ "name": "stream",
+ "ms": 72,
+ "full": {
+  "name": "stream",
+  "title": "Stops, as they happen: demo:proto",
+  "script": "// Stops, as they happen\n// A feed is a list in the bench's state that the server appends to while its producer runs. Here the producer runs\n// demo:proto under gdb and emits each stop when it happens; the page draws them as they arrive, and a selector\n// counts them by command. Start and Stop are actions (feeds/start, feeds/stop), so the agent can press them too,\n// and History shows the stream. Click a stop to read the code there. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst stops = ui.feed('stops', { max: 200 })\nui.cursor('nav', { fn: 'frame_done' })\n\n// runs on the server when the feed starts: emit() appends to the feed (and fails once it is stopped)\nui.producer(stops, emit => {\n  debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n    d.breakAt(calls)\n    for (let i = 0; i < 50; i++) {\n      const s = d.continue()\n      if (s.reason !== 'breakpoint') { emit({ stop: s.reason, code: s.code ?? null }); break }\n      const cmd = s.value('cmd').value, n = s.value('n').value\n      emit({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n    }\n  })\n})\n\n// a stop's address, from a click: its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\nconst byCmd = ui.select('byCmd', s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n})\n\nexport default ui.bench('Stops, as they happen: demo:proto', {\n  run: ui.buttons([{ feed: stops, label: 'gdb on demo:proto' }, { label: 'Clear', do: stops.clear() }]),\n  stops: ui.table({ title: 'Stops (live)', sync: true }).of(ui.bind('stops')),\n  cmds: ui.bars({ title: 'Stops by command (s.derived.byCmd)' }).of(byCmd),\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [12, 58, 30], children: [{ tabs: ['run'], active: 'run' }, { tabs: ['stops'], active: 'stops' }, { tabs: ['cmds'], active: 'cmds' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       58,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "run"
+        ],
+        "active": "run"
+       },
+       {
+        "tabs": [
+         "stops"
+        ],
+        "active": "stops"
+       },
+       {
+        "tabs": [
+         "cmds"
+        ],
+        "active": "cmds"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "stops": [],
+   "nav": {
+    "fn": "frame_done",
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "run": {
+    "id": "run",
+    "kind": "buttons",
+    "title": "run",
+    "opts": {
+     "buttons": [
+      {
+       "feed": "stops",
+       "label": "gdb on demo:proto"
+      },
+      {
+       "label": "Clear",
+       "actions": [
+        {
+         "type": "stops/clear"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "4a0f4be023d648fd",
+    "builder": false
+   },
+   "stops": {
+    "id": "stops",
+    "kind": "table",
+    "title": "Stops (live)",
+    "opts": {
+     "title": "Stops (live)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "stops",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1d169110bce5cecc",
+    "builder": false
+   },
+   "cmds": {
+    "id": "cmds",
+    "kind": "bars",
+    "title": "Stops by command (s.derived.byCmd)",
+    "opts": {
+     "title": "Stops by command (s.derived.byCmd)"
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "derived.byCmd",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "009d3db20daeb8f5",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 22,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "fff2d0d0838a7db4",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 44,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "derived.byCmd",
+   "nav",
+   "stops"
+  ],
+  "slices": {
+   "stops": {
+    "feed": true,
+    "initial": [],
+    "max": 200,
+    "reducers": {},
+    "persist": false
+   },
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "frame_done",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [
+   "nav/goto"
+  ],
+  "selectors": [
+   {
+    "name": "byCmd",
+    "src": "s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n}"
+   }
+  ],
+  "producers": [
+   "stops"
+  ],
+  "ids": [
+   "run",
+   "stops",
+   "cmds",
+   "code"
+  ],
+  "body": "// Stops, as they happen\n// A feed is a list in the bench's state that the server appends to while its producer runs. Here the producer runs\n// demo:proto under gdb and emits each stop when it happens; the page draws them as they arrive, and a selector\n// counts them by command. Start and Stop are actions (feeds/start, feeds/stop), so the agent can press them too,\n// and History shows the stream. Click a stop to read the code there. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst stops = ui.feed('stops', { max: 200 })\nui.cursor('nav', { fn: 'frame_done' })\n\n// runs on the server when the feed starts: emit() appends to the feed (and fails once it is stopped)\nui.producer(stops, emit => {\n  debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n    d.breakAt(calls)\n    for (let i = 0; i < 50; i++) {\n      const s = d.continue()\n      if (s.reason !== 'breakpoint') { emit({ stop: s.reason, code: s.code ?? null }); break }\n      const cmd = s.value('cmd').value, n = s.value('n').value\n      emit({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n    }\n  })\n})\n\n// a stop's address, from a click: its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\nconst byCmd = ui.select('byCmd', s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n})\n\nexport default ui.bench('Stops, as they happen: demo:proto', {\n  run: ui.buttons([{ feed: stops, label: 'gdb on demo:proto' }, { label: 'Clear', do: stops.clear() }]),\n  stops: ui.table({ title: 'Stops (live)', sync: true }).of(ui.bind('stops')),\n  cmds: ui.bars({ title: 'Stops by command (s.derived.byCmd)' }).of(byCmd),\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "stops": {
+     "runs": "page + server",
+     "kind": "feed",
+     "reducers": [],
+     "persist": false,
+     "scope": "bench"
+    },
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {
+    "byCmd": {
+     "runs": "page + server"
+    }
+   },
+   "effects": {
+    "nav/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {
+    "stops": {
+     "runs": "server (worker)"
+    }
+   },
+   "keys": {},
+   "tiles": {
+    "run": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "stops": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "cmds": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "stream",
+  "title": "Stops, as they happen: demo:proto",
+  "script": "// Stops, as they happen\n// A feed is a list in the bench's state that the server appends to while its producer runs. Here the producer runs\n// demo:proto under gdb and emits each stop when it happens; the page draws them as they arrive, and a selector\n// counts them by command. Start and Stop are actions (feeds/start, feeds/stop), so the agent can press them too,\n// and History shows the stream. Click a stop to read the code there. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst stops = ui.feed('stops', { max: 200 })\nui.cursor('nav', { fn: 'frame_done' })\n\n// runs on the server when the feed starts: emit() appends to the feed (and fails once it is stopped)\nui.producer(stops, emit => {\n  debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n    d.breakAt(calls)\n    for (let i = 0; i < 50; i++) {\n      const s = d.continue()\n      if (s.reason !== 'breakpoint') { emit({ stop: s.reason, code: s.code ?? null }); break }\n      const cmd = s.value('cmd').value, n = s.value('n').value\n      emit({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n    }\n  })\n})\n\n// a stop's address, from a click: its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\nconst byCmd = ui.select('byCmd', s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n})\n\nexport default ui.bench('Stops, as they happen: demo:proto', {\n  run: ui.buttons([{ feed: stops, label: 'gdb on demo:proto' }, { label: 'Clear', do: stops.clear() }]),\n  stops: ui.table({ title: 'Stops (live)', sync: true }).of(ui.bind('stops')),\n  cmds: ui.bars({ title: 'Stops by command (s.derived.byCmd)' }).of(byCmd),\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n}).state({\n  layout: {\n    split: 'row', sizes: [52, 48],\n    children: [\n      { split: 'col', sizes: [12, 58, 30], children: [{ tabs: ['run'], active: 'run' }, { tabs: ['stops'], active: 'stops' }, { tabs: ['cmds'], active: 'cmds' }] },\n      { tabs: ['code'], active: 'code' },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     52,
+     48
+    ],
+    "children": [
+     {
+      "split": "col",
+      "sizes": [
+       12,
+       58,
+       30
+      ],
+      "children": [
+       {
+        "tabs": [
+         "run"
+        ],
+        "active": "run"
+       },
+       {
+        "tabs": [
+         "stops"
+        ],
+        "active": "stops"
+       },
+       {
+        "tabs": [
+         "cmds"
+        ],
+        "active": "cmds"
+       }
+      ]
+     },
+     {
+      "tabs": [
+       "code"
+      ],
+      "active": "code"
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "stops": [],
+   "nav": {
+    "fn": "frame_done",
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "run": {
+    "id": "run",
+    "kind": "buttons",
+    "title": "run",
+    "opts": {
+     "buttons": [
+      {
+       "feed": "stops",
+       "label": "gdb on demo:proto"
+      },
+      {
+       "label": "Clear",
+       "actions": [
+        {
+         "type": "stops/clear"
+        }
+       ]
+      }
+     ]
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "4a0f4be023d648fd",
+    "builder": false
+   },
+   "stops": {
+    "id": "stops",
+    "kind": "table",
+    "title": "Stops (live)",
+    "opts": {
+     "title": "Stops (live)",
+     "sync": true
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "stops",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "1d169110bce5cecc",
+    "builder": false
+   },
+   "cmds": {
+    "id": "cmds",
+    "kind": "bars",
+    "title": "Stops by command (s.derived.byCmd)",
+    "opts": {
+     "title": "Stops by command (s.derived.byCmd)"
+    },
+    "value": null,
+    "evidence": null,
+    "error": null,
+    "status": "done",
+    "bound": "derived.byCmd",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "009d3db20daeb8f5",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "frame_done()",
+    "opts": {
+     "title": "frame_done()",
+     "sync": true
+    },
+    "value": [
+     {
+      "address": "0x12fa",
+      "text": "frame_done"
+     },
+     {
+      "address": "0x12fa",
+      "text": "{"
+     },
+     {
+      "address": "0x133b",
+      "text": "    memcpy(&var_77, 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1349",
+      "text": "    crc16(&var_78, (load8(0x40a0) + 1));"
+     },
+     {
+      "address": "0x1355",
+      "text": "    if (low16(result(crc16())) == load16(0x4054)) goto L_1378;"
+     },
+     {
+      "address": "0x1357",
+      "text": "    *(int32_t *)(0x4044) = load32(0x4044) + 1;"
+     },
+     {
+      "address": "0x135e",
+      "text": "L_135e:"
+     },
+     {
+      "address": "0x136b",
+      "text": "    if (one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) != load64(unknown(segment address))) goto L_1393;"
+     },
+     {
+      "address": "0x1377",
+      "text": "    return one of(out(crc16(), ? at +71), out(dispatch(), ? at +71)) - load64(unknown(segment address));"
+     },
+     {
+      "address": "0x1378",
+      "text": "L_1378:"
+     },
+     {
+      "address": "0x1378",
+      "text": "    *(int32_t *)(0x4048) = load32(0x4048) + 1;"
+     },
+     {
+      "address": "0x138c",
+      "text": "    dispatch(load8(0x40a1), 0x4060, load8(0x40a0));"
+     },
+     {
+      "address": "0x1391",
+      "text": "    goto L_135e;"
+     },
+     {
+      "address": "0x1393",
+      "text": "L_1393:"
+     },
+     {
+      "address": "0x1393",
+      "text": "    __stack_chk_fail();"
+     },
+     {
+      "address": "0x1398",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "proto"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "frame_done",
+     "address": "0x12fa",
+     "calls": [
+      "crc16",
+      "dispatch"
+     ]
+    },
+    "ms": 22,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/proto"
+    ],
+    "tags": [
+     "file:proto"
+    ],
+    "hash": "fff2d0d0838a7db4",
+    "builder": true,
+    "reads": [
+     "nav.fn"
+    ]
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 44,
+  "hasBench": true,
+  "reads": [],
+  "binds": [
+   "derived.byCmd",
+   "nav",
+   "stops"
+  ],
+  "slices": {
+   "stops": {
+    "feed": true,
+    "initial": [],
+    "max": 200,
+    "reducers": {},
+    "persist": false
+   },
+   "nav": {
+    "cursor": true,
+    "initial": {
+     "fn": "frame_done",
+     "address": null,
+     "back": [],
+     "forward": []
+    },
+    "reducers": {},
+    "persist": true
+   }
+  },
+  "keys": {},
+  "effects": [
+   "nav/goto"
+  ],
+  "selectors": [
+   {
+    "name": "byCmd",
+    "src": "s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n}"
+   }
+  ],
+  "producers": [
+   "stops"
+  ],
+  "ids": [
+   "run",
+   "stops",
+   "cmds",
+   "code"
+  ],
+  "body": "// Stops, as they happen\n// A feed is a list in the bench's state that the server appends to while its producer runs. Here the producer runs\n// demo:proto under gdb and emits each stop when it happens; the page draws them as they arrive, and a selector\n// counts them by command. Start and Stop are actions (feeds/start, feeds/stop), so the agent can press them too,\n// and History shows the stream. Click a stop to read the code there. Needs the server's --allow debug.\nimport { ui } from 'ninq/ui'\n\nconst proto = bin('demo:proto')\nconst calls = proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))\nconst stops = ui.feed('stops', { max: 200 })\nui.cursor('nav', { fn: 'frame_done' })\n\n// runs on the server when the feed starts: emit() appends to the feed (and fails once it is stopped)\nui.producer(stops, emit => {\n  debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {\n    d.breakAt(calls)\n    for (let i = 0; i < 50; i++) {\n      const s = d.continue()\n      if (s.reason !== 'breakpoint') { emit({ stop: s.reason, code: s.code ?? null }); break }\n      const cmd = s.value('cmd').value, n = s.value('n').value\n      emit({ stop: 'dispatch', at: s.pc, cmd: '0x' + cmd.toString(16), n, payload: n ? s.read(s.arg(1), n) : '' })\n    }\n  })\n})\n\n// a stop's address, from a click: its function\nui.effect('nav/goto', a => a.fn || !a.address ? a : { ...a, fn: proto.at(a.address).name })\n\nconst byCmd = ui.select('byCmd', s => {\n  const seen = {}\n  for (const x of s.stops) if (x.cmd) seen[x.cmd] = (seen[x.cmd] || 0) + 1\n  return Object.entries(seen).map(([cmd, n]) => ({ cmd, n }))\n})\n\nexport default ui.bench('Stops, as they happen: demo:proto', {\n  run: ui.buttons([{ feed: stops, label: 'gdb on demo:proto' }, { label: 'Clear', do: stops.clear() }]),\n  stops: ui.table({ title: 'Stops (live)', sync: true }).of(ui.bind('stops')),\n  cmds: ui.bars({ title: 'Stops by command (s.derived.byCmd)' }).of(byCmd),\n  code: s => proto.fn(s.nav.fn).il('hlil').as(ui.listing({ title: `${s.nav.fn}()`, sync: true })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {
+    "stops": {
+     "runs": "page + server",
+     "kind": "feed",
+     "reducers": [],
+     "persist": false,
+     "scope": "bench"
+    },
+    "nav": {
+     "runs": "page + server",
+     "kind": "cursor",
+     "reducers": [],
+     "persist": true,
+     "scope": "bench"
+    }
+   },
+   "selectors": {
+    "byCmd": {
+     "runs": "page + server"
+    }
+   },
+   "effects": {
+    "nav/goto": {
+     "runs": "server"
+    }
+   },
+   "producers": {
+    "stops": {
+     "runs": "server (worker)"
+    }
+   },
+   "keys": {},
+   "tiles": {
+    "run": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "stops": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "cmds": {
+     "built": "by the script",
+     "computed": "page (bound to the state)",
+     "reads": [],
+     "tags": []
+    },
+    "code": {
+     "built": "builder (alone, when its reads change)",
+     "computed": "server",
+     "reads": [
+      "nav.fn"
+     ],
+     "tags": [
+      "file:proto"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Stops, as they happen: demo:proto",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Stops, as they happen: demo:proto.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "run",
+      "anchor": "Tiles.run",
+      "type": "ui.buttons",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "stops",
+      "anchor": "Tiles.stops",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "stops"
+      ],
+      "details": "drawn by the page from the state"
+     },
+     {
+      "name": "cmds",
+      "anchor": "Tiles.cmds",
+      "type": "ui.bars",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "derived.byCmd"
+      ],
+      "details": "drawn by the page from the state"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [
+       "nav"
+      ],
+      "details": "built alone when what it reads changes"
+     }
+    ]
+   },
+   {
+    "name": "stops",
+    "kind": "feed",
+    "summary": "A feed of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.stops"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "stops/push",
+      "anchor": "stops.stops/push",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "stops/clear",
+      "anchor": "stops.stops/clear",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [
+     "Tiles.stops",
+     "Tiles.code"
+    ],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   },
+   {
+    "name": "derived.byCmd",
+    "kind": "selector",
+    "summary": "A selector: worked out from the state, in the page and on the server.",
+    "size": "varies",
+    "usedBy": [
+     "Tiles.cmds"
+    ],
+    "fields": []
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "stops",
+    "anchor": "stops",
+    "kind": "feed"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   },
+   {
+    "term": "derived.byCmd",
+    "anchor": "derived.byCmd",
+    "kind": "selector"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}

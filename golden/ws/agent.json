@@ -1,0 +1,717 @@
+{
+ "name": "agent",
+ "ms": 80,
+ "full": {
+  "name": "agent",
+  "title": "Agent playground: demo:libtlv",
+  "script": "// The agent playground\n// The agent on the right has one tool, eval(code), which runs after this script. Ask it a question, or switch it to\n// JS and run the code yourself. Everything it changes in the bench is written into this script. Try the prompts below.\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:libtlv@2.4.0')\n\nconst prompts = `\n# Ask the agent\n\nThe agent has one tool: \\`eval(code)\\`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n\\`\\`\\`\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n\\`\\`\\`\n\\`\\`\\`\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n\\`\\`\\`\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n`\n\nexport default ui.bench('Agent playground: demo:libtlv', {\n  about: ui.note(prompts, { title: 'Start here' }),\n  fns: b.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: b.fn('OnMessage').il('hlil').as(ui.listing({ title: 'OnMessage()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 60],\n    children: [\n      { tabs: ['about'], active: 'about' },\n      { split: 'col', sizes: [35, 65], children: [{ tabs: ['fns'], active: 'fns' }, { tabs: ['code'], active: 'code' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "tabs": [
+       "about"
+      ],
+      "active": "about"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       65
+      ],
+      "children": [
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       },
+       {
+        "tabs": [
+         "code"
+        ],
+        "active": "code"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "about": {
+    "id": "about",
+    "kind": "markdown",
+    "title": "Start here",
+    "opts": {
+     "title": "Start here"
+    },
+    "value": "\n# Ask the agent\n\nThe agent has one tool: `eval(code)`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n```\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n```\n```\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n```\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d057261617977528",
+    "builder": false
+   },
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 67
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ],
+    "hash": "76f9123ba50b370e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "OnMessage()",
+    "opts": {
+     "title": "OnMessage()"
+    },
+    "value": [
+     {
+      "address": "0x1311",
+      "text": "OnMessage"
+     },
+     {
+      "address": "0x1311",
+      "text": "{"
+     },
+     {
+      "address": "0x1314",
+      "text": "    if (arg0 == 0) goto L_1321;"
+     },
+     {
+      "address": "0x131a",
+      "text": "    DispatchRecord();"
+     },
+     {
+      "address": "0x1320",
+      "text": "    return result(DispatchRecord());"
+     },
+     {
+      "address": "0x1321",
+      "text": "L_1321:"
+     },
+     {
+      "address": "0x1326",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x1327",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "OnMessage",
+     "address": "0x1311",
+     "calls": [
+      "DispatchRecord"
+     ]
+    },
+    "ms": 6,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ],
+    "hash": "d3c0191458fe48e3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 39,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "about",
+   "fns",
+   "code"
+  ],
+  "body": "// The agent playground\n// The agent on the right has one tool, eval(code), which runs after this script. Ask it a question, or switch it to\n// JS and run the code yourself. Everything it changes in the bench is written into this script. Try the prompts below.\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:libtlv@2.4.0')\n\nconst prompts = `\n# Ask the agent\n\nThe agent has one tool: \\`eval(code)\\`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n\\`\\`\\`\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n\\`\\`\\`\n\\`\\`\\`\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n\\`\\`\\`\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n`\n\nexport default ui.bench('Agent playground: demo:libtlv', {\n  about: ui.note(prompts, { title: 'Start here' }),\n  fns: b.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: b.fn('OnMessage').il('hlil').as(ui.listing({ title: 'OnMessage()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "about": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "wire": {
+  "name": "agent",
+  "title": "Agent playground: demo:libtlv",
+  "script": "// The agent playground\n// The agent on the right has one tool, eval(code), which runs after this script. Ask it a question, or switch it to\n// JS and run the code yourself. Everything it changes in the bench is written into this script. Try the prompts below.\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:libtlv@2.4.0')\n\nconst prompts = `\n# Ask the agent\n\nThe agent has one tool: \\`eval(code)\\`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n\\`\\`\\`\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n\\`\\`\\`\n\\`\\`\\`\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n\\`\\`\\`\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n`\n\nexport default ui.bench('Agent playground: demo:libtlv', {\n  about: ui.note(prompts, { title: 'Start here' }),\n  fns: b.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: b.fn('OnMessage').il('hlil').as(ui.listing({ title: 'OnMessage()' })),\n}).state({\n  layout: {\n    split: 'row', sizes: [40, 60],\n    children: [\n      { tabs: ['about'], active: 'about' },\n      { split: 'col', sizes: [35, 65], children: [{ tabs: ['fns'], active: 'fns' }, { tabs: ['code'], active: 'code' }] },\n    ],\n  },\n})\n",
+  "problem": null,
+  "state": {
+   "layout": {
+    "split": "row",
+    "sizes": [
+     40,
+     60
+    ],
+    "children": [
+     {
+      "tabs": [
+       "about"
+      ],
+      "active": "about"
+     },
+     {
+      "split": "col",
+      "sizes": [
+       35,
+       65
+      ],
+      "children": [
+       {
+        "tabs": [
+         "fns"
+        ],
+        "active": "fns"
+       },
+       {
+        "tabs": [
+         "code"
+        ],
+        "active": "code"
+       }
+      ]
+     }
+    ]
+   },
+   "selection": {},
+   "params": {},
+   "nav": {
+    "fn": null,
+    "address": null,
+    "back": [],
+    "forward": []
+   }
+  },
+  "tiles": {
+   "about": {
+    "id": "about",
+    "kind": "markdown",
+    "title": "Start here",
+    "opts": {
+     "title": "Start here"
+    },
+    "value": "\n# Ask the agent\n\nThe agent has one tool: `eval(code)`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n```\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n```\n```\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n```\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n",
+    "evidence": {
+     "basis": "static",
+     "assumes": {},
+     "files": [],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 0,
+    "paths": [],
+    "tags": [],
+    "hash": "d057261617977528",
+    "builder": false
+   },
+   "fns": {
+    "id": "fns",
+    "kind": "table",
+    "title": "Functions",
+    "opts": {
+     "title": "Functions"
+    },
+    "value": [
+     {
+      "name": "deregister_tm_clones",
+      "size": 48
+     },
+     {
+      "name": "register_tm_clones",
+      "size": 64
+     },
+     {
+      "name": "__do_global_dtors_aux",
+      "size": 64
+     },
+     {
+      "name": "frame_dummy",
+      "size": 9
+     },
+     {
+      "name": "Dispatch",
+      "size": 35
+     },
+     {
+      "name": "ParseTlvRecord",
+      "size": 67
+     },
+     {
+      "name": "ParseExtRecord",
+      "size": 69
+     },
+     {
+      "name": "CopyAttr",
+      "size": 44
+     },
+     {
+      "name": "ReadBlob",
+      "size": 31
+     },
+     {
+      "name": "DispatchRecord",
+      "size": 114
+     },
+     {
+      "name": "OnMessage",
+      "size": 22
+     },
+     {
+      "name": "ReadRecords",
+      "size": 206
+     },
+     {
+      "name": "OnFileLoad",
+      "size": 62
+     },
+     {
+      "name": "LibraryVersion",
+      "size": 8
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A3": "A function's code lies between its symbol and the next function"
+     },
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "ms": 3,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ],
+    "hash": "76f9123ba50b370e",
+    "builder": false
+   },
+   "code": {
+    "id": "code",
+    "kind": "listing",
+    "title": "OnMessage()",
+    "opts": {
+     "title": "OnMessage()"
+    },
+    "value": [
+     {
+      "address": "0x1311",
+      "text": "OnMessage"
+     },
+     {
+      "address": "0x1311",
+      "text": "{"
+     },
+     {
+      "address": "0x1314",
+      "text": "    if (arg0 == 0) goto L_1321;"
+     },
+     {
+      "address": "0x131a",
+      "text": "    DispatchRecord();"
+     },
+     {
+      "address": "0x1320",
+      "text": "    return result(DispatchRecord());"
+     },
+     {
+      "address": "0x1321",
+      "text": "L_1321:"
+     },
+     {
+      "address": "0x1326",
+      "text": "    return 0xffffffff;"
+     },
+     {
+      "address": "0x1327",
+      "text": "}"
+     }
+    ],
+    "evidence": {
+     "basis": "static",
+     "assumes": {
+      "A1": "Calls keep the registers that the platform rules say they keep",
+      "A11": "A call does not write through a const pointer",
+      "A12": "A call given the address of a plain number writes only that number, and only during that call",
+      "A13": "An index stays inside its array",
+      "A14": "A call given the address of a variable changes only that variable; an address given to a call is the start of a variable",
+      "A2": "A call writes only to stack variables whose address was given away",
+      "A3": "A function's code lies between its symbol and the next function",
+      "A4": "Read-only data does not change while running",
+      "A5": "Paths after a thrown error are not followed",
+      "A6": "Functions known to never return never return"
+     },
+     "files": [
+      "libtlv.so.2.4.0"
+     ],
+     "unchecked": [],
+     "volatile": false
+    },
+    "error": null,
+    "status": "done",
+    "context": {
+     "function": "OnMessage",
+     "address": "0x1311",
+     "calls": [
+      "DispatchRecord"
+     ]
+    },
+    "ms": 6,
+    "paths": [
+     "<state>/demos/fe9684b7c5a7/libtlv.so.2.4.0"
+    ],
+    "tags": [
+     "file:libtlv.so.2.4.0"
+    ],
+    "hash": "d3c0191458fe48e3",
+    "builder": false
+   }
+  },
+  "params": [],
+  "logs": [],
+  "notes": [],
+  "ms": 39,
+  "hasBench": true,
+  "reads": [],
+  "binds": [],
+  "slices": {},
+  "keys": {},
+  "effects": [],
+  "selectors": [],
+  "producers": [],
+  "ids": [
+   "about",
+   "fns",
+   "code"
+  ],
+  "body": "// The agent playground\n// The agent on the right has one tool, eval(code), which runs after this script. Ask it a question, or switch it to\n// JS and run the code yourself. Everything it changes in the bench is written into this script. Try the prompts below.\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:libtlv@2.4.0')\n\nconst prompts = `\n# Ask the agent\n\nThe agent has one tool: \\`eval(code)\\`. It can query, add tiles, select, dock, and make new workspaces. Try:\n\n- *\"Which functions call memcpy, and where does each length come from?\"*\n- *\"Add a tile with the call graph from OnMessage.\"*\n- *\"Is there a copy with no bounds check? Show it.\"*\n- *\"Compare this with demo:libtlv@2.4.1 and tell me what changed.\"*\n- *\"Rename sub_… to something sensible and explain why.\"* (proposes; Apply writes it)\n\n## Or run JS yourself (switch the sidebar to JS)\n\n\\`\\`\\`\nb.calls(code.call('memcpy', $.dst, $.src, $.len)).select(m => ({ in: m.caller.name, len: m.len.text() }))\n\\`\\`\\`\n\\`\\`\\`\nworkspace.addTile('graph', \"b.callgraph().edges().as(ui.graph({ dir: 'LR' }))\", { dock: 'bottom' })\n\\`\\`\\`\n\nThe last expression is the result; nodes come back worked out, with their evidence.\n`\n\nexport default ui.bench('Agent playground: demo:libtlv', {\n  about: ui.note(prompts, { title: 'Start here' }),\n  fns: b.fns().select(f => ({ name: f.name, size: f.size })).as(ui.table({ title: 'Functions' })),\n  code: b.fn('OnMessage').il('hlil').as(ui.listing({ title: 'OnMessage()' })),\n})\n",
+  "look": {},
+  "pending": [],
+  "gen": 1,
+  "docs": {},
+  "store": {
+   "script": {
+    "runs": "server",
+    "reads": []
+   },
+   "slices": {},
+   "selectors": {},
+   "effects": {},
+   "producers": {},
+   "keys": {},
+   "tiles": {
+    "about": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": []
+    },
+    "fns": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0"
+     ]
+    },
+    "code": {
+     "built": "by the script",
+     "computed": "server",
+     "reads": [],
+     "tags": [
+      "file:libtlv.so.2.4.0"
+     ]
+    }
+   }
+  },
+  "history": {
+   "undo": 0,
+   "redo": 0
+  },
+  "rev": 0,
+  "proposal": null
+ },
+ "docs": {
+  "root": "Agent playground: demo:libtlv",
+  "types": [
+   {
+    "name": "Tiles",
+    "kind": "bench",
+    "summary": "The tiles of Agent playground: demo:libtlv.",
+    "details": null,
+    "size": "varies",
+    "fields": [
+     {
+      "name": "about",
+      "anchor": "Tiles.about",
+      "type": "ui.markdown",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "fns",
+      "anchor": "Tiles.fns",
+      "type": "ui.table",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     },
+     {
+      "name": "code",
+      "anchor": "Tiles.code",
+      "type": "ui.listing",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "readsTo": [],
+      "details": "built by the script"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "kind": "cursor",
+    "summary": "A cursor of the bench.",
+    "details": null,
+    "size": "varies",
+    "usedBy": [],
+    "spec": null,
+    "fields": [
+     {
+      "name": "nav/goto",
+      "anchor": "nav.nav/goto",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/back",
+      "anchor": "nav.nav/back",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     },
+     {
+      "name": "nav/forward",
+      "anchor": "nav.nav/forward",
+      "type": "action",
+      "offset": null,
+      "size": "varies",
+      "summary": null,
+      "keysTo": []
+     }
+    ]
+   }
+  ],
+  "refs": [],
+  "index": [
+   {
+    "term": "Tiles",
+    "anchor": "Tiles",
+    "kind": "bench"
+   },
+   {
+    "term": "nav",
+    "anchor": "nav",
+    "kind": "cursor"
+   }
+  ]
+ },
+ "blame": {},
+ "history": []
+}
