@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ninq bench</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">ninq <span>bench</span></div>
+  <label class="wsel"><span class="sr">Workspace</span><select id="ws" aria-label="Workspace"></select></label>
+  <button type="button" id="new" class="btn">New</button>
+  <div class="title"><b id="title">…</b><span id="status" class="status"></span></div>
+  <span id="where" class="where" title="The cursor (nav): synced tiles follow it. Alt+← and Alt+→ go back and forward"></span>
+  <div class="grp" role="group" aria-label="History">
+    <button type="button" id="undo" class="btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button type="button" id="redo" class="btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+    <div class="menu"><button type="button" id="history-btn" class="btn" aria-haspopup="true" aria-expanded="false">History</button><div id="history-menu" class="pop wide" hidden></div></div>
+  </div>
+  <div class="menu"><button type="button" id="look-btn" class="btn" aria-haspopup="true" aria-expanded="false">Look</button><div id="look-menu" class="pop look" hidden></div></div>
+  <div class="menu"><button type="button" id="store-btn" class="btn" aria-haspopup="true" aria-expanded="false" title="What runs where, what each tile reads, who changed what">Store</button><div id="store-menu" class="pop wide store" hidden></div></div>
+  <button type="button" id="copy-link" class="btn" title="Copy a link to this bench, at its cursors">Link</button>
+  <button type="button" id="toggle-script" class="btn" aria-pressed="false">Script</button>
+  <div class="menu"><button type="button" id="tiles-btn" class="btn" aria-haspopup="true" aria-expanded="false">Tiles</button><div id="tiles-menu" class="pop" hidden></div></div>
+  <button type="button" id="rerun" class="btn" title="Run the script again from scratch">Run</button>
+  <button type="button" id="toggle-agent" class="btn primary" aria-pressed="true">Agent</button>
+</header>
+<div id="problem" class="problem" hidden></div>
+<div id="proposal" class="proposal" hidden role="status"></div>
+<main class="body">
+  <aside id="script" class="drawer left" hidden>
+    <div class="dhead"><b>Script</b><span id="script-state" class="muted"></span><span class="grow"></span>
+      <button type="button" id="script-revert" class="btn small">Revert</button><button type="button" id="script-save" class="btn small primary">Save and run</button></div>
+    <div id="script-banner" class="banner" hidden>The script changed (the bench or the agent wrote to it). <button type="button" id="script-load" class="btn small">Load it</button></div>
+    <textarea id="script-text" spellcheck="false" aria-label="Workspace script"></textarea>
+    <p class="hint">Ctrl+Enter saves and runs. Every action (moving a tile, selecting, the cursor, a parameter, a slice of your own) writes into <code>.state({…})</code> here.</p>
+  </aside>
+  <section id="dock" class="dock" aria-label="Tiles"></section>
+  <aside id="agent" class="drawer right">
+    <div class="dhead"><b>Agent</b><span id="agent-model" class="muted"></span><span class="grow"></span>
+      <button type="button" id="agent-stop" class="btn small" hidden>Stop</button><button type="button" id="agent-reset" class="btn small">New chat</button></div>
+    <div id="agent-log" class="alog" aria-live="polite"></div>
+    <form id="agent-form" class="aform">
+      <div class="modes" role="radiogroup" aria-label="Send to">
+        <label><input type="radio" name="mode" value="ask" checked> Ask the agent</label>
+        <label title="The agent changes a copy of this bench; you look at it, then accept or reject it"><input type="radio" name="mode" value="propose"> Propose (on a copy)</label>
+        <label><input type="radio" name="mode" value="js"> Run JS (eval)</label>
+      </div>
+      <textarea id="agent-input" rows="3" placeholder="Ask about the binary, or to change the bench…" aria-label="Message"></textarea>
+      <div class="arow"><span id="agent-why" class="muted small"></span><span class="grow"></span><button type="submit" class="btn primary">Send</button></div>
+    </form>
+  </aside>
+</main>
+<div id="drop" class="drop" hidden></div>
+<div id="ghost" class="ghost" hidden></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<div id="swatches" class="swatches" hidden role="dialog" aria-label="Tile color"></div>
+<script src="/static/store.js"></script>
+<script src="/static/shapes.js"></script>
+<script src="/static/widgets.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

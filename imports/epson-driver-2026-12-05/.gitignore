@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+.venv/
+.env*
+artifacts/
+references/
+*.pcap
+*.pcapng
+.pytest_cache/
+.binq-cache/
+logs/
+.ninq/

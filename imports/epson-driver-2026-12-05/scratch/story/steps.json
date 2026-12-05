@@ -1,0 +1,163 @@
+[
+ {
+  "who": "ravi",
+  "file": "ravi-1.png",
+  "caption": "Ravi opens the blob. scan() finds ten parts that decode with their grammar (top lane); what nothing explains is the lane below. Positions are numbers, shown in hex.",
+  "tile_errors": []
+ },
+ {
+  "who": "ravi",
+  "file": "ravi-2.png",
+  "caption": "He brushes a stretch of the entropy plot (about 0x4300\u20130x4e00): the strings table keeps only the strings inside it, here the file names stored in the ZIP.",
+  "tile_errors": []
+ },
+ {
+  "who": "ravi",
+  "file": "ravi-3.png",
+  "caption": "Of the bytes left over, all but one stretch are zeros. The badge is a check that ran: no, 349 bytes at 0x4ee7 are unexplained (a ZIP central directory, which scan() has no signature for).",
+  "tile_errors": []
+ },
+ {
+  "who": "lena",
+  "file": "lena-1.png",
+  "caption": "Lena opens the patch: two changed functions as cards, the diff of the first, and the copies with a length from the message.",
+  "tile_errors": []
+ },
+ {
+  "who": "lena",
+  "file": "lena-2.png",
+  "caption": "She clicks LibraryVersion: the diff follows the card (only the version string changed).",
+  "tile_errors": []
+ },
+ {
+  "who": "lena",
+  "file": "lena-3.png",
+  "caption": "She drags ParseTlvRecord to \"the fix\" and LibraryVersion to \"unrelated\" (each move is an action). The check says what is left: no, ParseExtRecord and CopyAttr have no guard.",
+  "tile_errors": []
+ },
+ {
+  "who": "lena",
+  "file": "lena-4.png",
+  "caption": "History shows her two moves; either can be undone.",
+  "tile_errors": []
+ },
+ {
+  "who": "agent7",
+  "file": "agent7-1.png",
+  "caption": "Agent-7, through eval(): lines up the renames, turns the guesses into session steps. The hex view colors what it defined; the preset byte is left for Jonas.",
+  "tile_errors": []
+ },
+ {
+  "who": "agent7",
+  "file": "agent7-2.png",
+  "caption": "The grammar so far, as code.",
+  "tile_errors": []
+ },
+ {
+  "who": "agent7",
+  "file": "agent7-3.png",
+  "caption": "Each define is in History, with the reason the agent gave.",
+  "tile_errors": []
+ },
+ {
+  "who": "maya",
+  "file": "maya-1.png",
+  "caption": "Maya's bench: the setb layout derived from the setters in the toy driver's code, and the one offset (42) two setters write.",
+  "tile_errors": []
+ },
+ {
+  "who": "maya",
+  "file": "maya-2.png",
+  "caption": "check.same() compares her layout, filled with the values from Epson's captured job, with Epson's bytes: yes, all 36.",
+  "tile_errors": [],
+  "closeup": "same"
+ },
+ {
+  "who": "maya",
+  "file": "maya-3.png",
+  "caption": "The contrast job against the default job, command by command: one command added, q setb (36 bytes).",
+  "tile_errors": []
+ },
+ {
+  "who": "tomas",
+  "file": "tomas-1.png",
+  "caption": "Tom\u00e1s: the image by address (three runs of records, two gaps) with the build's functions laid on it, the frames on the wire, and dispatch().",
+  "tile_errors": []
+ },
+ {
+  "who": "tomas",
+  "file": "tomas-2.png",
+  "caption": "The check: every one of the 15 functions falls inside the image.",
+  "tile_errors": [],
+  "closeup": "found"
+ },
+ {
+  "who": "aiko",
+  "file": "aiko-1.png",
+  "caption": "Aiko: functions \u00d7 offsets, clustered (movement and health functions group apart), and the recovered layout above the source one.",
+  "tile_errors": []
+ },
+ {
+  "who": "aiko",
+  "file": "aiko-2.png",
+  "caption": "All 11 members at the right offset and size. The names and types are still hers to find.",
+  "tile_errors": [],
+  "closeup": "score"
+ },
+ {
+  "who": "sam",
+  "file": "sam-1.png",
+  "caption": "Sam: every drawing, decoded, checked, and written back byte for byte. The rule across parts (r.$root.version) flags legacy-flags.dwx, as the reader would.",
+  "tile_errors": []
+ },
+ {
+  "who": "sam",
+  "file": "sam-2.png",
+  "caption": "One drawing by offset: the header, the table at 0x20, the records where the table says.",
+  "tile_errors": [],
+  "closeup": "layout"
+ },
+ {
+  "who": "sam",
+  "file": "sam-3.png",
+  "caption": "The format for another tool: a Kaitai Struct description.",
+  "tile_errors": []
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-1.png",
+  "caption": "Jonas opens the capture: the new names are in what the app sent; the sequence shows who said what, in time.",
+  "tile_errors": []
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-2.png",
+  "caption": "Cut at 0x02 \u2026 0x03 with 0x1b escapes undone: every body starts 01 03 after its first byte.",
+  "tile_errors": [],
+  "closeup": "frames"
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-3.png",
+  "caption": "He lines up every message that starts 8e (2 renames, 12 names the DSP sent): constants, the preset number, a length, text, and a checksum.",
+  "tile_errors": []
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-4.png",
+  "caption": "explore.checksum with at: -1 tests all 26 bodies whatever their length: xor8 of every byte before the last.",
+  "tile_errors": []
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-5.png",
+  "caption": "With the grammar, every message both ways decodes in time order, ACKs included.",
+  "tile_errors": []
+ },
+ {
+  "who": "jonas",
+  "file": "jonas-6.png",
+  "caption": "The bytes that rename preset 7 to \"Funeral\", escaped and framed. (The Wedding badge: the grammar rebuilds the app's 22 bytes exactly.)",
+  "tile_errors": []
+ }
+]
