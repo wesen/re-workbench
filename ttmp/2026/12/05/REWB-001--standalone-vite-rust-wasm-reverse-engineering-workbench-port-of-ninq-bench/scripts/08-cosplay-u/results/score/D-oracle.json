@@ -1,0 +1,240 @@
+{
+ "S": [
+  {
+   "name": "logo-chunks",
+   "source": "// logo-chunks: what is inside a PNG file, chunk by chunk (written in the page Script editor)\nimport { ui } from 'ninq/ui'\nimport { src, decode, crc32, concat } from 'ninq/fmt'\nimport { PngChunk } from 'ninq/fmt/formats'\n\nconst path = ui.fixture('formats/logo.png')\nconst raw = src.file(path).data()\nconst be32 = (b, at) => ((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3]\nconst hex8 = v => '0x' + (v >>> 0).toString(16).padStart(8, '0')\n\n// walk the file by hand: 8 bytes of signature, then length(4) type(4) data crc(4), until IEND\nconst chunks = []\nlet at = 8\nwhile (at + 12 <= raw.length) {\n  const length = be32(raw, at)\n  const type = String.fromCharCode(...raw.subarray(at + 4, at + 8))\n  const crc = be32(raw, at + 8 + length)\n  const computed = crc32().compute(concat([raw.subarray(at + 4, at + 8), raw.subarray(at + 8, at + 8 + length)])) >>> 0\n  chunks.push({ n: chunks.length + 1, at, type, length, crc: hex8(crc), computed: hex8(computed), ok: crc === computed ? 'yes' : 'NO' })\n  at += 12 + length\n  if (type === 'IEND') break\n}\n\nconst idat = chunks.filter(c => c.type === 'IDAT')\nconst bad = chunks.filter(c => c.ok !== 'yes')\nconst first = chunks[0]\nconst ihdrRaw = raw.subarray(first.at, first.at + 12 + first.length)\nconst ihdr = decode(src.bytes(ihdrRaw, { name: 'IHDR chunk' }), PngChunk).run()\n\nconst facts = [\n  { what: 'file', value: path },\n  { what: 'size', value: raw.length + ' bytes' },\n  { what: 'width', value: ihdr.data.width + ' pixels' },\n  { what: 'height', value: ihdr.data.height + ' pixels' },\n  { what: 'color type', value: ihdr.data.colorType + ' (bit depth ' + ihdr.data.bitDepth + ')' },\n  { what: 'chunks', value: chunks.map(c => c.type).join(' ') },\n  { what: 'IDAT chunks', value: String(idat.length) },\n  { what: 'CRCs', value: bad.length ? bad.map(c => c.n + ' ' + c.type).join(', ') + ' wrong' : 'every one is right' },\n]\n\nexport default ui.bench('logo-chunks', {\n  facts: ui.table({ title: 'logo.png', doc: 'What the chunks say.' }).of(facts),\n  chunks: ui.table({ title: 'PNG chunks (type, length, CRC)', doc: 'Walked by hand from the file.' }).of(chunks),\n  ihdr: decode(src.bytes(ihdrRaw, { name: 'IHDR chunk' }), PngChunk).as(ui.hex({ title: 'The IHDR chunk' })),\n  crc: ui.badge({ title: 'Is every chunk CRC right?' }).of(check('every CRC-32 over type and data matches', () => bad.length ? { ok: false, why: bad.map(c => c.type).join(', ') + ' does not match' } : { ok: true, why: chunks.length + ' chunks' })),\n})\n",
+   "problem": null,
+   "title": "logo-chunks",
+   "tiles": {
+    "facts": {
+     "kind": "table",
+     "title": "logo.png",
+     "value": [
+      {
+       "what": "file",
+       "value": "<state>/ui/fixtures/formats/logo.png"
+      },
+      {
+       "what": "size",
+       "value": "1206 bytes"
+      },
+      {
+       "what": "width",
+       "value": "48 pixels"
+      },
+      {
+       "what": "height",
+       "value": "48 pixels"
+      },
+      {
+       "what": "color type",
+       "value": "rgba (bit depth 8)"
+      },
+      {
+       "what": "chunks",
+       "value": "IHDR IDAT IEND"
+      },
+      {
+       "what": "IDAT chunks",
+       "value": "1"
+      },
+      {
+       "what": "CRCs",
+       "value": "every one is right"
+      }
+     ],
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "652f450aa913fafc"
+    },
+    "chunks": {
+     "kind": "table",
+     "title": "PNG chunks (type, length, CRC)",
+     "value": [
+      {
+       "n": 1,
+       "at": 8,
+       "type": "IHDR",
+       "length": 13,
+       "crc": "0x5702f987",
+       "computed": "0x5702f987",
+       "ok": "yes"
+      },
+      {
+       "n": 2,
+       "at": 33,
+       "type": "IDAT",
+       "length": 1149,
+       "crc": "0x58d9c2ff",
+       "computed": "0x58d9c2ff",
+       "ok": "yes"
+      },
+      {
+       "n": 3,
+       "at": 1194,
+       "type": "IEND",
+       "length": 0,
+       "crc": "0xae426082",
+       "computed": "0xae426082",
+       "ok": "yes"
+      }
+     ],
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "2297ef00a5d511b3"
+    },
+    "ihdr": {
+     "kind": "hex",
+     "title": "The IHDR chunk",
+     "value": {
+      "hex": {
+       "hex": "0000000d49484452000000300000003008060000005702f987",
+       "address": "0x0",
+       "size": 25,
+       "stream": "IHDR chunk"
+      },
+      "fields": [
+       {
+        "name": "PngChunk.length",
+        "at": "0x0",
+        "size": 4,
+        "value": 13,
+        "doc": "The size of data.",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "PngChunk.type",
+        "at": "0x4",
+        "size": 4,
+        "value": "IHDR",
+        "doc": "The chunk type. A lowercase first letter means a reader may skip it.",
+        "issue": null,
+        "kind": "str"
+       },
+       {
+        "name": "PngChunk.data.width",
+        "at": "0x8",
+        "size": 4,
+        "value": 48,
+        "doc": "(pixels)",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "PngChunk.data.height",
+        "at": "0xc",
+        "size": 4,
+        "value": 48,
+        "doc": "(pixels)",
+        "issue": null,
+        "kind": "u32"
+       },
+       {
+        "name": "PngChunk.data.bitDepth",
+        "at": "0x10",
+        "size": 1,
+        "value": 8,
+        "doc": "Bits per sample (or per palette index).",
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "PngChunk.data.colorType",
+        "at": "0x11",
+        "size": 1,
+        "value": "rgba",
+        "doc": "6 = rgba",
+        "issue": null,
+        "kind": "enum(u8)"
+       },
+       {
+        "name": "PngChunk.data.compression",
+        "at": "0x12",
+        "size": 1,
+        "value": 0,
+        "doc": null,
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "PngChunk.data.filter",
+        "at": "0x13",
+        "size": 1,
+        "value": 0,
+        "doc": null,
+        "issue": null,
+        "kind": "u8"
+       },
+       {
+        "name": "PngChunk.data.interlace",
+        "at": "0x14",
+        "size": 1,
+        "value": "none",
+        "doc": "0 = none",
+        "issue": null,
+        "kind": "enum(u8)"
+       },
+       {
+        "name": "PngChunk.crc",
+        "at": "0x15",
+        "size": 4,
+        "value": "0x5702f987",
+        "doc": "CRC-32 of the type and the data.",
+        "issue": null,
+        "kind": "u32",
+        "check": "ok"
+       }
+      ],
+      "legend": true
+     },
+     "error": null,
+     "evidence": {
+      "basis": "decoded",
+      "issues": 0,
+      "files": []
+     },
+     "status": "done",
+     "hash": "2b62b276f09ca130"
+    },
+    "crc": {
+     "kind": "badge",
+     "title": "Is every chunk CRC right?",
+     "value": {
+      "title": "every CRC-32 over type and data matches",
+      "answer": "yes",
+      "basis": "tested",
+      "why": "3 chunks",
+      "tested": "by a check in the script"
+     },
+     "error": null,
+     "evidence": {
+      "basis": "static",
+      "assumes": {},
+      "files": [],
+      "unchecked": [],
+      "volatile": false
+     },
+     "status": "done",
+     "hash": "033af02847f08a53"
+    }
+   }
+  }
+ ],
+ "W": [],
+ "M": []
+}

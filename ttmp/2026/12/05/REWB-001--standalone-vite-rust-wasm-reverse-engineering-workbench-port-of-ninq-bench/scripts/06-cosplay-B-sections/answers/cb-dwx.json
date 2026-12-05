@@ -1,0 +1,441 @@
+{
+ "name": "cb-dwx",
+ "script": "// demo:dwx: the c-sections preset's tiles on a demo binary \u2014 sections, their entropy, code sections, and bytes.\n// Used by 03-record-answers.py (the original's answers) and web/src/test/cosplay-b.test.ts (the port's).\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:dwx')\nconst sections = b.sections().where(s => s.size > 0)\nconst rodata = sections.where(s => s.name === '.rodata').first().run()\n\nexport default ui.bench('demo:dwx: sections and bytes', {\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  code: sections.where(s => s.kind === 'code').select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Code sections' })),\n  big: sections.where(s => s.size > 4096).select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Sections over 4096 bytes' })),\n  hex: b.bytes(rodata.address, 256).as(ui.hex({ title: `${rodata.name} @ ${rodata.address}` })),\n  small: b.bytes(rodata.address, 32).as(ui.hex({ title: 'thirty-two bytes' })),\n  picked: ui.json({ title: 'Picked section' }).of(rodata),\n})\n",
+ "problem": null,
+ "tiles": {
+  "ribbon": {
+   "kind": "ribbon",
+   "title": "Sections (width: size, color: entropy)",
+   "value": [
+    {
+     "name": ".interp",
+     "address": "0x318",
+     "size": 28,
+     "kind": "data",
+     "entropy": 3.941
+    },
+    {
+     "name": ".note.gnu.property",
+     "address": "0x338",
+     "size": 32,
+     "kind": "data",
+     "entropy": 2.055
+    },
+    {
+     "name": ".note.gnu.build-id",
+     "address": "0x358",
+     "size": 36,
+     "kind": "data",
+     "entropy": 4.136
+    },
+    {
+     "name": ".note.ABI-tag",
+     "address": "0x37c",
+     "size": 32,
+     "kind": "data",
+     "entropy": 1.561
+    },
+    {
+     "name": ".gnu.hash",
+     "address": "0x3a0",
+     "size": 36,
+     "kind": "data",
+     "entropy": 1.72
+    },
+    {
+     "name": ".dynsym",
+     "address": "0x3c8",
+     "size": 312,
+     "kind": "data",
+     "entropy": 0.637
+    },
+    {
+     "name": ".dynstr",
+     "address": "0x500",
+     "size": 214,
+     "kind": "data",
+     "entropy": 4.773
+    },
+    {
+     "name": ".gnu.version",
+     "address": "0x5d6",
+     "size": 26,
+     "kind": "data",
+     "entropy": 1.871
+    },
+    {
+     "name": ".gnu.version_r",
+     "address": "0x5f0",
+     "size": 80,
+     "kind": "data",
+     "entropy": 2.623
+    },
+    {
+     "name": ".rela.dyn",
+     "address": "0x640",
+     "size": 312,
+     "kind": "data",
+     "entropy": 1.512
+    },
+    {
+     "name": ".rela.plt",
+     "address": "0x778",
+     "size": 168,
+     "kind": "data",
+     "entropy": 1.191
+    },
+    {
+     "name": ".init",
+     "address": "0x1000",
+     "size": 27,
+     "kind": "code",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "address": "0x1020",
+     "size": 128,
+     "kind": "code",
+     "entropy": 3.401
+    },
+    {
+     "name": ".plt.got",
+     "address": "0x10a0",
+     "size": 8,
+     "kind": "code",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "address": "0x10b0",
+     "size": 868,
+     "kind": "code",
+     "entropy": 5.938
+    },
+    {
+     "name": ".fini",
+     "address": "0x1414",
+     "size": 13,
+     "kind": "code",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "address": "0x2000",
+     "size": 76,
+     "kind": "rodata",
+     "entropy": 4.764
+    },
+    {
+     "name": ".eh_frame_hdr",
+     "address": "0x204c",
+     "size": 36,
+     "kind": "rodata",
+     "entropy": 2.945
+    },
+    {
+     "name": ".eh_frame",
+     "address": "0x2070",
+     "size": 112,
+     "kind": "rodata",
+     "entropy": 3.455
+    },
+    {
+     "name": ".init_array",
+     "address": "0x3d50",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "address": "0x3d58",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".data.rel.ro",
+     "address": "0x3d60",
+     "size": 40,
+     "kind": "data",
+     "entropy": 1.352
+    },
+    {
+     "name": ".dynamic",
+     "address": "0x3d88",
+     "size": 496,
+     "kind": "data",
+     "entropy": 1.439
+    },
+    {
+     "name": ".got",
+     "address": "0x3f78",
+     "size": 120,
+     "kind": "data",
+     "entropy": 0.936
+    },
+    {
+     "name": ".data",
+     "address": "0x4000",
+     "size": 16,
+     "kind": "data",
+     "entropy": 0.669
+    },
+    {
+     "name": ".bss",
+     "address": "0x4020",
+     "size": 65568,
+     "kind": "bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "2dd239ec993ce2e3"
+  },
+  "entropy": {
+   "kind": "bars",
+   "title": "Entropy per section",
+   "value": [
+    {
+     "name": ".interp",
+     "entropy": 3.941
+    },
+    {
+     "name": ".note.gnu.property",
+     "entropy": 2.055
+    },
+    {
+     "name": ".note.gnu.build-id",
+     "entropy": 4.136
+    },
+    {
+     "name": ".note.ABI-tag",
+     "entropy": 1.561
+    },
+    {
+     "name": ".gnu.hash",
+     "entropy": 1.72
+    },
+    {
+     "name": ".dynsym",
+     "entropy": 0.637
+    },
+    {
+     "name": ".dynstr",
+     "entropy": 4.773
+    },
+    {
+     "name": ".gnu.version",
+     "entropy": 1.871
+    },
+    {
+     "name": ".gnu.version_r",
+     "entropy": 2.623
+    },
+    {
+     "name": ".rela.dyn",
+     "entropy": 1.512
+    },
+    {
+     "name": ".rela.plt",
+     "entropy": 1.191
+    },
+    {
+     "name": ".init",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "entropy": 3.401
+    },
+    {
+     "name": ".plt.got",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "entropy": 5.938
+    },
+    {
+     "name": ".fini",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "entropy": 4.764
+    },
+    {
+     "name": ".eh_frame_hdr",
+     "entropy": 2.945
+    },
+    {
+     "name": ".eh_frame",
+     "entropy": 3.455
+    },
+    {
+     "name": ".init_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".data.rel.ro",
+     "entropy": 1.352
+    },
+    {
+     "name": ".dynamic",
+     "entropy": 1.439
+    },
+    {
+     "name": ".got",
+     "entropy": 0.936
+    },
+    {
+     "name": ".data",
+     "entropy": 0.669
+    },
+    {
+     "name": ".bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "e5570ba1fffbd6a1"
+  },
+  "code": {
+   "kind": "table",
+   "title": "Code sections",
+   "value": [
+    {
+     "name": ".init",
+     "size": 27
+    },
+    {
+     "name": ".plt",
+     "size": 128
+    },
+    {
+     "name": ".plt.got",
+     "size": 8
+    },
+    {
+     "name": ".text",
+     "size": 868
+    },
+    {
+     "name": ".fini",
+     "size": 13
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "c31a8c68c2735d5a"
+  },
+  "big": {
+   "kind": "table",
+   "title": "Sections over 4096 bytes",
+   "value": [
+    {
+     "name": ".bss",
+     "size": 65568
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "4647ec4e07077a88"
+  },
+  "hex": {
+   "kind": "hex",
+   "title": ".rodata @ 0x2000",
+   "value": null,
+   "error": "Address 0x2000 is outside dwxread",
+   "evidence": null,
+   "status": "done",
+   "hash": "a1c8423eb6c6d8e8"
+  },
+  "small": {
+   "kind": "hex",
+   "title": "thirty-two bytes",
+   "value": {
+    "address": "0x2000",
+    "size": 32,
+    "hex": "0100020044575831003f00252d3673202530387820252e31367320666c616773",
+    "entropy": 4.179
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "7fb079673eeaa941"
+  },
+  "picked": {
+   "kind": "json",
+   "title": "Picked section",
+   "value": {
+    "name": ".rodata",
+    "address": "0x2000",
+    "size": 76,
+    "kind": "rodata",
+    "entropy": 4.764
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "c80ea0119680ec4e"
+  }
+ }
+}

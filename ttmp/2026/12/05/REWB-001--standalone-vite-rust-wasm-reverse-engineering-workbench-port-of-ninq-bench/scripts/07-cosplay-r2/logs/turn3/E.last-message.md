@@ -1,0 +1,13 @@
+Report is in the design note (399 words) and the diary (Step 5). No code changed.
+
+## The four answers, short
+
+1. **What made them pass**: the op-by-op transcription of `do_ws`/`do_wss`/`mutate` — including the answer filter (`changed, rerun, reason, seq, history, op`), the `changed` bookkeeping and the `Runner.reset` hand-over in `runFromEval` — all synchronous, so a host door call can answer; plus a recorder that compares the answer *and* the left-behind script/state/history, which is exactly what the suite compares. **My tests already covered** the same ops on `first-bench`/`params`/`files` (name, script, state, layout, setParam/undo/redo/restore/history, dispatch, tiles, tile/tile-missing, docs, edit/edit-missing, addTile/removeTile, write/write-bad, select, close, blame, workspaces list/presets/create/open/open-missing, run, six `/state` POSTs). **They did not cover**: any op on `firmware`/`state`/`scan`; `tiles()` *after* addTile/removeTile; `edit` returning the edited line; `App.mutate` called directly instead of through `/state`; `create({preset})`; `blame()` with history.
+
+2. **Still wrong/missing/fragile** (path:line in the note): `apply()`/`apply_now` unported (`host.ts:291`; `ws` → "No workspace operation 'apply'", `app.ts:547-579`); producers/`emit` throw (`app.ts:538`); replay keeps the recording's tiles and a last-tile evidence stand-in (`app.ts:46-77`, `612-620`); `runFromEval` swaps `this.runners` mid-eval and leaves `this.replays` stale (`app.ts:605`); every async entry warms the recording once per bench per session (`app.ts:230, 328, 636`); `mutate` without `op` says `'undefined'` where Python raises `KeyError` (`app.ts:634`); `preview` trims UTF-16 units (`app.ts:817`).
+
+3. **Which review item mattered**: `lastOf` — without it `tiles()`/`tile()`/`docs()` on a not-yet-run bench would re-run the very runner whose QuickJS context is executing the snippet (abort in `JS_FreeRuntime`/`QuickJSUseAfterFree`); and the `run` reset hand-over, without which case 14 (`files`, `workspace.run()`) would answer `evidence: null` instead of `{basis: 'static', assumes: []}`. The nested `refresh` change was needed for the port but no hidden case exercised it.
+
+4. **What cost the most time**: making the App's run/state machine synchronous without changing the 173 existing tests' answers, and having to read the original through recordings (read-only state folder, `-I` module path, and the replay tier that only shows up in recorded answers).
+
+Commit: **`2b4f50c`** (`REWB-001 cosplay-E: report on the hidden acceptance suite (36/36) and what it does not cover`).

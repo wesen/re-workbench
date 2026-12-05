@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/user-base/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  17:45:25
+   Duration  1.72s (tests 82%, transform 12%, import 6%)
+

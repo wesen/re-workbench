@@ -1,0 +1,73 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-h/web
+
+ ❯ src/test/app.test.ts (7 tests | 2 failed) 21941ms
+   ❯ App (6)
+     × applies an action, then undoes and redoes it 8401ms
+     × restores a step 6967ms
+ ❯ src/test/eval.test.ts (18 tests | 2 failed) 68217ms
+   ❯ eval() after the workspace script (7)
+     × sees the script's top-level names, both consts and imports 8797ms
+     × returns an undefined value as null 5607ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/app.test.ts > App > applies an action, then undoes and redoes it
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:15:3
+     13|   })
+     14|
+     15|   it('applies an action, then undoes and redoes it', async () => {
+       |   ^
+     16|     const app = testApp()
+     17|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/test/app.test.ts > App > restores a step
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:43:3
+     41|   })
+     42|
+     43|   it('restores a step', async () => {
+       |   ^
+     44|     const app = testApp()
+     45|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > sees the script's top-level names, both consts and imports
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:31:3
+     29|   })
+     30|
+     31|   it('sees the script\'s top-level names, both consts and imports', as…
+       |   ^
+     32|     expect((await app.eval('firmware', 'return image.segments.length')…
+     33|     expect((await app.eval('firmware', 'return typeof src.file')).valu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > returns an undefined value as null
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:63:3
+     61|   })
+     62|
+     63|   it('returns an undefined value as null', async () => {
+       |   ^
+     64|     expect((await app.eval('firmware', 'return undefined')).value).toB…
+     65|     expect((await app.eval('firmware', 'return null')).value).toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 6 passed (8)
+      Tests  4 failed | 194 passed (198)
+   Start at  17:41:02
+   Duration  81.08s (tests 96%, transform 3%, import 1%)
+
+exit 1

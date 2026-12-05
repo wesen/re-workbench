@@ -1,0 +1,103 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-b/web
+
+ ❯ src/test/app.test.ts (7 tests | 3 failed) 25605ms
+   ❯ App (6)
+     × runs a recorded workspace 5342ms
+     × applies an action, then undoes and redoes it 10842ms
+     × restores a step 5790ms
+ ❯ src/test/eval.test.ts (18 tests | 2 failed) 65889ms
+   ❯ eval() after the workspace script (7)
+     × sees the script's top-level names, both consts and imports 8870ms
+     × returns an undefined value as null 5766ms
+ ❯ src/test/bench.test.ts (44 tests | 1 failed) 77603ms
+   ❯ a no-op dispatch answers as the original (40)
+     × dsp 5432ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/app.test.ts > App > runs a recorded workspace
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:7:3
+      5|
+      6| describe('App', () => {
+      7|   it('runs a recorded workspace', async () => {
+       |   ^
+      8|     const app = testApp()
+      9|     const b: any = await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  src/test/app.test.ts > App > applies an action, then undoes and redoes it
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:15:3
+     13|   })
+     14|
+     15|   it('applies an action, then undoes and redoes it', async () => {
+       |   ^
+     16|     const app = testApp()
+     17|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  src/test/app.test.ts > App > restores a step
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:43:3
+     41|   })
+     42|
+     43|   it('restores a step', async () => {
+       |   ^
+     44|     const app = testApp()
+     45|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  src/test/bench.test.ts > a no-op dispatch answers as the original > dsp
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/bench.test.ts:46:5
+     44|   const names = readdirSync(fileURLToPath(new URL('../../../golden/ws/…
+     45|   for (const name of names) {
+     46|     it(name, async () => {
+       |     ^
+     47|       const app = testApp()
+     48|       await app.run(name)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > sees the script's top-level names, both consts and imports
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:31:3
+     29|   })
+     30|
+     31|   it('sees the script\'s top-level names, both consts and imports', as…
+       |   ^
+     32|     expect((await app.eval('firmware', 'return image.segments.length')…
+     33|     expect((await app.eval('firmware', 'return typeof src.file')).valu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > returns an undefined value as null
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:63:3
+     61|   })
+     62|
+     63|   it('returns an undefined value as null', async () => {
+       |   ^
+     64|     expect((await app.eval('firmware', 'return undefined')).value).toB…
+     65|     expect((await app.eval('firmware', 'return null')).value).toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed | 4 passed (7)
+      Tests  6 failed | 178 passed (184)
+   Start at  17:41:02
+   Duration  80.16s (tests 97%, transform 2%, import 1%)
+
+exit 1

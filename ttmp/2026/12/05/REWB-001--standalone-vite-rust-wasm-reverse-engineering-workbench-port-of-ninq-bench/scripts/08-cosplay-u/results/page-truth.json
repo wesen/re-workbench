@@ -1,0 +1,65 @@
+{
+ "dsp": {
+  "rename_12_matinee": [
+   {
+    "what": "on the wire",
+    "bytes": "02 8e 01 1b 83 05 00 00 01 00 0c 07 4d 61 74 69 6e 65 65 dc 03"
+   },
+   {
+    "what": "read back",
+    "bytes": "name of preset 12 = \"Matinee\""
+   }
+  ],
+  "rename_title": "Rename preset 12 to \"Matinee\"",
+  "checksum_rows": [
+   {
+    "algo": "xor8",
+    "from": 0,
+    "to": "the checksum",
+    "at": -1,
+    "size": 1,
+    "endian": null,
+    "samples": 26
+   }
+  ],
+  "app_frames": 26,
+  "same": {
+   "title": null,
+   "answer": "yes",
+   "basis": "tested",
+   "why": "all 22 bytes",
+   "tested": "by the check in tile 'same'"
+  },
+  "decoded_count": 168,
+  "naks": 0,
+  "decoded_not_ok": 0
+ },
+ "logo": {
+  "width": 48,
+  "height": 48,
+  "bit_depth": 8,
+  "color_type": 6,
+  "chunks": [
+   {
+    "type": "IHDR",
+    "length": 13,
+    "at": 8,
+    "crc_ok": true
+   },
+   {
+    "type": "IDAT",
+    "length": 1149,
+    "at": 33,
+    "crc_ok": true
+   },
+   {
+    "type": "IEND",
+    "length": 0,
+    "at": 1194,
+    "crc_ok": true
+   }
+  ],
+  "idat_count": 1,
+  "all_crc_ok": true
+ }
+}

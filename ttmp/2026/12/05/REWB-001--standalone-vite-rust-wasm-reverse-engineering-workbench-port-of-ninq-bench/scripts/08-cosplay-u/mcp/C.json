@@ -1,0 +1,1 @@
+{ "mcpServers": { "playwright": { "command": "npx", "args": ["-y", "@playwright/mcp@0.0.70", "--isolated", "--headless", "--viewport-size", "1440,900", "--output-dir", "/home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-u-c/.playwright-mcp"], "directTools": true } } }

@@ -1,0 +1,119 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-e/web
+
+ ❯ src/test/codec.test.ts (39 tests | 1 failed) 6661ms
+   ❯ a script decodes .xz and .bz2 (ninq/fmt → door fmt_codec → Rust) (1)
+     × gives the bytes the original gives 5042ms
+ ❯ src/test/app.test.ts (7 tests | 2 failed) 20594ms
+   ❯ App (6)
+     × runs a recorded workspace 5587ms
+     × applies an action, then undoes and redoes it 5441ms
+ ❯ src/test/eval.test.ts (18 tests | 3 failed) 65389ms
+   ❯ eval() after the workspace script (7)
+     × sees the script's top-level names, both consts and imports 7333ms
+     × runs the bench's own slice state 5118ms
+     × returns an undefined value as null 6772ms
+ ❯ src/test/bench.test.ts (44 tests | 1 failed) 76130ms
+   ❯ a no-op dispatch answers as the original (40)
+     × agent 5462ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/app.test.ts > App > runs a recorded workspace
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:7:3
+      5|
+      6| describe('App', () => {
+      7|   it('runs a recorded workspace', async () => {
+       |   ^
+      8|     const app = testApp()
+      9|     const b: any = await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  src/test/app.test.ts > App > applies an action, then undoes and redoes it
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/app.test.ts:15:3
+     13|   })
+     14|
+     15|   it('applies an action, then undoes and redoes it', async () => {
+       |   ^
+     16|     const app = testApp()
+     17|     await app.run('first-bench')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  src/test/bench.test.ts > a no-op dispatch answers as the original > agent
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/bench.test.ts:46:5
+     44|   const names = readdirSync(fileURLToPath(new URL('../../../golden/ws/…
+     45|   for (const name of names) {
+     46|     it(name, async () => {
+       |     ^
+     47|       const app = testApp()
+     48|       await app.run(name)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/test/codec.test.ts > a script decodes .xz and .bz2 (ninq/fmt → door fmt_codec → Rust) > gives the bytes the original gives
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/codec.test.ts:28:3
+     26|
+     27| describe('a script decodes .xz and .bz2 (ninq/fmt → door fmt_codec → R…
+     28|   it('gives the bytes the original gives', async () => {
+       |   ^
+     29|     const pick = (label: string) => [...fromB64(VECTORS.find(v => v.la…
+     30|     const app: any = testApp()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > sees the script's top-level names, both consts and imports
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:31:3
+     29|   })
+     30|
+     31|   it('sees the script\'s top-level names, both consts and imports', as…
+       |   ^
+     32|     expect((await app.eval('firmware', 'return image.segments.length')…
+     33|     expect((await app.eval('firmware', 'return typeof src.file')).valu…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > runs the bench's own slice state
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:39:3
+     37|   })
+     38|
+     39|   it('runs the bench\'s own slice state', async () => {
+       |   ^
+     40|     const out = await app.eval('state', 'return Object.keys(ui.state()…
+     41|     expect(out.value).toEqual(['events', 'layout', 'nav', 'settings', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  src/test/eval.test.ts > eval() after the workspace script > returns an undefined value as null
+TestTimeoutError: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/test/eval.test.ts:63:3
+     61|   })
+     62|
+     63|   it('returns an undefined value as null', async () => {
+       |   ^
+     64|     expect((await app.eval('firmware', 'return undefined')).value).toB…
+     65|     expect((await app.eval('firmware', 'return null')).value).toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  4 failed | 3 passed (7)
+      Tests  7 failed | 236 passed (243)
+   Start at  17:41:03
+   Duration  97.74s (tests 93%, transform 6%, import 1%)
+
+exit 1

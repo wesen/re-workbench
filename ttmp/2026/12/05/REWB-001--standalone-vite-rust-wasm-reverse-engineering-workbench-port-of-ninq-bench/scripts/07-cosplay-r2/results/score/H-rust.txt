@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running unittests src/lib.rs (target/release/deps/rewb_wasm-a6a12e94df4f80da)
+
+running 3 tests
+test elf::tests::reads_nothing_it_is_not_given ... ok
+test elf::tests::as_the_original_answers ... ok
+test tests::as_the_original_answers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests rewb_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.21s
+-rwxrwxr-x 1 manuel manuel 172548 Dec  5 17:42 ../../web/src/worker/wasm/rewb_wasm.wasm
+exit 0

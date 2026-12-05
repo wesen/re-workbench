@@ -1,0 +1,60 @@
+{
+ "size": 1587,
+ "magic": "WXL7",
+ "version": 3,
+ "station_id": 40417,
+ "start_utc": "2026-06-21T00:00:00+00:00",
+ "interval_s": 600,
+ "record_count": 144,
+ "record_size": 10,
+ "records_at": 64,
+ "names_at": 1504,
+ "trailer": "WEND + record count u32",
+ "header_checksum": "crc16/ccitt-false of bytes 0..29, stored little-endian at 30",
+ "record_checksum": "sum8 of the 9 bytes before it",
+ "channels": [
+  {
+   "id": 1,
+   "kind": 1,
+   "name": "Air temperature",
+   "unit": "degC",
+   "scale": 0.1
+  },
+  {
+   "id": 2,
+   "kind": 2,
+   "name": "Relative humidity",
+   "unit": "%",
+   "scale": 1
+  },
+  {
+   "id": 3,
+   "kind": 3,
+   "name": "Pressure (QFE)",
+   "unit": "hPa",
+   "scale": 0.1
+  },
+  {
+   "id": 4,
+   "kind": 4,
+   "name": "Wind speed",
+   "unit": "m/s",
+   "scale": 0.1
+  }
+ ],
+ "faulty_records": [
+  40,
+  41,
+  42
+ ],
+ "fault_channel": "Relative humidity (status bit 1, value 0x7fff)",
+ "bad_checksum_records": [
+  97
+ ],
+ "record_97_pressure_hPa_as_stored": 1011.2,
+ "max_temperature_c": 21.7,
+ "max_temperature_at": "2026-06-21T15:20:00+00:00",
+ "max_temperature_record": 92,
+ "min_temperature_c": 6.2,
+ "min_temperature_at": "2026-06-21T03:00:00+00:00"
+}

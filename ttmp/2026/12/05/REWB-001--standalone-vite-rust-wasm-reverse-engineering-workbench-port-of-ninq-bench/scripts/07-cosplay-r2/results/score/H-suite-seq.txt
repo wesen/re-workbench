@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r2-h/web
+
+
+ Test Files  8 passed (8)
+      Tests  198 passed (198)
+   Start at  17:47:16
+   Duration  10.52s (tests 95%, transform 3%, import 2%)
+
+exit 0

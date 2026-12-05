@@ -1,0 +1,73 @@
+{
+ "name": "cb-errors",
+ "script": "// The answers that are refusals: a section that is not there, bytes past a segment, and the file itself as a value\n// (the engine's json() has no printed form for it). All on demo:dwx.\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:dwx')\nconst sections = b.sections()\n\nexport default ui.bench('dwx: what it refuses', {\n  missing: ui.json({ title: 'A section that is not there' }).of(sections.where(s => s.name === '.nonesuch').first()),\n  far: b.bytes('0x2000', 4096).as(ui.hex({ title: 'Past the segment' })),\n  zero: b.bytes('0x0', 16).as(ui.hex({ title: 'At zero' })),\n  whole: ui.json({ title: 'The file itself' }).of(b),\n  count: sections.select(s => ({ name: s.name, size: s.size })).where(s => s.size === 0).as(ui.table({ title: 'Empty sections' })),\n})\n",
+ "problem": null,
+ "tiles": {
+  "missing": {
+   "kind": "json",
+   "title": "A section that is not there",
+   "value": null,
+   "error": "Expected at least 1 row, found 0",
+   "evidence": null,
+   "status": "done",
+   "hash": "78a97665b7981808"
+  },
+  "far": {
+   "kind": "hex",
+   "title": "Past the segment",
+   "value": null,
+   "error": "Address 0x2000 is outside dwxread",
+   "evidence": null,
+   "status": "done",
+   "hash": "02e1a36af9a08a28"
+  },
+  "zero": {
+   "kind": "hex",
+   "title": "At zero",
+   "value": {
+    "address": "0x0",
+    "size": 16,
+    "hex": "7f454c46020101000000000000000000",
+    "entropy": 2.092
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "d2d415033adb306a"
+  },
+  "whole": {
+   "kind": "json",
+   "title": "The file itself",
+   "value": null,
+   "error": "A ElfFile has no printed form",
+   "evidence": null,
+   "status": "done",
+   "hash": "d8dfe8bc36863ccf"
+  },
+  "count": {
+   "kind": "table",
+   "title": "Empty sections",
+   "value": [],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "dwxread"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "90a6e74b2ec20b62"
+  }
+ }
+}

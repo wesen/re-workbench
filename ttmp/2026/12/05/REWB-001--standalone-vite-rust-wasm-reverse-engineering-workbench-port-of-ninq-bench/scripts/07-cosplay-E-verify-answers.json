@@ -1,0 +1,1185 @@
+[
+ {
+  "case": "run-resets-the-eval-host",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "log('before'); const a = workspace.select('x', 1); log('selected'); const r = workspace.run(); log('after'); return { r, a }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "r": {
+     "problem": null,
+     "errors": {}
+    },
+    "a": {
+     "changed": [
+      "selection.x"
+     ],
+     "rerun": false,
+     "reason": [],
+     "history": {
+      "undo": 1,
+      "redo": 0
+     },
+     "seq": 1
+    }
+   },
+   "logs": [
+    "after"
+   ],
+   "changed": [],
+   "evidence": {
+    "basis": "static",
+    "assumes": []
+   }
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row',\n    sizes: [36, 34, 30],\n    children: [\n      {\n        split: 'col',\n        sizes: [10.78, 44.12, 45.1],\n        children: [\n          { tabs: ['controls'], active: 'controls' },\n          { tabs: ['summary'], active: 'summary' },\n          { tabs: ['hex'], active: 'hex' },\n        ],\n      },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n  selection: { x: 1 },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {
+     "x": 1
+    },
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "time": 1796509958.232128,
+     "actions": [
+      {
+       "type": "selection/set",
+       "id": "x",
+       "value": 1
+      }
+     ],
+     "changed": [
+      "selection.x"
+     ],
+     "undone": false
+    }
+   ],
+   "counts": {
+    "undo": 1,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "run-on-a-bench-that-never-ran",
+  "run": [],
+  "ws": "files",
+  "code": "const r = workspace.run(); return { r, tiles: Object.keys(workspace.tiles().tiles), state: Object.keys(workspace.state()) }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "r": {
+     "problem": null,
+     "errors": {}
+    },
+    "tiles": [
+     "controls",
+     "tree",
+     "hex",
+     "summary",
+     "docs"
+    ],
+    "state": [
+     "layout",
+     "selection",
+     "params",
+     "nav"
+    ]
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": {
+    "basis": "static",
+    "assumes": []
+   }
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "tiles-on-a-bench-that-never-ran",
+  "run": [],
+  "ws": "files",
+  "code": "return workspace.tiles().tiles",
+  "ok": true,
+  "answer": {
+   "value": {
+    "controls": {
+     "kind": "controls",
+     "title": "controls",
+     "error": null,
+     "status": "done",
+     "preview": "1 items: [{\"name\": \"file\", \"kind\": \"choice\", \"choices\": [\"logo.png\", \"changelog.gz\", \"archive.zip\", \"demo:proto (ELF)\"], \"doc\": \"Which file to read.\", \"value\": null}]"
+    },
+    "tree": {
+     "kind": "tree",
+     "title": "logo.png: structure",
+     "error": null,
+     "status": "done",
+     "preview": "{\"name\": \"Png\", \"path\": \"Png\", \"kind\": \"Png\", \"start\": 0, \"end\": 1206, \"doc\": \"A PNG image: the signature, then chunks until IEND.\", \"children\": [{\"name\": \"signature\", \"path\": \"Png.signature\", \"kind\": \"magic\", \"start\": 0, \"end\": 8, \"value\": \"89 50 4e 47 0d 0a 1a 0a\"}, {\"name\": \"chunks\", \"path\": \"Png.chunks\", \"kind\": \"array\", \"start\": 8, \"end\": 1206, \"children\": [{\"name\": \"0\", \"path\": \"Png.chunks[0\u2026"
+    },
+    "hex": {
+     "kind": "hex",
+     "title": "logo.png: bytes",
+     "error": null,
+     "status": "done",
+     "preview": "{\"hex\": {\"hex\": \"89504e470d0a1a0a0000000d49484452000000300000003008060000005702f9870000047d4944415478daed5903b42c4710bdb18d7f623b99aedee7d8b66ddbb66d9bdb3513dbb66ddbb6937bb6f7bcc9ea0c9e26e7dfc755abaa6eddaac670fcdf50462950982d1c64d7328285af44c7f41723981400ae42e744188a38101851212b28e42e85fc5df3f38e425e53c8770af94a21af3bc8e197c14e83a100855956619fe36253fefcee20a1424e57d853ce42db281848d02d14c671317df4f\u2026"
+    },
+    "summary": {
+     "kind": "table",
+     "title": "Summary",
+     "error": null,
+     "status": "done",
+     "preview": "4 items: [{\"what\": \"issues\", \"is\": 0}, {\"what\": \"size\", \"is\": \"48 \u00d7 48\"}, {\"what\": \"chunks\", \"is\": 3}, {\"what\": \"inflated / expected\", \"is\": \"9264 / 9264\"}]"
+    },
+    "docs": {
+     "kind": "docs",
+     "title": "logo.png: documentation",
+     "error": null,
+     "status": "done",
+     "preview": "{\"root\": \"Png\", \"types\": [{\"name\": \"Png\", \"kind\": \"struct\", \"summary\": \"A PNG image: the signature, then chunks until IEND.\", \"details\": null, \"see\": [\"PngChunk\"], \"spec\": null, \"example\": null, \"size\": \"varies\", \"endian\": null, \"fields\": [{\"name\": \"signature\", \"anchor\": \"Png.signature\", \"type\": \"magic(89 50 4e 47 0d 0a 1a 0a)\", \"offset\": 0, \"size\": 8, \"summary\": null, \"details\": null, \"units\": nu\u2026"
+    }
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "tile-on-a-bench-that-never-ran",
+  "run": [],
+  "ws": "files",
+  "code": "const t = workspace.tile('rows'); return { kind: t.kind, n: (t.value || []).length, err: t.error }",
+  "ok": true,
+  "answer": {
+   "error": "No tile 'rows' Tiles: controls, tree, hex, summary, docs\n  at eval:1",
+   "logs": [],
+   "changed": []
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "docs-on-a-bench-that-never-ran",
+  "run": [],
+  "ws": "files",
+  "code": "const d = workspace.docs(); return { root: d.root, types: d.types.map(t => t.name) }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "root": "Real files, one grammar each",
+    "types": [
+     "Tiles",
+     "nav",
+     "Parameters"
+    ]
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "refresh-nested-fresh",
+  "run": [],
+  "ws": "files",
+  "code": "return workspace.refresh('rows')",
+  "ok": true,
+  "answer": {
+   "value": {
+    "refreshing": [],
+    "gen": 0
+   },
+   "logs": [],
+   "changed": [
+    [
+     "script",
+     "files"
+    ]
+   ],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        11,
+        45,
+        46
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "refresh-nested-ran",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "return workspace.refresh('rows')",
+  "ok": true,
+  "answer": {
+   "value": {
+    "refreshing": [
+     "controls",
+     "tree",
+     "hex",
+     "summary",
+     "docs"
+    ],
+    "gen": 1
+   },
+   "logs": [],
+   "changed": [
+    [
+     "script",
+     "files"
+    ]
+   ],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "tiles-once-ran",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "const t = workspace.tiles(); return { title: t.title, ids: Object.keys(t.tiles).sort() }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "title": "Real files, one grammar each",
+    "ids": [
+     "controls",
+     "docs",
+     "hex",
+     "summary",
+     "tree"
+    ]
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "logs-and-changed-after-run",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "const r = workspace.run(); log('x'); return { r, logs: 1 }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "r": {
+     "problem": null,
+     "errors": {}
+    },
+    "logs": 1
+   },
+   "logs": [
+    "x"
+   ],
+   "changed": [],
+   "evidence": {
+    "basis": "static",
+    "assumes": []
+   }
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ },
+ {
+  "case": "undo-after-run",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "workspace.setParam('which', 'a.png'); workspace.run(); return workspace.undo()",
+  "ok": true,
+  "answer": {
+   "value": {
+    "changed": [
+     "params.which"
+    ],
+    "rerun": false,
+    "reason": [],
+    "history": {
+     "undo": 0,
+     "redo": 1
+    },
+    "seq": 2
+   },
+   "logs": [],
+   "changed": [
+    [
+     "script",
+     "files"
+    ]
+   ],
+   "evidence": {
+    "basis": "static",
+    "assumes": []
+   }
+  },
+  "left": {
+   "script": "// Real files, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row',\n    sizes: [36, 34, 30],\n    children: [\n      {\n        split: 'col',\n        sizes: [10.78, 44.12, 45.1],\n        children: [\n          { tabs: ['controls'], active: 'controls' },\n          { tabs: ['summary'], active: 'summary' },\n          { tabs: ['hex'], active: 'hex' },\n        ],\n      },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 1,
+     "kind": "undo",
+     "by": "agent",
+     "time": 1796509970.3874216,
+     "of": 0,
+     "changed": [
+      "params.which"
+     ],
+     "undone": false
+    },
+    {
+     "n": 0,
+     "kind": "do",
+     "by": "agent",
+     "time": 1796509970.2149868,
+     "actions": [
+      {
+       "type": "params/set",
+       "name": "which",
+       "value": "a.png"
+      }
+     ],
+     "changed": [
+      "params.which"
+     ],
+     "undone": true
+    }
+   ],
+   "counts": {
+    "undo": 0,
+    "redo": 1
+   }
+  }
+ },
+ {
+  "case": "mutate-write-then-state",
+  "run": [
+   "files"
+  ],
+  "ws": "files",
+  "code": "workspace.write(workspace.script().replace('files', 'FILES')); return { s: workspace.state(), h: workspace.history(3) }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "s": {
+     "layout": {
+      "split": "row",
+      "sizes": [
+       36,
+       34,
+       30
+      ],
+      "children": [
+       {
+        "split": "col",
+        "sizes": [
+         10.78,
+         44.12,
+         45.1
+        ],
+        "children": [
+         {
+          "tabs": [
+           "controls"
+          ],
+          "active": "controls"
+         },
+         {
+          "tabs": [
+           "summary"
+          ],
+          "active": "summary"
+         },
+         {
+          "tabs": [
+           "hex"
+          ],
+          "active": "hex"
+         }
+        ]
+       },
+       {
+        "tabs": [
+         "tree"
+        ],
+        "active": "tree"
+       },
+       {
+        "tabs": [
+         "docs"
+        ],
+        "active": "docs"
+       }
+      ]
+     },
+     "selection": {},
+     "params": {},
+     "nav": {
+      "fn": null,
+      "address": null,
+      "back": [],
+      "forward": []
+     }
+    },
+    "h": [
+     {
+      "n": 0,
+      "kind": "script",
+      "by": "agent",
+      "time": 1796509971.2470844,
+      "op": "write",
+      "undone": false
+     }
+    ]
+   },
+   "logs": [],
+   "changed": [
+    [
+     "script",
+     "files"
+    ]
+   ],
+   "evidence": null
+  },
+  "left": {
+   "script": "// Real FILES, one grammar each\n// Files of this system, decoded by the grammars of ninq/fmt/formats: a PNG (chunk CRCs checked, IDAT inflated and\n// its size checked against the header), a gzip file (the CRC-32 of the inflated data checked), a ZIP archive (read\n// from its central directory; every entry inflated and its CRC checked), and an ELF executable (headers, sections\n// with names, symbols). Every check that passes or fails is in the tree; the docs say what each part is.\nimport { ui } from 'ninq/ui'\nimport { decode, src, param } from 'ninq/fmt'\nimport { png, gzip, zip, elf } from 'ninq/fmt/formats'\n\nconst which = param.choice('file', ['logo.png', 'changelog.gz', 'archive.zip', 'demo:proto (ELF)'], { doc: 'Which file to read.' })\nconst GRAMMARS = { 'logo.png': png, 'changelog.gz': gzip, 'archive.zip': zip, 'demo:proto (ELF)': elf }\nconst pathOf = name => name.startsWith('demo:') ? 'demo:proto' : ui.fixture(`formats/${name}`)\nconst file = () => decode(src.file(pathOf(which.value)), GRAMMARS[which.value])\n\nexport default ui.bench('Real files, one grammar each', {\n  controls: ui.controls(),\n  tree: s => file().as(ui.tree({ title: `${which.value}: structure`, open: 2 })),\n  hex: s => file().as(ui.hex({ title: `${which.value}: bytes`, follow: 'tree', max: 4096 })),\n  summary: s => {\n    const f = file()\n    const v = which.value\n    const rows = v === 'logo.png' ? [{ what: 'size', is: `${f.chunks[0].data.width.run()} \u00d7 ${f.chunks[0].data.height.run()}` }, { what: 'chunks', is: f.chunks.count() }, { what: 'inflated / expected', is: `${f.image.run().inflated} / ${f.image.run().expected}` }]\n      : v === 'changelog.gz' ? [{ what: 'inflated', is: `${f.body.run().length} bytes` }, { what: 'name', is: f.name.run() ?? '(none)' }, { what: 'crc', is: f.crc.run().toString(16) }]\n      : v === 'archive.zip' ? f.entries.select(e => ({ what: e.name, is: `${e.method}, ${e.csize} \u2192 ${e.usize} bytes` })).run()\n      : [{ what: 'machine', is: f.header.machine.run() }, { what: 'sections', is: f.sections.count() }, { what: 'symbols', is: f.symbols.count() }]\n    return ui.table({ title: 'Summary', doc: `${f.issues().length} issues` }).of([{ what: 'issues', is: f.issues().length }, ...rows])\n  },\n  docs: s => ui.docs({ title: `${which.value}: documentation` }).of(GRAMMARS[which.value]),\n}).state({\n  layout: {\n    split: 'row', sizes: [36, 34, 30],\n    children: [\n      { split: 'col', sizes: [11, 45, 46], children: [{ tabs: ['controls'], active: 'controls' }, { tabs: ['summary'], active: 'summary' }, { tabs: ['hex'], active: 'hex' }] },\n      { tabs: ['tree'], active: 'tree' },\n      { tabs: ['docs'], active: 'docs' },\n    ],\n  },\n})\n",
+   "state": {
+    "layout": {
+     "split": "row",
+     "sizes": [
+      36,
+      34,
+      30
+     ],
+     "children": [
+      {
+       "split": "col",
+       "sizes": [
+        10.78,
+        44.12,
+        45.1
+       ],
+       "children": [
+        {
+         "tabs": [
+          "controls"
+         ],
+         "active": "controls"
+        },
+        {
+         "tabs": [
+          "summary"
+         ],
+         "active": "summary"
+        },
+        {
+         "tabs": [
+          "hex"
+         ],
+         "active": "hex"
+        }
+       ]
+      },
+      {
+       "tabs": [
+        "tree"
+       ],
+       "active": "tree"
+      },
+      {
+       "tabs": [
+        "docs"
+       ],
+       "active": "docs"
+      }
+     ]
+    },
+    "selection": {},
+    "params": {},
+    "nav": {
+     "fn": null,
+     "address": null,
+     "back": [],
+     "forward": []
+    }
+   },
+   "history": [
+    {
+     "n": 0,
+     "kind": "script",
+     "by": "agent",
+     "time": 1796509971.2470844,
+     "op": "write",
+     "undone": false
+    }
+   ],
+   "counts": {
+    "undo": 0,
+    "redo": 0
+   }
+  }
+ }
+]

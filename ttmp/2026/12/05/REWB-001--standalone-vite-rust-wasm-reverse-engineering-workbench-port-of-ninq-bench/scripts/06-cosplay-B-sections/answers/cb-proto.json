@@ -1,0 +1,436 @@
+{
+ "name": "cb-proto",
+ "script": "// demo:proto: the c-sections preset's tiles on a demo binary \u2014 sections, their entropy, code sections, and bytes.\n// Used by 03-record-answers.py (the original's answers) and web/src/test/cosplay-b.test.ts (the port's).\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:proto')\nconst sections = b.sections().where(s => s.size > 0)\nconst rodata = sections.where(s => s.name === '.rodata').first().run()\n\nexport default ui.bench('demo:proto: sections and bytes', {\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  code: sections.where(s => s.kind === 'code').select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Code sections' })),\n  big: sections.where(s => s.size > 4096).select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Sections over 4096 bytes' })),\n  hex: b.bytes(rodata.address, 256).as(ui.hex({ title: `${rodata.name} @ ${rodata.address}` })),\n  small: b.bytes(rodata.address, 32).as(ui.hex({ title: 'thirty-two bytes' })),\n  picked: ui.json({ title: 'Picked section' }).of(rodata),\n})\n",
+ "problem": null,
+ "tiles": {
+  "ribbon": {
+   "kind": "ribbon",
+   "title": "Sections (width: size, color: entropy)",
+   "value": [
+    {
+     "name": ".interp",
+     "address": "0x318",
+     "size": 28,
+     "kind": "data",
+     "entropy": 3.941
+    },
+    {
+     "name": ".note.gnu.property",
+     "address": "0x338",
+     "size": 32,
+     "kind": "data",
+     "entropy": 2.055
+    },
+    {
+     "name": ".note.gnu.build-id",
+     "address": "0x358",
+     "size": 36,
+     "kind": "data",
+     "entropy": 4.247
+    },
+    {
+     "name": ".note.ABI-tag",
+     "address": "0x37c",
+     "size": 32,
+     "kind": "data",
+     "entropy": 1.561
+    },
+    {
+     "name": ".gnu.hash",
+     "address": "0x3a0",
+     "size": 36,
+     "kind": "data",
+     "entropy": 1.72
+    },
+    {
+     "name": ".dynsym",
+     "address": "0x3c8",
+     "size": 264,
+     "kind": "data",
+     "entropy": 0.638
+    },
+    {
+     "name": ".dynstr",
+     "address": "0x4d0",
+     "size": 201,
+     "kind": "data",
+     "entropy": 4.791
+    },
+    {
+     "name": ".gnu.version",
+     "address": "0x59a",
+     "size": 22,
+     "kind": "data",
+     "entropy": 1.924
+    },
+    {
+     "name": ".gnu.version_r",
+     "address": "0x5b0",
+     "size": 80,
+     "kind": "data",
+     "entropy": 2.623
+    },
+    {
+     "name": ".rela.dyn",
+     "address": "0x600",
+     "size": 432,
+     "kind": "data",
+     "entropy": 1.596
+    },
+    {
+     "name": ".rela.plt",
+     "address": "0x7b0",
+     "size": 120,
+     "kind": "data",
+     "entropy": 1.177
+    },
+    {
+     "name": ".init",
+     "address": "0x1000",
+     "size": 27,
+     "kind": "code",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "address": "0x1020",
+     "size": 96,
+     "kind": "code",
+     "entropy": 3.334
+    },
+    {
+     "name": ".plt.got",
+     "address": "0x1080",
+     "size": 8,
+     "kind": "code",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "address": "0x1090",
+     "size": 1035,
+     "kind": "code",
+     "entropy": 5.741
+    },
+    {
+     "name": ".fini",
+     "address": "0x149c",
+     "size": 13,
+     "kind": "code",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "address": "0x2000",
+     "size": 96,
+     "kind": "rodata",
+     "entropy": 4.29
+    },
+    {
+     "name": ".eh_frame_hdr",
+     "address": "0x2060",
+     "size": 36,
+     "kind": "rodata",
+     "entropy": 3.0
+    },
+    {
+     "name": ".eh_frame",
+     "address": "0x2088",
+     "size": 112,
+     "kind": "rodata",
+     "entropy": 3.448
+    },
+    {
+     "name": ".init_array",
+     "address": "0x3d10",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "address": "0x3d18",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".data.rel.ro",
+     "address": "0x3d20",
+     "size": 120,
+     "kind": "data",
+     "entropy": 1.553
+    },
+    {
+     "name": ".dynamic",
+     "address": "0x3d98",
+     "size": 496,
+     "kind": "data",
+     "entropy": 1.448
+    },
+    {
+     "name": ".got",
+     "address": "0x3f88",
+     "size": 104,
+     "kind": "data",
+     "entropy": 0.818
+    },
+    {
+     "name": ".data",
+     "address": "0x4000",
+     "size": 16,
+     "kind": "data",
+     "entropy": 0.669
+    },
+    {
+     "name": ".bss",
+     "address": "0x4020",
+     "size": 136,
+     "kind": "bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "proto"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "838f789e657b4ae8"
+  },
+  "entropy": {
+   "kind": "bars",
+   "title": "Entropy per section",
+   "value": [
+    {
+     "name": ".interp",
+     "entropy": 3.941
+    },
+    {
+     "name": ".note.gnu.property",
+     "entropy": 2.055
+    },
+    {
+     "name": ".note.gnu.build-id",
+     "entropy": 4.247
+    },
+    {
+     "name": ".note.ABI-tag",
+     "entropy": 1.561
+    },
+    {
+     "name": ".gnu.hash",
+     "entropy": 1.72
+    },
+    {
+     "name": ".dynsym",
+     "entropy": 0.638
+    },
+    {
+     "name": ".dynstr",
+     "entropy": 4.791
+    },
+    {
+     "name": ".gnu.version",
+     "entropy": 1.924
+    },
+    {
+     "name": ".gnu.version_r",
+     "entropy": 2.623
+    },
+    {
+     "name": ".rela.dyn",
+     "entropy": 1.596
+    },
+    {
+     "name": ".rela.plt",
+     "entropy": 1.177
+    },
+    {
+     "name": ".init",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "entropy": 3.334
+    },
+    {
+     "name": ".plt.got",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "entropy": 5.741
+    },
+    {
+     "name": ".fini",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "entropy": 4.29
+    },
+    {
+     "name": ".eh_frame_hdr",
+     "entropy": 3.0
+    },
+    {
+     "name": ".eh_frame",
+     "entropy": 3.448
+    },
+    {
+     "name": ".init_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".data.rel.ro",
+     "entropy": 1.553
+    },
+    {
+     "name": ".dynamic",
+     "entropy": 1.448
+    },
+    {
+     "name": ".got",
+     "entropy": 0.818
+    },
+    {
+     "name": ".data",
+     "entropy": 0.669
+    },
+    {
+     "name": ".bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "proto"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "7ab3bbac0978fdeb"
+  },
+  "code": {
+   "kind": "table",
+   "title": "Code sections",
+   "value": [
+    {
+     "name": ".init",
+     "size": 27
+    },
+    {
+     "name": ".plt",
+     "size": 96
+    },
+    {
+     "name": ".plt.got",
+     "size": 8
+    },
+    {
+     "name": ".text",
+     "size": 1035
+    },
+    {
+     "name": ".fini",
+     "size": 13
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "proto"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "a754441dd1951163"
+  },
+  "big": {
+   "kind": "table",
+   "title": "Sections over 4096 bytes",
+   "value": [],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "proto"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "1e4cf1e3a7ced786"
+  },
+  "hex": {
+   "kind": "hex",
+   "title": ".rodata @ 0x2000",
+   "value": null,
+   "error": "Address 0x2000 is outside proto",
+   "evidence": null,
+   "status": "done",
+   "hash": "e1553e6fb96299d3"
+  },
+  "small": {
+   "kind": "hex",
+   "title": "thirty-two bytes",
+   "value": {
+    "address": "0x2000",
+    "size": 32,
+    "hex": "010002007374617475732025642025642025752025750a007370656564202564",
+    "entropy": 3.454
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "proto"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "de2c5c406a7072a9"
+  },
+  "picked": {
+   "kind": "json",
+   "title": "Picked section",
+   "value": {
+    "name": ".rodata",
+    "address": "0x2000",
+    "size": 96,
+    "kind": "rodata",
+    "entropy": 4.29
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "0392225e28b8082f"
+  }
+ }
+}

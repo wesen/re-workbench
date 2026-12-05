@@ -1,0 +1,384 @@
+{
+ "name": "cb-libtlv-240",
+ "script": "// demo:libtlv@2.4.0: the c-sections preset's tiles on a demo binary \u2014 sections, their entropy, code sections, and bytes.\n// Used by 03-record-answers.py (the original's answers) and web/src/test/cosplay-b.test.ts (the port's).\nimport { ui } from 'ninq/ui'\n\nconst b = bin('demo:libtlv@2.4.0')\nconst sections = b.sections().where(s => s.size > 0)\nconst rodata = sections.where(s => s.name === '.rodata').first().run()\n\nexport default ui.bench('demo:libtlv@2.4.0: sections and bytes', {\n  ribbon: sections.as(ui.ribbon({ title: 'Sections (width: size, color: entropy)', value: 'entropy', max: 8, columns: ['name', 'address', 'size', 'kind', 'entropy'] })),\n  entropy: sections.select(s => ({ name: s.name, entropy: s.entropy })).as(ui.bars({ title: 'Entropy per section', label: 'name', value: 'entropy' })),\n  code: sections.where(s => s.kind === 'code').select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Code sections' })),\n  big: sections.where(s => s.size > 4096).select(s => ({ name: s.name, size: s.size })).as(ui.table({ title: 'Sections over 4096 bytes' })),\n  hex: b.bytes(rodata.address, 256).as(ui.hex({ title: `${rodata.name} @ ${rodata.address}` })),\n  small: b.bytes(rodata.address, 32).as(ui.hex({ title: 'thirty-two bytes' })),\n  picked: ui.json({ title: 'Picked section' }).of(rodata),\n})\n",
+ "problem": null,
+ "tiles": {
+  "ribbon": {
+   "kind": "ribbon",
+   "title": "Sections (width: size, color: entropy)",
+   "value": [
+    {
+     "name": ".note.gnu.build-id",
+     "address": "0x200",
+     "size": 36,
+     "kind": "data",
+     "entropy": 4.081
+    },
+    {
+     "name": ".gnu.hash",
+     "address": "0x228",
+     "size": 76,
+     "kind": "data",
+     "entropy": 4.747
+    },
+    {
+     "name": ".dynsym",
+     "address": "0x278",
+     "size": 480,
+     "kind": "data",
+     "entropy": 1.39
+    },
+    {
+     "name": ".dynstr",
+     "address": "0x458",
+     "size": 291,
+     "kind": "data",
+     "entropy": 4.924
+    },
+    {
+     "name": ".gnu.version",
+     "address": "0x57c",
+     "size": 40,
+     "kind": "data",
+     "entropy": 1.613
+    },
+    {
+     "name": ".gnu.version_r",
+     "address": "0x5a8",
+     "size": 64,
+     "kind": "data",
+     "entropy": 2.621
+    },
+    {
+     "name": ".rela.dyn",
+     "address": "0x5e8",
+     "size": 168,
+     "kind": "data",
+     "entropy": 1.375
+    },
+    {
+     "name": ".rela.plt",
+     "address": "0x690",
+     "size": 264,
+     "kind": "data",
+     "entropy": 1.191
+    },
+    {
+     "name": ".init",
+     "address": "0x1000",
+     "size": 27,
+     "kind": "code",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "address": "0x1020",
+     "size": 192,
+     "kind": "code",
+     "entropy": 3.486
+    },
+    {
+     "name": ".plt.got",
+     "address": "0x10e0",
+     "size": 8,
+     "kind": "code",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "address": "0x10f0",
+     "size": 843,
+     "kind": "code",
+     "entropy": 5.837
+    },
+    {
+     "name": ".fini",
+     "address": "0x143c",
+     "size": 13,
+     "kind": "code",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "address": "0x2000",
+     "size": 16,
+     "kind": "rodata",
+     "entropy": 3.5
+    },
+    {
+     "name": ".eh_frame",
+     "address": "0x2010",
+     "size": 4,
+     "kind": "rodata",
+     "entropy": -0.0
+    },
+    {
+     "name": ".init_array",
+     "address": "0x3df8",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "address": "0x3e00",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".dynamic",
+     "address": "0x3e08",
+     "size": 448,
+     "kind": "data",
+     "entropy": 1.445
+    },
+    {
+     "name": ".got",
+     "address": "0x3fc8",
+     "size": 32,
+     "kind": "data",
+     "entropy": -0.0
+    },
+    {
+     "name": ".got.plt",
+     "address": "0x3fe8",
+     "size": 112,
+     "kind": "data",
+     "entropy": 1.392
+    },
+    {
+     "name": ".data",
+     "address": "0x4058",
+     "size": 8,
+     "kind": "data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".bss",
+     "address": "0x4060",
+     "size": 4224,
+     "kind": "bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "libtlv.so.2.4.0"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "45f5f920e762c347"
+  },
+  "entropy": {
+   "kind": "bars",
+   "title": "Entropy per section",
+   "value": [
+    {
+     "name": ".note.gnu.build-id",
+     "entropy": 4.081
+    },
+    {
+     "name": ".gnu.hash",
+     "entropy": 4.747
+    },
+    {
+     "name": ".dynsym",
+     "entropy": 1.39
+    },
+    {
+     "name": ".dynstr",
+     "entropy": 4.924
+    },
+    {
+     "name": ".gnu.version",
+     "entropy": 1.613
+    },
+    {
+     "name": ".gnu.version_r",
+     "entropy": 2.621
+    },
+    {
+     "name": ".rela.dyn",
+     "entropy": 1.375
+    },
+    {
+     "name": ".rela.plt",
+     "entropy": 1.191
+    },
+    {
+     "name": ".init",
+     "entropy": 4.236
+    },
+    {
+     "name": ".plt",
+     "entropy": 3.486
+    },
+    {
+     "name": ".plt.got",
+     "entropy": 2.75
+    },
+    {
+     "name": ".text",
+     "entropy": 5.837
+    },
+    {
+     "name": ".fini",
+     "entropy": 3.239
+    },
+    {
+     "name": ".rodata",
+     "entropy": 3.5
+    },
+    {
+     "name": ".eh_frame",
+     "entropy": -0.0
+    },
+    {
+     "name": ".init_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".fini_array",
+     "entropy": 1.061
+    },
+    {
+     "name": ".dynamic",
+     "entropy": 1.445
+    },
+    {
+     "name": ".got",
+     "entropy": -0.0
+    },
+    {
+     "name": ".got.plt",
+     "entropy": 1.392
+    },
+    {
+     "name": ".data",
+     "entropy": 1.061
+    },
+    {
+     "name": ".bss",
+     "entropy": 0.0
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "libtlv.so.2.4.0"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "d909d01752052ba4"
+  },
+  "code": {
+   "kind": "table",
+   "title": "Code sections",
+   "value": [
+    {
+     "name": ".init",
+     "size": 27
+    },
+    {
+     "name": ".plt",
+     "size": 192
+    },
+    {
+     "name": ".plt.got",
+     "size": 8
+    },
+    {
+     "name": ".text",
+     "size": 843
+    },
+    {
+     "name": ".fini",
+     "size": 13
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "libtlv.so.2.4.0"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "e51c9915472c4801"
+  },
+  "big": {
+   "kind": "table",
+   "title": "Sections over 4096 bytes",
+   "value": [
+    {
+     "name": ".bss",
+     "size": 4224
+    }
+   ],
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [
+     "libtlv.so.2.4.0"
+    ],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "1223ab458e816adf"
+  },
+  "hex": {
+   "kind": "hex",
+   "title": ".rodata @ 0x2000",
+   "value": null,
+   "error": "Address 0x2000 is outside libtlv.so.2.4.0",
+   "evidence": null,
+   "status": "done",
+   "hash": "528be784f17f1a18"
+  },
+  "small": {
+   "kind": "hex",
+   "title": "thirty-two bytes",
+   "value": null,
+   "error": "Address 0x2000 is outside libtlv.so.2.4.0",
+   "evidence": null,
+   "status": "done",
+   "hash": "8d1448c9fe7672fc"
+  },
+  "picked": {
+   "kind": "json",
+   "title": "Picked section",
+   "value": {
+    "name": ".rodata",
+    "address": "0x2000",
+    "size": 16,
+    "kind": "rodata",
+    "entropy": 3.5
+   },
+   "error": null,
+   "evidence": {
+    "basis": "static",
+    "assumes": {},
+    "files": [],
+    "unchecked": [],
+    "volatile": false
+   },
+   "status": "done",
+   "hash": "394cad11de7d7619"
+  }
+ }
+}
