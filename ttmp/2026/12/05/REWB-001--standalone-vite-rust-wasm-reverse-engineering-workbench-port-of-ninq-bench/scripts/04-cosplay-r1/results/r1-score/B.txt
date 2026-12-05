@@ -1,0 +1,32 @@
+== cell B task E
+-- commits since base
+78dd348 REWB-001 cosplay-B: diary Step 1 has no commit of its own
+2010f59 REWB-001 cosplay-B: diary records commit 7d77515
+7d77515 REWB-001 cosplay-B: eval() in the worker: Runner.eval, App.eval and POST ws/<name>/eval
+-- uncommitted
+-- changed paths
+ .../diary/02-diary-cosplay-B.md                    | 278 +++++++++++++++++++++
+ web/src/test/eval.test.ts                          | 153 ++++++++++++
+ web/src/worker/app.ts                              |   9 +
+ web/src/worker/router.ts                           |   3 +-
+ web/src/worker/runner.ts                           |  23 ++
+ 5 files changed, 464 insertions(+), 2 deletions(-)
+-- outside scope (imports/, golden/, AGENTS.md, other diaries)
+none
+-- diary: ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/diary/02-diary-cosplay-B.md
+steps: 4
+Prompt Context: 3
+What I did: 3
+What didn.t work: 3
+What I learned: 3
+Code review instructions: 3
+verbatim prompt lines: 3
+-- tsc
+tsc exit 0
+-- whole suite (theirs)
+ Test Files  5 passed (5)
+      Tests  133 passed (133)
+-- hidden suite
+      Tests  15 passed (15)
+-- route
+47:    if (eq(rest, ['eval']) && m === 'POST') return app.eval(name, String(body.code ?? ''))

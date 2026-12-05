@@ -34,7 +34,7 @@ QuickJS scripts over a Python binary-analysis engine) into a frontend-only Vite-
 no backend (decision D12): the server's role moves into a Web Worker, scripts keep running in QuickJS (compiled to WASM), and
 object-format parsing, disassembly and the analysis core move to Rust compiled to WebAssembly.
 
-Status: the analysis/design guide is written; implementation (phases P0–P6) has not started.
+Status: the guide is written; P0 is done and P1 is in progress (Section 20 of the guide states each phase; `tasks.md` lists what is open).
 
 - Guide: [design-doc/01-intern-guide-…](./design-doc/01-intern-guide-architecture-analysis-and-implementation-plan-for-the-standalone-vite-rust-wasm-workbench.md)
 - Diary: [diary/01-investigation-diary.md](./diary/01-investigation-diary.md)

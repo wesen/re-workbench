@@ -156,7 +156,7 @@ These terms are used throughout. Each one is explained again where it first matt
 
 | Term | Meaning | Where it lives today |
 |---|---|---|
-| **workspace** | One JavaScript file: a script that ends with `export default ui.bench(...)`. Stored under `<state>/workspaces/<name>.js` (state is `.ninq/` by default). | `tools/ninqlib/bench.py: Workspaces` |
+| **workspace** | One JavaScript file: a script that ends with `export default ui.bench(...)`. Stored under `<state>/workspaces/<name>.js` (state is `.ninq/` by default). A workspace seeded from a preset is named after the preset without its group letter (`j-layout` → `layout`); that name is the one in `golden/ws/<name>.json`, in the tests and in the page's URL (`/#layout`). | `tools/ninqlib/bench.py: Workspaces` |
 | **bench** | What a workspace shows: a title, tiles, and a saved state. | `js/ui.js: ui.bench` |
 | **tile** | One query shown as one widget, e.g. `fn.il('hlil').as(ui.listing())`. | `js/ui.js: tileOf` |
 | **builder** | A tile written as a function of the state, `s => …`. Built alone and rebuilt only when what it read changes. | `bench.py: Runner.build` |
@@ -1113,6 +1113,12 @@ Handlers are grouped by origin (Appendix C): binq's (`run`, `report`, `log`, `pa
 `ui_emit`), and the debugger's (`debug_start`, `debug`), answered by `debug.ts` over the Rust
 emulator (D14).
 
+Beside the host's context there is a second, small, long-lived QuickJS context: `tools.ts`
+(`Tools`, reached through `tools()`). It loads acorn, `rewrite.js`, `store.js` and `shapes.js`
+(`TOOL_LIBS` in `sources.ts`), as `bench.py: Tools` did, and every `reduce`, `diff`, `touches`,
+`normalize`, `readState` and `shapes` call of `app.ts` and `runner.ts` goes through it, one JSON
+call each. This is where a script's reducers run (D11).
+
 ### 17.4 Engine (worker, TypeScript)
 
 ```ts
@@ -1166,6 +1172,15 @@ op('fn.calls', (g, a) => {
   return r.hits.map(x => new Hit(x.h, x.json))
 })
 ```
+
+**While the phases land: `NotPorted` and replay.** An op the worker does not have yet throws
+`NotPorted` (`web/src/worker/engine.ts`; `Engine.node` also records the op in `engine.missing`).
+So does a door handler that needs a later phase, and a read of a file of the machine the
+recordings were made on (`file:/bin/ls`, `host.ts: machine()`). It is not an error and not the
+script's fault. After the run, `App.fallback` (`web/src/worker/app.ts`) replaces the bench's
+`Runner` with a `ReplayRunner` over its recording (`golden/ws/<name>.json`), if the script's body
+still equals the recorded one. The bench then opens from the recording, with the state as it is
+now, under the page's Replay banner, and `bench.replay.missing` (`app.replays`) names the ops.
 
 ### 17.5 Rust core API (wasm-bindgen)
 
@@ -1257,6 +1272,15 @@ The door is synchronous, but `fetch` of a bundled file is not. `vfs.ts` therefor
 run may need: bundled demos and fixtures are fetched into memory when the app starts (they are
 small), and user files are already in OPFS, which has synchronous handles in workers.
 
+The bundle is **one** asset, `bundle.pack`. The Vite plugin `bundlePack()` (`web/vite.config.ts`)
+concatenates the files of `golden/bundle/files.json` in that order: it serves the result in dev
+and emits it at build. `bundle.ts: mountBrowser()` fetches it once and slices it by the sizes in
+`files.json` into `/ninq-state/…`. One URL per file failed twice:
+- imported with `?url`, the dev server parsed extensionless binaries (`proto-stripped`) as
+  JavaScript modules;
+- served from a public folder, `changelog.gz` came back with `Content-Encoding: gzip`, so the
+  browser unpacked it, and the size check failed.
+
 ## 18. Key flows
 
 ### 18.1 Opening a bench
@@ -1293,6 +1317,21 @@ worker: app.dispatch
   response {state, rev, tiles: {code, asm, flow}, rerun: 'tiles', rebuilt: [...]}
 page: accept(out) → merge tiles by hash → rebase() in-flight actions → paint()
 ```
+
+In the port, every page-side change goes through one path, from a legacy widget or a React control
+alike:
+- `bridge.ts: dispatch` → `actions.ts: sendActions` reduces the actions over `selectLocal`, pushes
+  them into `page.inflight`, and sends them with the RTK Query `dispatch` mutation;
+- the answer comes back through `acceptAnswer` → `acceptInto` → `mergeTiles`;
+- `TileBody` redraws a tile whose `drawKey` (its hash) changed.
+
+Nothing writes the bench state directly.
+
+A parameter takes the same path. For example, `params/set` on `firmware`'s `address`:
+- the script's top level declares the parameter (`fmt_param`) but does not read its value, so
+  `touches(changed, scriptReads)` is empty and the script does not run again;
+- the builder `bytes` read `params.address` (through `at.value`), so it alone is rebuilt;
+- the answer is `rerun: 'tiles'`, `rebuilt: ['bytes']`, asserted in `web/src/test/live.test.ts`.
 
 ### 18.3 Dropping a file
 
@@ -1403,7 +1442,7 @@ person-weeks for one engineer who has read this guide.
 - **Exit (met).** All 40 presets open in the browser and all 243 tiles draw (37 widget kinds)
   without an error. Selecting, undo and redo, the four menus, closing and reopening a tile,
   resizing with a gutter and docking a tab by dragging were checked in Chromium with Playwright.
-  `pnpm -C web test`: 92 tests (wire() gives what `server.py: wire()` gave for every recording;
+  `pnpm -C web test`: 92 tests at the end of P0 (run it for today's number; wire() gives what `server.py: wire()` gave for every recording;
   App dispatch, undo, redo, restore, blame and paged queries; the cache helpers; a dispatch that
   changes nothing answers as the original's does).
 - **Known limit of replay.** When a change reaches something the script read, the tiles are not
@@ -1439,10 +1478,16 @@ person-weeks for one engineer who has read this guide.
   state path, which the recorder rewrote to `<state>`: such tiles are hashed again in the test
   with `/ninq-state`. And `ui.check()` verdicts carry the check's duration (`ms`), 0 unless the
   machine is busy, in the original too: the test compares them without it.
-- **Left for the rest of P1:** OPFS persistence (`opfs.ts`), the `rewb-wasm` crate with
-  lzma/xz/bzip2 (today: "not available in the browser yet"), producers (`ui.producer` feeds),
-  `eval()` with `workspace.*` (`ws`, `wss`, `POST /state`), dispatch sequences recorded from
-  the original (task vd3r).
+- **Done since:** the `rewb-wasm` crate (`rust/rewb-wasm`, a wasm32 module with a C ABI, loaded
+  by `rewb.ts`). It decodes lzma/xz and bz2 and encodes bz2 as CPython does, tested against 38
+  vectors recorded from the original (`golden/codec.json`); encoding .xz/.lzma stays unavailable,
+  because other bytes than liblzma's would not be the original's. Also done: `eval()`
+  (`Runner.eval`, `App.eval`, `POST ws/<name>/eval`), ported by a cosplay agent and checked
+  against 15 answers recorded from the original (reference doc 01). On a replayed bench, eval
+  answers with the original's `note` branch, because the script cannot run live yet.
+- **Left for the rest of P1:** OPFS persistence (`opfs.ts`), producers (`ui.producer` feeds),
+  `workspace.*` inside eval (`ws`, `wss`, `POST /state`), dispatch sequences recorded from the
+  original (task vd3r).
 
 ### P2 — Loader, disassembly, whole-binary questions (3 weeks)
 
@@ -1504,6 +1549,10 @@ The original is well tested (245 Python test functions, some parametrized over e
 and its examples carry captured outputs. The port should
 be checked **against the original**, not against expectations re-derived by hand.
 
+`cd web && npx vitest run` (`pnpm test`) runs the port's whole suite in about 15 seconds, and
+`npx tsc -b` type-checks the page and the worker. `cd rust/rewb-wasm && cargo test` runs the Rust
+module's tests. The count grows with every phase: run it rather than trust a number written here.
+
 ### 21.1 Examples as golden tests
 
 `tools/ninqlib/examples/*.js` contain their expected output in a trailing comment
@@ -1527,8 +1576,19 @@ writes `golden/ws/<name>.json`:
 
 plus `golden/info.json` (workspaces and presets, as `GET info`). Paths are written as `<state>`,
 `<original>` and `<repo>`. Keys keep their original order: tile order is the script's, and
-`store.js: diff` compares JSON text. `tools/golden/prepare.sh` does everything from a fresh
-clone: a Python 3.12 environment with the analysis group (`uv sync`), a `gcc` shim when `clang++`
+`store.js: diff` compares JSON text.
+
+A tile's hash is the first 16 hex characters of the SHA-1 of the Python-formatted JSON of
+`[kind, opts, value, error, context, evidence]` (`runner.ts: evaluate`, `pyjson.ts`). A recorded
+hash differs from the worker's in two cases, so the conformance test hashes such tiles again:
+- a value names the state folder (the original hashed its real path; the recorder wrote
+  `<state>`; the worker's path is `/ninq-state`);
+- a `ui.check()` verdict carries a non-zero `ms`, how long the check took.
+
+`tools/golden/prepare.sh` does everything from a fresh
+clone: a Python 3.12 environment with the analysis group (`uv sync --frozen`: a plain sync
+rewrites the import's `uv.lock`, and `imports/` is read-only; `pycparser`, which the lock
+predates, is installed on its own), a `gcc` shim when `clang++`
 cannot link `libstdc++`, the three fixtures the original generates but does not keep (two packet
 captures, made without root by `afpacket_shim.py`; an ESC/P-R job from example 24), then the
 recording (about 40 seconds).

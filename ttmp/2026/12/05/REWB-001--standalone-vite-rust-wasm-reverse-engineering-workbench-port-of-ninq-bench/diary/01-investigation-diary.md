@@ -740,3 +740,207 @@ N/A so far.
 ### Technical details
 - Base `022a2a6`; worktrees share the main repository's object store; Pi has no sandbox (isolation
   is the brief's line only; checked from the sessions afterwards).
+
+## Step 11: P1b — lzma/xz/bz2 in Rust (rewb-wasm), and a docs conformance test
+
+While the cosplay cells ran, I did task 2ulw: the codecs the original's host gets from CPython
+(`lzma.decompress`, `bz2.decompress`, `bz2.compress`; `ninqlib/host.py: do_fmt_codec`) and the
+browser lacks. They are now a small Rust crate, `rust/rewb-wasm`, compiled to a plain wasm32 module
+with a C ABI, the way probe 01 did it (no wasm-bindgen). The worker loads it once with the App
+(`rewb.ts: loadRewb`, `App.ready`) and calls it synchronously from the door, as every door handler
+is synchronous. Before that, I added the docs conformance test I had only checked privately in Step
+9: `GET /ws/<name>/docs` equals the recording for all 40 workspaces.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 3 ("cool, continue. react, rtk-query, all presets.") and Step 8.
+**Assistant interpretation:** Continue the phases; P1b's Rust crate is next on the task list.
+**Inferred user intent:** A complete port, with the binary analysis in Rust/WASM.
+**Commit (code):** 8f42ce7 — "REWB-001: test that every bench's docs (GET /docs) equal the recording's";
+23861bd — "REWB-001 P1b: lzma/xz/bz2 codecs in Rust (rust/rewb-wasm, wasm32, C ABI) for fmt_codec"
+
+### What I did
+- `tools/golden/record_codecs.py` calls the original's own `NinqHost.do_fmt_codec` (the method, with
+  a stand-in `self`) on 38 inputs. Its answers go to `golden/codec.json`, so the error messages are
+  the original's too. The inputs:
+  - for each of empty, short, repetitive text and noise: decode as .xz, as .xz through `lzma`, as
+    .lzma (FORMAT_ALONE) and as .bz2, plus encode with each codec;
+  - two concatenated streams (with and without padding);
+  - truncated input, garbage, empty input, and a stream followed by junk.
+- `rust/rewb-wasm/src/lib.rs`:
+  - `rewb_alloc`/`rewb_free`/`rewb_out_ptr`/`rewb_out_len`/`rewb_version`/`rewb_codec`;
+  - lzma-rs for .xz and .lzma, and libbz2-rs-sys (through `bzip2` 0.6, its default backend) for bz2;
+  - a `cargo test` that reads `golden/codec.json`.
+- `rust/build.sh` builds the module and copies it to `web/src/worker/wasm/rewb_wasm.wasm` (committed).
+- `web/src/worker/rewb.ts` loads the module and checks its version. `codec.ts` sends lzma/xz/bz2 to
+  it, `bench.worker.ts` fetches it via `?url`, and `testApp()` reads it from disk.
+- `web/src/test/codec.test.ts`: the 38 vectors through `fmtCodec`, plus a workspace script that
+  decodes .xz (two streams), .lzma and .bz2 through `ninq/fmt` → door → Rust.
+
+### Why
+- The original's answers are the specification, error text included. Recording them from the
+  original's own method was cheaper than reading CPython's and liblzma's sources for every edge case.
+- The wasm is committed because the web app should build with `pnpm` alone. `rust/build.sh` and the
+  version check keep it honest.
+
+### What worked
+- `cargo test --release`: `test result: ok. 1 passed` (all 38 vectors).
+- vitest `codec.test.ts`: `Tests 39 passed (39)`. Whole suite: `Test Files 5 passed (5)`, `Tests 155 passed (155)`.
+- `vite build` emits `dist/assets/rewb_wasm-D7pvu2Ua.wasm 165.25 kB │ gzip: 58.43 kB` beside the
+  503 KB QuickJS module.
+- In Chromium (dev server, Playwright), a new workspace decoded a two-stream .bz2, encoded it, and
+  decoded it again in the page's worker: tile `{"text": "first stream\nsecond stream\n"}`, 70 ms for
+  create + run.
+- bz2 encoding gives the same bytes as CPython's `bz2.compress` (libbz2-rs-sys is a faithful port).
+
+### What didn't work
+- `bzip2 = { version = "0.6", default-features = false, features = ["libbz2-rs-sys"] }` →
+  `package rewb-wasm depends on bzip2 with feature libbz2-rs-sys but bzip2 does not have that feature`
+  (0.6 uses `dep:` syntax; the pure-Rust backend is simply the default). Fixed with `bzip2 = "0.6"`.
+- First decoder: `"xz" "decode" "two .xz streams": got Err("Corrupt input data")`, also with padding
+  and with trailing junk. `lzma_rs::xz_decompress` wants the stream alone: bytes after it are an error.
+  Fixed by finding the stream's end first (`xz_stream_end`: the 12-byte footer ends with "YZ" and the
+  header's flags, and its CRC32 is checked).
+
+### What I learned
+- CPython's `lzma.decompress` decodes stream after stream and stops quietly at data that is not a
+  stream, but only after the first one: garbage first is an error, garbage later is ignored. Padding
+  between .xz streams ends the decoding too, at the first stream (`two .xz streams with padding` →
+  `first stream\n` only). `bz2.decompress` behaves the same way. My first guess (allow padding,
+  error on leftover junk) was wrong on both points; the recordings settled it.
+- liblzma's FORMAT_AUTO tells .lzma from garbage with a strict header check (properties < 225, a
+  dictionary size of 2^n or 2^n + 2^(n−1), size < 2^38 or unknown). `alone_header_ok` copies it,
+  so garbage gives "Input format not supported by decoder", as in the original.
+
+### What was tricky to build
+- Making a pull-style Rust decoder report how much input it consumed. For .lzma, a `Cursor` used
+  as `BufRead` has no read-ahead, so `position()` is exact. For .xz the footer search gives the end.
+  For bz2 the low-level `Decompress` reports `total_in`.
+
+### What warrants a second pair of eyes
+- `xz_stream_end` picks the first offset whose footer matches its CRC. In principle a footer-shaped
+  12 bytes inside compressed data could match: the CRC makes that about 2^-32 per candidate, and the
+  decoder would then fail rather than give wrong bytes.
+- The decompression limit (`FMT_MAX * 4`) is a browser-side difference: `lzma.decompress` has none.
+
+### What should be done in the future
+- Encoding .xz/.lzma: only if an encoder that writes liblzma's bytes turns up (or the original's
+  answers stop being the specification for encoders).
+- The crate grows into the P2 core (object + iced-x86 from probe 01) behind the same ABI.
+
+### Code review instructions
+- Start at `rust/rewb-wasm/src/lib.rs` (`codec_call`, `lzma_decode`, `xz_stream_end`, `bz2_one`), then
+  `web/src/worker/rewb.ts` and `codec.ts: fmtCodec`.
+- Validate: `rust/build.sh --test`; `cd web && npx vitest run src/test/codec.test.ts`; re-record with
+  `.venv-golden/bin/python -I tools/golden/record_codecs.py` (must give the same file).
+
+### Technical details
+- Module exports: `memory, rewb_alloc, rewb_free, rewb_out_ptr, rewb_out_len, rewb_version,
+  rewb_codec`. It has no imports. Return code 0 means the bytes are in the out buffer; 1 means an
+  error message is there.
+- Codec ids: lzma 1, xz 2, bz2 3; mode: decode 0, encode 1.
+
+## Step 12: Cosplay round 1 — results, merges, and the guide fixed where the agents stumbled
+
+All four cells finished at 15:58, 4–8 minutes after the start, each with its work committed and a
+diary in the AGENTS.md format. Both `eval()` ports (B high, D low) pass the hidden suite, 15/15. The
+intern answers score 9.0 (A, high) and 9.5 (C, low) of 10 against the key. Thinking `low` did as well
+as `high`; the tasks were too easy to tell the two apart. The full write-up is
+`reference/01-cosplay-round-1-pi-deepseek-4-1-flash-low-and-high.md`. I merged B's port and the
+answers, and preserved every cell's diary on this branch. The friction the cells reported went into
+the guide, the ticket index and the web README.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 8 (the cosplay request) and Step 9 ("Subagents also should
+commit their own diary").
+**Assistant interpretation:** Score the cells, report whether the agents got their work done, and keep
+their own records.
+**Inferred user intent:** Know whether cheap agents can carry this repository's work, and improve
+what they meet first.
+**Commit (code):** c73705c — merge of cosplay-B's eval() port; 24e07bc — merge of cosplay-A and
+cosplay-C; 42e27ed — cosplay-D's diary and probe
+
+### What I did
+- `scripts/04-cosplay-r1/03-score-r1.sh` (written before any cell finished) records each cell's:
+  - commits, uncommitted files, changed paths, and anything outside scope;
+  - diary sections;
+  - for E: tsc, the cell's whole suite, and the hidden suite.
+- `04-isolation-r1.sh` runs the kit's Pi extractor, then searches commands and reads for the main
+  checkout, the coordinator folder, other worktrees and ref enumeration. All four are clean.
+- Scored the two answer files by hand against `results/q-answer-key.md`.
+- Merged B with `--no-ff` (c73705c). On main, tsc is clean, the whole suite passes (`Test Files 6
+  passed (6)`, `Tests 173 passed (173)`), and so does the hidden suite (`Tests 15 passed (15)`).
+- Merged A and C (24e07bc, documents only). Took D's diary and probe without its duplicate code (42e27ed).
+- Copied briefs, policy, hidden evaluators, key, scores and session metrics into the ticket's
+  `scripts/04-cosplay-r1/`.
+- Guide changes, from the cells' friction lists:
+  - §2: preset id against workspace name.
+  - §17.3: `tools.ts`.
+  - §17.4: `NotPorted` → `App.fallback` → `ReplayRunner`.
+  - §17.6: `bundle.pack` and both reasons it is one file.
+  - §18.2: the page's single path for a change, and the `params/set` case.
+  - §20: P0's 92 is a P0 count; P1's "done since" (codecs, eval).
+  - §21: how to run the suites.
+  - §21.2: the hash, its two differences, and `--frozen`.
+- `index.md` status corrected; README's "Section 23" fixed.
+- Tasks roml (D11 on the page) and c2gj (round 2).
+
+### Why
+- A cell's diary is that agent's record, and AGENTS.md says the subagent commits it. Merging the
+  branches (or checking out D's files unchanged) keeps their commits and text as they wrote them.
+- The friction lists are the round's most useful output for the repository. Both Q cells
+  independently missed the same four facts in the guide.
+
+### What worked
+- The brief + AGENTS.md was enough for diary and commit discipline in all four cells, with no
+  reminder. Each cell quoted its brief verbatim, used the step format, and recorded its commit hash in
+  a later diary commit.
+- `pnpm install --frozen-lockfile --offline` in each worktree; no cell needed network beyond the model.
+- Cell A wrote a citation checker on its own initiative (`scripts/03-cosplay-A-check-citations`),
+  and it caught four of A's own wrong line numbers.
+
+### What didn't work
+- My scorer looked for `cosplay-$x-answers.md` with a lower-case letter and reported "answers:
+  MISSING" for A and C. The files were there (`cosplay-A-answers.md`); fixed to `$X` and re-run.
+- Parallel cells cannot follow "next free number" for diaries: all four took 02.
+
+### What I learned
+- On well-specified tasks in this repository, DeepSeek 4.1 Flash at `low` is enough. Cell C (low)
+  wrote the best friction list, including three stale facts (README "Section 23", index status, the
+  92-test count).
+- C's item 9 is a real design gap. D11 runs reducers in QuickJS because the purity check is no
+  sandbox, but the page reduces in-flight actions natively (`reduceAll`), so the same reducer runs as
+  page JavaScript. That is task roml.
+- B (high) was the only cell to report a difference it could not remove: eval on a replayed bench
+  takes the `note` branch. D (low) did not mention it.
+
+### What was tricky to build
+- Telling convergence from contamination: B's and D's ports share a line and a comment. The comment
+  is `bench.py:771` verbatim, and the route line copies the base's `PUT script` line.
+
+### What warrants a second pair of eyes
+- The Q scores are mine, against my key; Q3 and Q4 were judged partial when one of two reasons was
+  missing.
+- The guide's new §17.4 paragraph describes the replay mechanism as it is today; it should shrink as
+  phases land.
+
+### What should be done in the future
+- Round 2 (task c2gj): harder tasks whose answer is not in the brief; the brief assigns each cell's
+  diary number.
+- Task roml: decide where the page's reducers run.
+
+### Code review instructions
+- `reference/01-cosplay-round-1-…md` for the results.
+- `scripts/04-cosplay-r1/` to re-run: `01-record-eval-oracle.py` (needs a state copy),
+  `02-launch-r1.sh`, `03-score-r1.sh`, `04-isolation-r1.sh`.
+- `git diff 42e27ed -- ttmp/*/design-doc web/README.md ttmp/*/index.md` for the guide fixes
+  (after this step's commit).
+
+### Technical details
+- Session metrics (`results/session-summary.json`):
+
+  | Cell | Minutes | Tool calls | Output tokens | Cache-read tokens |
+  |---|---:|---:|---:|---:|
+  | A | 4.4 | 68 | 34 097 | 5.09 M |
+  | B | 6.4 | 81 | 37 196 | 5.01 M |
+  | C | 3.9 | 70 | 24 758 | 4.42 M |
+  | D | 7.7 | 86 | 39 110 | 5.23 M |

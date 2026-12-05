@@ -1,0 +1,21 @@
+== cell C task Q
+-- commits since base
+81433c0 REWB-001 cosplay-C: diary records the answers commit
+a0abe1e REWB-001 cosplay-C: ten questions answered from the repo, with friction notes for the guide
+-- uncommitted
+-- changed paths
+ .../diary/02-diary-cosplay-c.md                    | 211 ++++++++++++++++++++
+ .../various/cosplay-C-answers.md                   | 220 +++++++++++++++++++++
+ 2 files changed, 431 insertions(+)
+-- outside scope (imports/, golden/, AGENTS.md, other diaries)
+none
+-- diary: ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/diary/02-diary-cosplay-c.md
+steps: 4
+Prompt Context: 2
+What I did: 2
+What didn.t work: 2
+What I learned: 2
+Code review instructions: 2
+verbatim prompt lines: 2
+-- answers: /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r1-c/ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/various/cosplay-C-answers.md
+2516 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r1-c/ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/various/cosplay-C-answers.md

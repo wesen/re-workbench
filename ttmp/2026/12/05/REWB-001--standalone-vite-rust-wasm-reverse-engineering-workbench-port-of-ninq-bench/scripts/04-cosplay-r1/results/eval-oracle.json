@@ -1,0 +1,197 @@
+[
+ {
+  "name": "firmware",
+  "code": "return 1 + 1",
+  "ok": true,
+  "answer": {
+   "value": 2,
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "firmware",
+  "code": "log('hello'); return [1, 2, 3].map(x => x * 2)",
+  "ok": true,
+  "answer": {
+   "value": [
+    2,
+    4,
+    6
+   ],
+   "logs": [
+    "hello"
+   ],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "firmware",
+  "code": "return image.map()",
+  "ok": true,
+  "answer": {
+   "value": [
+    {
+     "at": 4240,
+     "end": 5275,
+     "size": 1035
+    },
+    {
+     "at": 8192,
+     "end": 8288,
+     "size": 96
+    },
+    {
+     "at": 16384,
+     "end": 16400,
+     "size": 16
+    }
+   ],
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "firmware",
+  "code": "return at.value",
+  "ok": true,
+  "answer": {
+   "value": 4240,
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "firmware",
+  "code": "return ui.state().params ?? null",
+  "ok": true,
+  "answer": {
+   "value": null,
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "firmware",
+  "code": "return same",
+  "ok": true,
+  "answer": {
+   "value": true,
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "files",
+  "code": "return { n: 3, s: 'text', list: [true, null, 1.5] }",
+  "ok": true,
+  "answer": {
+   "value": {
+    "n": 3,
+    "s": "text",
+    "list": [
+     true,
+     null,
+     1.5
+    ]
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "files",
+  "code": "throw new Error('nope')",
+  "ok": true,
+  "answer": {
+   "error": "nope\n  at eval:1",
+   "logs": [],
+   "changed": []
+  }
+ },
+ {
+  "name": "files",
+  "code": "return (",
+  "ok": false,
+  "error": "The code does not parse: SyntaxError: Unexpected token (1:8)"
+ },
+ {
+  "name": "files",
+  "code": "const x = 1\nconst y = 2\nreturn notDefined + x + y",
+  "ok": true,
+  "answer": {
+   "error": "'notDefined' is not defined\n  at eval:3",
+   "logs": [],
+   "changed": []
+  }
+ },
+ {
+  "name": "scan",
+  "code": "return ui.table({ title: 'T' }).of([{ a: 1 }, { a: 2 }])",
+  "ok": true,
+  "answer": {
+   "value": {
+    "widget": "table",
+    "value": [
+     {
+      "a": 1
+     },
+     {
+      "a": 2
+     }
+    ]
+   },
+   "logs": [],
+   "changed": [],
+   "evidence": {
+    "basis": "static",
+    "assumes": []
+   }
+  }
+ },
+ {
+  "name": "state",
+  "code": "return 6 * 7",
+  "ok": true,
+  "answer": {
+   "value": 42,
+   "logs": [],
+   "changed": [],
+   "evidence": null
+  }
+ },
+ {
+  "name": "broken",
+  "code": "return 40 + 2",
+  "ok": true,
+  "answer": {
+   "value": 42,
+   "logs": [],
+   "note": "The workspace script failed, so this ran without it: the script broke\n  at broken.js:2",
+   "changed": []
+  }
+ },
+ {
+  "name": "broken",
+  "code": "return missingThing",
+  "ok": true,
+  "answer": {
+   "error": "'missingThing' is not defined\n  at broken.js:2",
+   "scriptProblem": "the script broke\n  at broken.js:2",
+   "logs": []
+  }
+ },
+ {
+  "name": "nope",
+  "code": "return 1",
+  "ok": false,
+  "error": "There is no workspace 'nope'"
+ }
+]

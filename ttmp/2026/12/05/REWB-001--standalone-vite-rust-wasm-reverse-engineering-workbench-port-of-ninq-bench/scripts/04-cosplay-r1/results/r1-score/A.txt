@@ -1,0 +1,22 @@
+== cell A task Q
+-- commits since base
+4024701 REWB-001 cosplay-A: record the answers commit hash in the diary
+3e6e06a REWB-001 cosplay-A: ten intern answers with the line that shows each, and what the guide made hard
+-- uncommitted
+-- changed paths
+ .../diary/02-diary-cosplay-A.md                    | 242 +++++++++++++++++++
+ .../scripts/03-cosplay-A-check-citations           |  69 ++++++
+ .../various/cosplay-A-answers.md                   | 262 +++++++++++++++++++++
+ 3 files changed, 573 insertions(+)
+-- outside scope (imports/, golden/, AGENTS.md, other diaries)
+none
+-- diary: ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/diary/02-diary-cosplay-A.md
+steps: 3
+Prompt Context: 3
+What I did: 3
+What didn.t work: 3
+What I learned: 3
+Code review instructions: 3
+verbatim prompt lines: 3
+-- answers: /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r1-a/ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/various/cosplay-A-answers.md
+2529 /home/manuel/code/wesen/2026-12-05--re-workbench-worktrees/cosplay-r1-a/ttmp/2026/12/05/REWB-001--standalone-vite-rust-wasm-reverse-engineering-workbench-port-of-ninq-bench/various/cosplay-A-answers.md

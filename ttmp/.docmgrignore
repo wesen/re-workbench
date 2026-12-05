@@ -2,3 +2,6 @@
 .git/
 _templates/
 _guidelines/
+# REWB-001: experiment material (briefs, keys) and an agent's answers file kept as it wrote it, not docmgr documents
+04-cosplay-r1
+cosplay-C-answers.md

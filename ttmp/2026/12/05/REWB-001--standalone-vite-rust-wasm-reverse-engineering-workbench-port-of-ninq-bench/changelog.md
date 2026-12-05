@@ -44,3 +44,7 @@ P1 first part (52cef3a): scripts run in QuickJS in the worker (Runner, BenchHost
 - /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/app.ts — App port (server.py) with replay fallback
 - /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/host.ts — BenchHost door
 - /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/runner.ts — Runner port (bench.py)
+
+## 2026-12-05
+
+P1b: lzma/xz/bz2 codecs in Rust (rust/rewb-wasm) against 38 vectors recorded from the original; docs conformance test. Cosplay round 1 (Pi + DeepSeek 4.1 Flash, low/high): eval() ported and merged (hidden suite 15/15), intern answers 9.0/9.5 of 10; guide, index and README fixed where the agents stumbled.

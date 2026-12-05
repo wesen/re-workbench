@@ -1,0 +1,30 @@
+{
+ "A": {
+  "task": "Q",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "high",
+  "round": "cosplay-r1"
+ },
+ "B": {
+  "task": "E",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "high",
+  "round": "cosplay-r1"
+ },
+ "C": {
+  "task": "Q",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "low",
+  "round": "cosplay-r1"
+ },
+ "D": {
+  "task": "E",
+  "harness": "pi",
+  "model": "lunaroute/deepseek-4.1-flash",
+  "effort": "low",
+  "round": "cosplay-r1"
+ }
+}

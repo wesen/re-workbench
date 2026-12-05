@@ -1,6 +1,6 @@
 # web/ — the standalone ninq bench (React + Redux Toolkit + RTK Query, Vite)
 
-Phases 0 and 1 of REWB-001 (see `ttmp/2026/12/05/REWB-001--…/design-doc/01-…md`, Part II and Section 23).
+Phases 0 and 1 of REWB-001 (see `ttmp/2026/12/05/REWB-001--…/design-doc/01-…md`: Part II for the design, Section 20 for the phases).
 
 ```sh
 pnpm install

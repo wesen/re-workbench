@@ -1,0 +1,72 @@
+{
+ "A": {
+  "minutes": 4.4,
+  "toolCalls": 68,
+  "byTool": {
+   "bash": 50,
+   "read": 13,
+   "write": 4,
+   "edit": 1
+  },
+  "commands": 50,
+  "interpreterRuns": 5,
+  "skills": [],
+  "tokens": {
+   "input": 3168,
+   "output": 34097,
+   "cacheRead": 5091456
+  }
+ },
+ "B": {
+  "minutes": 6.4,
+  "toolCalls": 81,
+  "byTool": {
+   "bash": 62,
+   "read": 6,
+   "write": 8,
+   "edit": 5
+  },
+  "commands": 62,
+  "interpreterRuns": 5,
+  "skills": [],
+  "tokens": {
+   "input": 5029,
+   "output": 37196,
+   "cacheRead": 5009152
+  }
+ },
+ "C": {
+  "minutes": 3.9,
+  "toolCalls": 70,
+  "byTool": {
+   "bash": 47,
+   "read": 21,
+   "write": 2
+  },
+  "commands": 47,
+  "interpreterRuns": 4,
+  "skills": [],
+  "tokens": {
+   "input": 2988,
+   "output": 24758,
+   "cacheRead": 4423936
+  }
+ },
+ "D": {
+  "minutes": 7.7,
+  "toolCalls": 86,
+  "byTool": {
+   "bash": 76,
+   "edit": 5,
+   "write": 5
+  },
+  "commands": 76,
+  "interpreterRuns": 3,
+  "skills": [],
+  "tokens": {
+   "input": 4486,
+   "output": 39110,
+   "cacheRead": 5226752
+  }
+ }
+}
