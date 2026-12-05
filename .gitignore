@@ -1,0 +1,6 @@
+build/
+.venv-golden/
+node_modules/
+dist/
+.playwright-mcp/
+*.tsbuildinfo
