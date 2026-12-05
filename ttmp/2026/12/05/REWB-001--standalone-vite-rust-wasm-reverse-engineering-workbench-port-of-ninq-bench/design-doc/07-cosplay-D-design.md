@@ -141,3 +141,33 @@ assuming anything.
 
 **One thing the plan changes.** A `/state` script edit on a bench that is answered from its recording cannot give the
 recomputed tiles the original's run gives, so those cases moved to a live bench and the limitation is reported.
+
+## Report
+
+**What made the 36 pass.** One synchronous body per change, so `do_ws` answers with a value through the door
+(`app.ts:363-660`); the nested/fresh/main split of runs, because the snippet's own Runner cannot be re-entered
+(`app.ts:280-333`); and `runForEval` handing the eval host its answer fields, as `Runner.reset` would have emptied
+them. Every case here is an instance of a recorded step: `name`/`script`/`state`/`layout`/`tiles`/`tile`/`docs`/
+`history`/`blame`, `setParam`, `dispatch` with `why`, `undo`/`redo`/`restore`, `select`, `close`, `run`, `write`/
+`edit`/`addTile`/`removeTile`, the errors, `workspaces.list/presets/create/open`, and the six `mutate` ops — all in
+`scripts/06-cosplay-D-ws/03-answers.json`. **Not covered by mine:** `workspace.run()` on `files` (mine ran it on
+`state` and `first-bench`), `workspace.tiles()` on `scan`, a snippet that mixes the answer's own `log()` with a
+`workspace.run()`, `workspaces.create({preset})`, and `addTile`/`removeTile` *followed by* `tiles()` in one snippet.
+
+**Still wrong, missing or fragile.** `runForEval` (`app.ts:315-333`) does not hand over the fresh runner's `context`,
+so the bench's `canRefresh` (`runner.ts`) is false right after a `workspace.run()`: the next change queues a refresh
+where the original builds tiles inline (`out.tiles` can differ, not the answer). `runMainNow` (`app.ts:303-312`) is
+synchronous and cannot fetch a recording, so a script edit followed by a follow-up dispatch on a *replayed* bench
+computes live. For a replayed run the adopted evidence is synthesised with empty `files`/`unchecked`
+(`app.ts:326-331`), so a `report()`-style answer that names them would differ. `nestedHost` (`app.ts:102`) is one
+field on the App, not per host. `preview` (`app.ts:813`) is only exercised on JSON-able values. The `blame` route
+still drops `query.paths` (`router.ts:44`) even though `App.blame` now takes them.
+
+**The review item that changed the implementation** was the first: without handing the eval's host the run's answer
+fields, `files: return workspace.run()` would have answered `evidence: null` where the original says
+`{'basis': 'static', 'assumes': []}`, and any `log()` before the run would have stayed in the answer. The third
+(replayed benches) is why `scan: workspace.tiles()` answers at all rather than with engine errors.
+
+**What cost the most time** was the orphaned job queue: the original's `work_loop` thread drains `jobs` between
+steps, invisibly, so my recording was made with tiles recomputed while the port's were still `stale` — it surfaced
+only as `status: "stale"` and `gen` mismatches. Second: the read-only, non-pristine state copy.

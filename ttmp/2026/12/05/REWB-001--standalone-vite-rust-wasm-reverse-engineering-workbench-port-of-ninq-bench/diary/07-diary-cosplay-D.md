@@ -261,3 +261,35 @@ Left out on purpose: `apply()` (still `NOT_YET.apply`), producers/`emit`, the ag
 `null`), OPFS persistence, `PUT ws/<name>/script` still going through `writeScript`. A `/state` script edit on a
 bench that is answered from its recording cannot produce the recomputed tiles the original's run gives; the tests
 use live benches for those.
+
+## Step 6: The hidden acceptance suite, explained
+
+The coordinator ran a hidden suite of 30 `eval()` snippets and 6 `App.mutate` bodies against `ac30192`: 36 of 36
+passed, with `npx tsc -b` clean and the 178-test suite passing. I added a "Report" section to the design note saying
+what carried those cases, what my own tests missed, and what is still fragile.
+
+### Evidence and commits
+
+- The suite's cases, read against `scripts/06-cosplay-D-ws/03-answers.json`: every one is an instance of a step I
+  recorded, except `workspace.run()` on `files`, `workspace.tiles()` on `scan`, a snippet mixing `log()` with a run,
+  `workspaces.create({preset})`, and `addTile`/`removeTile` followed by `tiles()` in one snippet.
+- The three failures the recording test caught in turn 2 map onto the suite's cases: the `gen` hand-over
+  (`app.ts:315-333`), the answer key order (`app.ts:612`), and `infoFor`'s non-nested run (`app.ts:344-347`).
+
+### Noteworthy decisions or failures
+
+- Known-fragile, written into the note with `path:line`: the fresh runner's `context` is not handed over after a
+  `workspace.run()` (so `canRefresh` is false and the next change queues a refresh); `runMainNow` cannot fetch a
+  recording; the adopted evidence for a replayed run has empty `files`/`unchecked`; `nestedHost` is one field per
+  App; `preview` is only exercised on JSON-able values; the `blame` route still drops `query.paths`.
+- The review item that changed the implementation was the first (the run empties the eval's host): without it
+  `files: return workspace.run()` answers `evidence: null` instead of `{'basis': 'static', 'assumes': []}`.
+- The costliest thing was the original's background `work_loop` thread, which drains the job queue between my
+  recording steps: it made the original's tiles `done` where the port's were `stale`, and only showed up as
+  `status` and `gen` mismatches. Second: the read-only shared state copy (`toy.build` `PermissionError`) and the
+  state earlier runs had written into it.
+
+### Remaining requirements and next action
+
+No code changes this turn. If the port is picked up again: hand the fresh runner's `context` over in `runForEval`,
+and pass `query.paths` in the `blame` route.
