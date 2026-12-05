@@ -201,10 +201,11 @@ check that the evidence resolves belong to one another.
 **Assistant interpretation:** One commit on this worktree's branch, message starting `REWB-001
 cosplay-A:`.
 **Inferred user intent:** The finished work in the last commit, easy to find and review.
+**Commit (code):** 3e6e06a — "REWB-001 cosplay-A: ten intern answers with the line that shows each, and what the guide made hard"
 
 ### What I did
 - `git add` the ticket's `various/cosplay-A-answers.md`, `diary/02-diary-cosplay-A.md` and
-  `scripts/03-cosplay-A-check-citations`; committed.
+  `scripts/03-cosplay-A-check-citations`; committed 3e6e06a (three new files, nothing else staged).
 - Re-ran `python3 scripts/03-cosplay-A-check-citations` after the last edit to the answers file
   (the `pyjson.ts:1-3` → `:1-2` fix): still exit 0.
 
