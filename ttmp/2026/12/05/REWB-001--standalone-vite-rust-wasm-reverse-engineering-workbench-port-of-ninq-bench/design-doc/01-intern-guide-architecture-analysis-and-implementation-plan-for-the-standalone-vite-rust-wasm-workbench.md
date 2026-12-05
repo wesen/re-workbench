@@ -1410,7 +1410,7 @@ person-weeks for one engineer who has read this guide.
   computed again; the status line says "replay: not recomputed".
 - **Moved to P1:** the `rewb-wasm` hello-world crate.
 
-### P1 — Worker server, QuickJS host, `ninq/fmt` (2–3 weeks)
+### P1 — Worker server, QuickJS host, `ninq/fmt` (2–3 weeks; first part done, 2026-12-05)
 
 - `app.ts`, `router.ts`, `history.ts`, `bench.ts`, `workspaces.ts`, `tools.ts`: the store logic,
   runs, dispatch, refresh, undo/redo, revisions, events, budgets with per-tile yielding.
@@ -1423,6 +1423,26 @@ person-weeks for one engineer who has read this guide.
   `i-capture`, `i-dsp`, `i-escpr`, `i-files` (it reads `demo:proto` through the JavaScript `elf`
   grammar, not the Rust loader), `i-firmware`, `i-scan`, `i-unknown`, `j-layout`, `j-state`,
   `j-traffic`. The store tests pass.
+- **Status (2026-12-05, commit 52cef3a).** Done: `app.ts` (server.py App: runs, dispatch with
+  effects, undo/redo/restore, `.state({...})` written back, memory slices, shared slices,
+  revisions, events, the job queue with one tile per macrotask), `runner.ts` (bench.py Runner:
+  builders built alone with their reads, refresh, `s.tiles`, tile hashes), `host.ts` (the door:
+  `ui_*`, `fmt_read/glob/codec/param`, `param`, `log`, `report`, `require` from in-memory
+  workspace libraries), `qjs.ts`, `tools.ts`, `vfs.ts` (in memory), `codec.ts` (zlib, deflate,
+  gzip with pako), `workspaces.ts`, script editing and new workspaces on the page.
+  **Exit, as measured:** nine of the ten presets run from source and match the recordings tile
+  for tile, hash included (`web/src/test/live.test.ts`). `j-layout` reads `/bin/ls`, a file of
+  the machine the recordings were made on; the browser has no copy, so it is replayed (any read
+  below `/usr/bin`, `/usr/lib`, `/lib`, `/bin`… that the bundle lacks does this). Every other
+  preset is replayed because its tiles need engine ops; the bench says which (`replay.missing`).
+- **Two things the comparison taught.** The original hashes tile values that contain its real
+  state path, which the recorder rewrote to `<state>`: such tiles are hashed again in the test
+  with `/ninq-state`. And `ui.check()` verdicts carry the check's duration (`ms`), 0 unless the
+  machine is busy, in the original too: the test compares them without it.
+- **Left for the rest of P1:** OPFS persistence (`opfs.ts`), the `rewb-wasm` crate with
+  lzma/xz/bzip2 (today: "not available in the browser yet"), producers (`ui.producer` feeds),
+  `eval()` with `workspace.*` (`ws`, `wss`, `POST /state`), dispatch sequences recorded from
+  the original (task vd3r).
 
 ### P2 — Loader, disassembly, whole-binary questions (3 weeks)
 

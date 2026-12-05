@@ -33,3 +33,14 @@ P0 done: web/ (Vite + React + Redux Toolkit/RTK Query) with a bench worker that 
 - /home/manuel/code/wesen/2026-12-05--re-workbench/tools/golden/record.py — Golden recorder
 - /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/app/benchApi.ts — RTK Query over the worker
 - /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/app.ts — Bench worker App (replay)
+
+## 2026-12-05
+
+P1 first part (52cef3a): scripts run in QuickJS in the worker (Runner, BenchHost, App ported); 9 ninq/fmt presets computed live match the recordings tile for tile, hash included; the other 31 are replayed with a stated reason; script editing and new workspaces on the page; bundle.pack; release-sync wasm only. Also: AGENTS.md, first commits on rewb-001/standalone-port.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/test/live.test.ts — conformance against the recordings
+- /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/app.ts — App port (server.py) with replay fallback
+- /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/host.ts — BenchHost door
+- /home/manuel/code/wesen/2026-12-05--re-workbench/web/src/worker/runner.ts — Runner port (bench.py)

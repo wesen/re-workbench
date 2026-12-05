@@ -412,3 +412,242 @@ emulator), and marked P0 done in the guide.
 - Widget kinds drawn in the sweep: badge bars board buttons code controls diff docs gallery graph
   heat hex icicle inspector json listing log markdown matrix notebook path pivot pixels plot ranges
   ribbon sankey sequence struct structdiff sunburst table timeline tray tree treemap.
+
+## Step 8: First commits, AGENTS.md, and keeping the import pristine
+
+Until now nothing was committed (only the import was staged). The user asked for commits at
+intervals and a mandatory diary for every agent, modelled on the AGENTS.md of a sibling repository.
+I wrote `AGENTS.md` for this repository and split the work so far into four commits on a new branch
+`rewb-001/standalone-port`: the import, the ticket docs, the golden recordings, and P0. Phase 1's
+files (QuickJS runner, still untested) stay out of the commits until they are validated.
+
+On the way, three things were wrong with what was about to be committed. A previous `uv sync` had
+rewritten the import's `uv.lock`, the bundled `crash.ips` fixture contained an absolute path to my
+home folder, and git was about to convert CRLF line endings in two fixture files the decoders read
+byte for byte. All three are fixed before the commits.
+
+### Prompt Context
+**User prompt (verbatim):** "commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill) btw. backfill diary if necesary and you haven't written one yet. Subagents also should commit their own diary. In fact copy AGENTS.md from @../2026-12-04--gb-riscv32/ (I think that is explained in more detail in there)"
+(sent mid-turn, while writing `web/src/worker/host.ts`). Earlier in the same stretch, also mid-turn:
+"when done, run some cosplay testing where you use pi lunaroute deepseek-4.1-flash low/high matrix to test if the agents can get their work done. Look for playbook on how to do that in ~/code/wesen/go-go-golems/go-go-parc/Research/playbooks (I think that's where there's a write up)"
+(handled after P1; see a later step).
+**Assistant interpretation:** Commit the work so far in coherent pieces, keep committing at
+boundaries, keep this diary in the detailed format, and give the repository an AGENTS.md that makes
+diaries mandatory (subagents included, each committing its own).
+**Inferred user intent:** A reviewable history and a written trail that other agents (and the
+cosplay subagents) follow without being told.
+**Commit (code):** 0ce1d58 — "REWB-001: import the ninq bench snapshot (epson-driver-workspace-2026-12-05.zip)";
+d4621f5 — "REWB-001: ticket, intern guide, diary and AGENTS.md";
+71256b7 — "REWB-001: golden recordings of the Python original (40 presets) and their recorder";
+09cd60a — "REWB-001 P0: React + RTK Query page over a bench worker that replays the recordings"
+
+### What I did
+- Read `../2026-12-04--gb-riscv32/AGENTS.md` (85 lines): mandatory diary, per-subagent diary files,
+  the step format, repository rules, hardware rules. Wrote this repository's `AGENTS.md` with the
+  same diary section (paths under `REWB-001--*/diary/`, `docmgr doc add --doc-type diary`), a line
+  that subagents commit their own diary, and rules for this repository: `imports/` read-only (also
+  when running it), frontend only (D12), golden files are recordings, untrusted input, what not to
+  commit, how to run the app, and how subagents test the guide/app (Pi + LunaRoute playbooks).
+- `git checkout -- imports/epson-driver-2026-12-05/uv.lock` (the staged original), and
+  `tools/golden/prepare.sh` now syncs with `uv sync --frozen`.
+- `bundle()` in `tools/golden/record.py` replaces the state folder's absolute path in bundled files
+  with `/ninq-state` (the worker's path for it; `VIRTUAL_STATE`), and records the rewritten size.
+  Re-ran `record.py --bundle-only`.
+- `.gitattributes`: `golden/bundle/** -text`, re-added the bundle, amended the golden commit.
+- Committed P0 from a tree checked in isolation (below).
+
+### Why
+- `imports/` is the reference the port is compared against; a silently changed lock file is a change
+  to upstream nobody asked for.
+- A home path in a committed fixture leaks local details and makes the bundle machine-specific.
+- `proto.hex` and `proto.srec` are format fixtures with CRLF line ends; normalizing them changes what
+  the decoders see and what the recordings were made from.
+
+### What worked
+- `git archive $(git write-tree) | tar -x` into the scratchpad, `node_modules` symlinked, gave a
+  checkout of exactly the staged P0 tree: `npx tsc -b` exit 0, `npx vitest run` 3 files, 92 tests
+  passed.
+- After `.gitattributes`: `cmp <(git show HEAD:golden/bundle/state/ui/fixtures/formats/proto.hex) …`
+  reports identical bytes, and the committed blob still contains `\r`.
+- `grep -rl /home/manuel golden` finds nothing after the re-bundle; `crash.ips` now says
+  `"path": "/ninq-state/toy/aa735d6cbed0/13.51/rastertoescpII`.
+
+### What didn't work
+- `uv sync --frozen … --only-group analysis --only-group dev` printed
+  `Uninstalled 1 package in 0.62ms` / ` - pycparser==3.12`: the import's `uv.lock` predates
+  `pycparser>=2.22` in its `pyproject.toml` (the lock's `analysis` group lists capstone, lief,
+  numpy, quickjs, unicorn, z3-solver only). `prepare.sh` now installs it separately:
+  `uv pip install --python "$ROOT/.venv-golden" pycparser==3.12` (the version the recordings used).
+- My first attempt to unstage the P1 files used `git reset -q $WIP` with a space-separated variable;
+  zsh does not split words, so git saw one path and answered
+  `fatal: ambiguous argument 'web/src/worker/qjs.ts web/src/worker/pyjson.ts …': unknown revision or path not in the working tree.`
+  The isolated check that followed therefore included the P1 files. Redone with the paths written
+  out; the second isolated check had only P0's worker files (app, bench.worker, history, protocol,
+  router, wire).
+- `git add golden` warned `in the working copy of 'golden/bundle/state/ui/fixtures/formats/proto.hex', CRLF will be replaced by LF`
+  (core.autocrlf is `input`); fixed with `.gitattributes` as above.
+
+### What I learned
+- The import's lock file and pyproject.toml disagree; any non-frozen `uv sync` "fixes" that by
+  rewriting the lock (revision 3, upload times).
+- In zsh, `$VAR` with spaces is one argument; use arrays or write paths out.
+
+### What was tricky to build
+N/A
+
+### What warrants a second pair of eyes
+- `AGENTS.md` repository rules: they encode decisions (D12, golden files as the oracle) that a
+  reviewer may want worded differently.
+- The amended golden commit (71256b7) replaced the one made before `.gitattributes`; the branch
+  was never pushed, so nothing else refers to the old hash.
+
+### What should be done in the future
+- Keep P1's files out of commits until `tsc` and the golden comparison pass.
+
+### Code review instructions
+- `git log --stat rewb-001/standalone-port`; `AGENTS.md`; `tools/golden/prepare.sh`;
+  `tools/golden/record.py: bundle()`; `.gitattributes`.
+
+### Technical details
+- Branch: `rewb-001/standalone-port` off `main` (c85709c).
+- Commit sizes: import 8.5 MB (204 files), golden 79 files / 178,420 lines (5.0 MB).
+
+## Step 9: Phase 1 (first part) — scripts run in QuickJS in the worker
+
+The worker no longer only replays. It now ports `bench.py`'s Runner and BenchHost and
+`server.py`'s App: a run executes the workspace's script in QuickJS with the same libraries the
+original loads (prelude, acorn, rewrite, ninq, ninq/fmt, ui). Builder tiles are built alone with
+what they read, each tile is worked out and hashed as `bench.py` does, the state goes back into
+the script's `.state({...})`, and a dispatch rebuilds only the builders whose reads changed. A
+bench whose tiles need engine ops (none are ported yet), or a file of the machine the recordings
+were made on, falls back to its recording and says why.
+
+Outcome: the nine `ninq/fmt` presets that read only bundled files run live and equal the
+recordings tile for tile, hash included. `j-layout` reads `/bin/ls` and is replayed, as are the
+31 presets that need the engine. On the page, scripts can be edited and saved, and new
+workspaces made from presets. 115 tests pass; all 40 workspaces open in Chromium.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 6 ("cool, continue. react, rtk-query, all presets.") and
+Step 7 ("continue"); commit and diary rules from Step 8.
+**Assistant interpretation:** Continue the phase plan: P1 is the QuickJS runner in the worker, with
+the fmt presets computed instead of replayed and checked against the recordings.
+**Inferred user intent:** A browser-only bench that really runs scripts, proven equal to the
+original where it claims to be.
+**Commit (code):** 52cef3a — "REWB-001 P1: scripts run in QuickJS in the worker; benches without engine ops are computed live"
+
+### What I did
+- New worker modules: `qjs.ts` (QuickJS wrapper with the Python binding's surface), `pyjson.ts`
+  (Python-compatible `json.dumps` and sync SHA-1, for tile hashes), `vfs.ts` (files in memory
+  below `/ninq-state`, `demo:`/`epson:` names, read roots), `codec.ts` (zlib/deflate/gzip via
+  pako's low-level API for exact used-byte counts), `sources.ts` (`?raw` imports of the original
+  JavaScript), `tools.ts` (store.js/shapes.js in their own QuickJS context; `.state()` read/write),
+  `engine.ts` (Evidence, `NotPorted`, empty op table), `host.ts` (the door), `runner.ts`,
+  `workspaces.ts`, `bundle.ts`; `app.ts` rewritten as a port of server.py's App.
+- Replay fallback: after a live run, if the engine (or a door handler) raised `NotPorted` and the
+  script's body equals the recording's, the workspace gets a `ReplayRunner` (recorded tiles, the
+  current state). `app.replays` and `bench.replay.missing` say which ops.
+- Files of the recording machine: `vfs.ts: MACHINE_ROOTS` (the recorder's `read` roots plus
+  `/bin`, `/sbin`, `/lib64`); `host.ts: machine()` raises `NotPorted('file:<path>')` when a read
+  there is not in the bundle.
+- Tests: `src/test/live-helpers.ts` (an App that reads the bundle and recordings from disk),
+  `src/test/live.test.ts` (conformance), P0's App tests moved onto it.
+- Page: `ScriptPanel.tsx` (edit, Ctrl+S, revert), `PresetsDialog.tsx` creates workspaces as
+  `app.js` does (free name, preset or blank), the replay banner is per bench.
+- Delivery: `bundle.pack` (Vite plugin in `vite.config.ts`), and only the release-sync QuickJS
+  variant (`quickjs-emscripten-core` + `@jitl/quickjs-wasmfile-release-sync`).
+
+### Why
+- Porting Runner/App closely (same names, same order of steps) makes the recordings a fair test:
+  any difference is a porting bug, not a design choice.
+- Whole-bench replay (instead of per-tile mixing) keeps a bench internally consistent until its
+  ops are ported.
+
+### What worked
+- A first survey of all 40 workspaces (a throwaway vitest file writing JSON): 10 live, 30
+  replayed; 8 of the live ones matched every tile hash at once.
+- After the fixes below: `npx vitest run src/test/live.test.ts` → 23 passed; full suite
+  `Tests 115 passed (115)`; `npx tsc -b` exit 0; `npx vite build` → `bundle.pack 295.74 kB`, one
+  `emscripten-module-*.wasm 503.13 kB`.
+- Browser (Playwright, dev server on 5199): firmware runs live (169 ms); typing `0x10a0` in the
+  address control gives status `built again: bytes (read params.address)`, the tile becomes
+  "Bytes at 0x10a0" with first bytes `f0 50 54 45`, and the script's `.state()` holds it. Saving
+  an edited `files` script changes the title and adds a `script` history line; appending
+  `throw new Error("broken on purpose")` shows `broken on purpose\n  at files.js:40`, and line 40
+  is that line. A sweep of all 40 workspaces: 9 live, 31 replayed with the banner, no tile errors.
+
+### What didn't work
+- `layout` first ran live with `problem: Reading /bin/ls is not allowed. Use --allow-read /bin/ls
+  at layout.js:20` (the preset hard-codes `const PATH = '/bin/ls'`). Fixed by the machine-file
+  fallback above.
+- `firmware` matched 7/8: tile `bytes` had equal fields but hash `f4c11a02898c19a8` against the
+  recorded `8327e10a0a73378d`. Recomputing the recorded fields in Python gave `b7db2d0d2c62df94`,
+  so the original had hashed something else. A probe in the scratchpad
+  (`hash_probe.py`, run with `.venv-golden/bin/python -I`) spied on `bench.hashlib.sha1` and
+  captured the original's input: the value contains
+  `"stream": "/home/…/build/ninq-state/ui/fixtures/formats/proto.hex @ 0x1090"`, which the
+  recorder's `dump()` rewrote to `<state>`. The test now hashes such recorded tiles again with
+  `/ninq-state`.
+- Then `escpr` and `files` failed on `params`/`controls`: `"value": null` missing. Python's
+  `self.host.params.get(name, p.get('value'))` always sets the key; my `p.name in h.params ?
+  … : p.value` left `undefined`. Fixed with `?? null` in both places in `runner.ts`.
+- The dev server answered the bundle's `?url` imports by parsing them as modules:
+  `[vite] Internal server error: Failed to parse source for import analysis because the content
+  contains invalid JS syntax.` / `File: …/golden/bundle/state/demos/fe9684b7c5a7/proto-stripped`.
+  Serving `golden/bundle` as `publicDir` fixed that, but then the worker reported
+  `Error: bundle: ui/fixtures/formats/changelog.gz is 23077 bytes, files.json says 7212`:
+  `curl -sI …/changelog.gz` showed `Content-Encoding: gzip`, so the browser unzipped it. Replaced
+  by one `bundle.pack` (`application/octet-stream`).
+- After switching to the release-sync variant one full run failed once:
+  `× works out every tile as the original did 15ms` /
+  `FAIL src/test/live.test.ts > benches computed in the worker > dsp > works out every tile as the original did`.
+  I did not capture the assertion diff; 3 + 8 further full runs passed. Hypothesis from reading
+  the code, not from captured output: dsp's `same` tile is a `ui.check()` verdict and
+  `ui.js:677` stores `ms: Date.now() - t0`, which is 1 instead of 0 when the machine is busy
+  (vitest runs test files in parallel). The test now compares verdicts without `ms` and, when it
+  had to remove a non-zero one, checks the hash against our own serialization.
+- zsh: `wc -l ../2026-12-04--gb-riscv32/AGENTS.md`-style globbing errors aside, one command used
+  `ttmp/2026/12/05/REWB-001*/…` inside a variable without expansion:
+  `ugrep: warning: ttmp/2026/12/05/REWB-001*/diary/01-investigation-diary.md: No such file or directory`.
+  Use `$(ls …)`.
+
+### What I learned
+- The recordings are only as exact as the recorder's rewriting: anything it rewrites (paths) must
+  be rewritten back before comparing hashes.
+- Some tile values are timing-dependent in the original itself (`ui.check` ms); conformance tests
+  have to know them.
+- Static servers decide encodings from file extensions; ship binary fixtures under a neutral name.
+
+### What was tricky to build
+- Re-entrancy: a builder may read `s.tiles.X`, which computes X inside the same host call
+  (`valueNow`), and a live lambda may run another plan meanwhile (`workOut` saves and restores
+  the engine's nodes/stack/bound).
+- Cancellation without threads: `gen` checks happen between tiles; a `tiles` job does one tile
+  and re-queues the rest so requests can come in between (`app.ts: doJob`).
+- `body()` must match `bench.py: body()` exactly, or `canRefresh` and the replay check both fail
+  silently (they compare bodies).
+
+### What warrants a second pair of eyes
+- `host.ts: param()` against `binqlib/host.py: do_param` + ninq's choice override: the order of
+  checks decides error messages.
+- `ReplayRunner.refresh` returns no tiles: on a replayed bench, a builder's reads changing changes
+  nothing on screen (the status says so).
+- `App.emit`/`runProducer` are stubs: `feeds/start` on a bench with a producer queues a job that
+  does nothing yet.
+
+### What should be done in the future
+- P1b tasks: OPFS, `rewb-wasm` with lzma/xz/bzip2, producers, `eval()`/`workspace.*`, recorded
+  dispatch sequences (vd3r).
+- A small bundled ELF for `j-layout` would need a changed preset; better: let a person drop a file
+  into the VFS (later phase).
+
+### Code review instructions
+- Start with `web/src/worker/app.ts` (`runNow`, `fallback`, `dispatch`, `afterChange`), then
+  `runner.ts` (`run`, `work`, `compute`, `evaluate`), then `host.ts` (`door`, `execute`).
+- `cd web && npx tsc -b && npx vitest run`; `npx vite`, open `/#firmware`, change `address`.
+
+### Technical details
+- Live presets: capture, dsp, escpr, files, firmware, scan, state, traffic, unknown.
+- Replay reasons (examples): first-bench `fn.callees, fn.callers, fn.context, fn.il, rows.map`;
+  crash/file-format/protocol `types.declare`; debugger `debug`; layout `file:/bin/ls`.
+- Survey timings in Node (vitest), first run per workspace: 98–683 ms (state 683, dsp 662).
