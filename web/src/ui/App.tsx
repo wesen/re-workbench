@@ -10,6 +10,7 @@ import { Dock } from './Dock'
 import { Swatches } from './Swatches'
 import { HistoryMenu, LookMenu, StoreMenu, TilesMenu } from './Menus'
 import { PresetsDialog } from './PresetsDialog'
+import { ScriptPanel } from './ScriptPanel'
 
 // --- the URL: the workspace and where its cursors are -------------------------------------------------------------
 const cursorNames = (bench: any) => ['nav', ...Object.entries<any>(bench?.slices || {}).filter(([k, v]) => v.cursor && k !== 'nav').map(([k]) => k)]
@@ -153,15 +154,11 @@ export function App() {
         <button type="button" id="rerun" className="btn" title="Run the script again from scratch" onClick={() => name && d(openWorkspace(name, true))}>Run</button>
         <button type="button" id="toggle-agent" className="btn primary" aria-pressed={pg.agent} onClick={() => d(page.actions.toggle('agent'))}>Agent</button>
       </header>
-      {info.data?.config?.mode === 'replay' && <div className="replay"><b>Replay</b> · tiles are recordings of the Python original; state, layout, selection, cursors, undo and paged views are live. The engine arrives in later phases.</div>}
+      {b?.replay && <div className="replay" id="replay"><b>Replay</b> · this bench needs what the browser does not have yet ({(b.replay.missing || []).slice(0, 6).join(', ')}{(b.replay.missing || []).length > 6 ? ', …' : ''}): its tiles are recordings of the Python original. State, layout, selection, cursors, undo and paged views are live.</div>}
       {b?.problem && <div id="problem" className="problem">{b.problem}</div>}
       {bench.error && <div id="problem" className="problem">{(bench.error as any).error}</div>}
       <main className="body">
-        <aside id="script" className="drawer left" hidden={!pg.script}>
-          <div className="dhead"><b>Script</b><span className="muted">read-only in replay</span><span className="grow" /></div>
-          <textarea id="script-text" spellCheck={false} aria-label="Workspace script" readOnly value={b?.script ?? ''} />
-          <p className="hint">Every action (moving a tile, selecting, the cursor, a parameter, a slice of your own) writes into <code>.state({'{…}'})</code> here. Saving and running scripts arrives with the QuickJS runner (phase 1).</p>
-        </aside>
+        <ScriptPanel bench={b} hidden={!pg.script} />
         <Dock />
         <aside id="agent" className="drawer right" hidden={!pg.agent}>
           <div className="dhead"><b>Agent</b><span className="muted">{info.data?.agent?.ready ? `${info.data.agent.provider} · ${info.data.agent.model}` : 'not connected'}</span><span className="grow" /></div>

@@ -72,3 +72,26 @@ export const showBench = (bench: any): Thunk => (d, get) => {
   const name = get().page.name
   if (name) d(benchApi.util.updateQueryData('bench', name, x => showInto(x, bench)))
 }
+
+/** Save the script (the bench runs again with it). */
+export const saveScript = (source: string): Thunk<Promise<boolean>> => async (d, get) => {
+  const name = get().page.name
+  if (!name) return false
+  const res: any = await d(benchApi.endpoints.saveScript.initiate({ name, source }))
+  if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return false }
+  d(page.actions.note(res.data?.problem ? 'saved: the script has a problem' : 'saved and ran'))
+  return true
+}
+
+/** A new workspace from a preset, or blank (app.js presetsDialog): a free name, then open it. */
+export const createWorkspace = (wanted: string, preset: string | null): Thunk<Promise<void>> => async (d, get) => {
+  const info: any = benchApi.endpoints.info.select()(get() as any).data
+  const taken = new Set<string>((info?.workspaces || []).map((w: any) => w.name))
+  const base = wanted.trim() || (preset ? preset.replace(/^[a-z]-/, '') : 'scratch')
+  let n = base, i = 2
+  while (taken.has(n)) n = `${base}-${i++}`
+  const res: any = await d(benchApi.endpoints.create.initiate({ name: n, preset }))
+  if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return }
+  d(page.actions.modal(null))
+  await d(openWorkspace(res.data.name))
+}

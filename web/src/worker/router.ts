@@ -6,9 +6,8 @@ const eq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i)
 
 const NOT_YET: Record<string, string> = {
   apply: 'Applying a tray (names, patches, files) needs the engine (phase 5).',
-  eval: 'eval() runs scripts in QuickJS (phase 1).',
-  script: 'Saving and running a script needs the QuickJS runner (phase 1).',
-  workspaces: 'New workspaces run their script in QuickJS (phase 1); the recorded presets are listed already.',
+  eval: 'eval() arrives with workspace.* in a later phase.',
+  state: 'Changing a workspace with workspace.* (POST /state) arrives in a later phase; dispatch actions instead.',
   agent: 'The agent arrives in phase 5.',
   proposal: 'Proposals come with the agent (phase 5).',
 }
@@ -19,11 +18,11 @@ export async function route(app: App, r: Request): Promise<unknown> {
   const body = (r.body ?? {}) as any
   const m = r.method
 
-  if (eq(parts, ['info'])) return app.info()
+  if (eq(parts, ['info'])) return (await app.ready, app.info())
   if (eq(parts, ['events'])) return app.since(Number(q.since || 0))
   if (eq(parts, ['project'])) return {}
-  if (eq(parts, ['workspaces']) && m === 'GET') return { workspaces: app.workspaces }
-  if (eq(parts, ['workspaces']) && m === 'POST') throw new BinqError(NOT_YET.workspaces)
+  if (eq(parts, ['workspaces']) && m === 'GET') return (await app.ready, app.workspaces.list())
+  if (eq(parts, ['workspaces']) && m === 'POST') return app.create(body.name, body.preset, body.source)
   if (parts[0] === 'agent') {
     if (m === 'GET') return { entries: [], status: 'idle', agent: app.info().agent }
     throw new BinqError(NOT_YET.agent)
@@ -34,7 +33,8 @@ export async function route(app: App, r: Request): Promise<unknown> {
     if (!rest.length && m === 'GET') return app.run(name, q.force === '1')
     if (eq(rest, ['dispatch']) && m === 'POST') return app.dispatch(name, body.actions, body.by ?? 'person', body.client, body.why)
     if (eq(rest, ['state']) && m === 'GET') return app.state(name)
-    if (eq(rest, ['prefetch']) && m === 'POST') return {}
+    if (eq(rest, ['script']) && m === 'PUT') return app.writeScript(name, String(body.source ?? ''))
+    if (eq(rest, ['prefetch']) && m === 'POST') return app.prefetch(name, body.actions || [])
     if (eq(rest, ['refresh']) && m === 'POST') return app.refresh(name, body.ids || [])
     if (eq(rest, ['docs']) && m === 'GET') return app.docs(name)
     if (rest.length === 3 && rest[0] === 'tiles' && rest[2] === 'query' && m === 'POST') return app.query(name, rest[1], body)
@@ -46,7 +46,7 @@ export async function route(app: App, r: Request): Promise<unknown> {
     if (rest[0] === 'proposal') throw new BinqError(NOT_YET.proposal)
     if (eq(rest, ['apply'])) throw new BinqError(NOT_YET.apply)
     if (eq(rest, ['eval'])) throw new BinqError(NOT_YET.eval)
-    if (eq(rest, ['script']) || eq(rest, ['state'])) throw new BinqError(NOT_YET.script)
+    if (eq(rest, ['state'])) throw new BinqError(NOT_YET.state)
   }
   throw new BinqError(`No API ${m} /${parts.join('/')}`, undefined, 404)
 }

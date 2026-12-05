@@ -71,6 +71,20 @@ export const benchApi = createApi({
       query: ({ name, n }) => ({ method: 'POST', path: `ws/${enc(name)}/restore`, body: { n, client: CLIENT } }),
       invalidatesTags: ['History', 'Blame'],
     }),
+    // PUT ws/<name>/script: the person's edit; the answer is the bench run again
+    saveScript: b.mutation<any, { name: string; source: string }>({
+      query: ({ name, source }) => ({ method: 'PUT', path: `ws/${enc(name)}/script`, body: { source } }),
+      invalidatesTags: ['History', 'Info'],
+      async onQueryStarted({ name }, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled
+        dispatch(benchApi.util.updateQueryData('bench', name, d => showInto(d, data)))
+      },
+    }),
+    // POST workspaces: a new workspace from a preset (or blank)
+    create: b.mutation<{ name: string }, { name: string; preset?: string | null }>({
+      query: body => ({ method: 'POST', path: 'workspaces', body }),
+      invalidatesTags: ['Info'],
+    }),
     refresh: b.mutation<any, { name: string; ids: string[] }>({
       query: ({ name, ids }) => ({ method: 'POST', path: `ws/${enc(name)}/refresh`, body: { ids } }),
     }),

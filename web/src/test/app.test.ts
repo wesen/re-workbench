@@ -1,11 +1,11 @@
-// The worker's App over a recording: dispatch, undo/redo, restore, history and blame behave as server.py's.
+// The worker App (first-bench is replayed: its tiles need engine ops): dispatch, undo/redo, restore, history and blame behave as server.py's.
 import { describe, expect, it } from 'vitest'
-import { App } from '../worker/app'
+import { testApp } from './live-helpers'
 import { patch } from '../worker/history'
 
-describe('App (replay)', () => {
+describe('App', () => {
   it('runs a recorded workspace', async () => {
-    const app = new App()
+    const app = testApp()
     const b: any = await app.run('first-bench')
     expect(b.title).toMatch(/first bench/i)
     expect(Object.keys(b.tiles)).toContain('fns')
@@ -13,7 +13,7 @@ describe('App (replay)', () => {
   })
 
   it('applies an action, then undoes and redoes it', async () => {
-    const app = new App()
+    const app = testApp()
     await app.run('first-bench')
     const row = { address: '0x1240', name: 'crc16', size: 76 }
     const out: any = await app.dispatch('first-bench', [{ type: 'selection/set', id: 'fns', value: row }])
@@ -33,7 +33,7 @@ describe('App (replay)', () => {
   })
 
   it('answers nothing changed without a history step', async () => {
-    const app = new App()
+    const app = testApp()
     await app.run('first-bench')
     const out: any = await app.dispatch('first-bench', [{ type: 'selection/set', id: 'fns', value: null }])
     expect(out.changed).toEqual([])
@@ -41,7 +41,7 @@ describe('App (replay)', () => {
   })
 
   it('restores a step', async () => {
-    const app = new App()
+    const app = testApp()
     await app.run('first-bench')
     await app.dispatch('first-bench', [{ type: 'selection/set', id: 'fns', value: { name: 'a' } }])
     await app.dispatch('first-bench', [{ type: 'selection/set', id: 'fns', value: { name: 'b' } }])
@@ -50,7 +50,7 @@ describe('App (replay)', () => {
   })
 
   it('serves paged queries with shapes.js', async () => {
-    const app = new App()
+    const app = testApp()
     await app.run('first-bench')
     const page: any = await app.query('first-bench', 'fns', { from: 2, count: 3 })
     expect(page.items.length).toBe(3)
@@ -58,7 +58,7 @@ describe('App (replay)', () => {
   })
 
   it('refuses an unknown workspace', async () => {
-    await expect(new App().run('nope')).rejects.toThrow(/No workspace 'nope'/)
+    await expect(testApp().run('nope')).rejects.toThrow(/There is no workspace 'nope'/)
   })
 })
 

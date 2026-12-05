@@ -4,7 +4,7 @@ import { produce } from 'immer'
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { acceptInto, mergeTiles, showInto } from '../app/bench'
-import { App } from '../worker/app'
+import { testApp } from './live-helpers'
 
 const entry = () => ({ rev: 1, state: { a: 1 }, history: { undo: 1, redo: 0 }, tiles: { x: { id: 'x', value: 1 }, y: { id: 'y', value: 2 } } })
 
@@ -44,7 +44,7 @@ describe('a no-op dispatch answers as the original', () => {
   const names = readdirSync(fileURLToPath(new URL('../../../golden/ws/', import.meta.url))).map(f => f.replace(/\.json$/, ''))
   for (const name of names) {
     it(name, async () => {
-      const app = new App()
+      const app = testApp()
       await app.run(name)
       const out: any = await app.dispatch(name, [{ type: 'selection/set', id: '__none__', value: null }])
       expect(out.changed).toEqual(NOT_IDEMPOTENT.includes(name) ? ['layout.children'] : [])

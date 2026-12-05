@@ -1,11 +1,13 @@
 /// <reference lib="webworker" />
 // The bench worker: what the Python server was. One App per tab (D8); requests are handled one at a time in order
-// of arrival, like the server's per-workspace lock, so actions apply in the order the page sent them.
+// of arrival, like the server's per-workspace lock, so actions apply in the order the page sent them. Queued work
+// (pending tiles, refreshes) runs between requests, one piece per macrotask.
 import { App } from './app'
 import { route } from './router'
+import { goldenOf, mountBrowser } from './bundle'
 import { BinqError, type Request, type Response } from './protocol'
 
-const app = new App()
+const app = new App({ mount: mountBrowser, golden: goldenOf, schedule: run => setTimeout(run, 0) })
 const post = (m: Response | { event: unknown }) => (self as unknown as Worker).postMessage(m)
 app.listeners.add(event => post({ event }))
 
