@@ -1374,3 +1374,121 @@ cosplay" (on branch `user-base` only)
 - Ports 5313/5314.
 - User cells: `timeout 7200`. Turn-2 cells: 10800.
 - Shells: dev servers `bj64btyo2` and `ba65vlm30`; watchers `byysrxx9l` (user cells) and `bmzjb91ha` (turn 2).
+
+## Step 17: Round 2 accepted, the user track scored, two implementations merged
+
+All eight round-2 cells pass the hidden suite, after one harness correction that I made after seeing the results
+(below). All four user cells delivered, and the port reproduces the original exactly on the workspaces they wrote.
+I merged the best-designed implementation of each task: F (sections, `67a8133`) and D (`workspace.*`, `7187932`).
+The branch then passes `tsc -b`, 220/220 tests and the whole hidden suite, 47/47.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 16 ("carry on with the user track"; the PR request "with the whole
+implementation").
+**Assistant interpretation:** Finish both experiments, score them honestly, and bring their verified results into
+the branch that goes to the PR.
+**Inferred user intent:** A reviewed, published increment, with the experiment's evidence next to it.
+**Commit (code):**
+- 67a8133 — merge cosplay-r2/f
+- 7187932 — merge cosplay-r2/d
+- c9af5af — the cells' notes, the released hidden material, `reference/02`, tasks
+
+### What I did
+- **Gates per cell** (`r2/scripts/07-score-r2.sh`): `tsc -b`, the whole suite, `rust/build.sh --test` for S, then
+  the hidden suite. The hidden suite was copied into the cell's tree only for the run.
+  - Run in parallel, every suite failed 4–10 tests, all on vitest's 5 s timeout.
+  - Run one at a time, all eight pass (175–243 tests each).
+  - The `.wasm` committed by each S cell is reproduced byte for byte by a rebuild.
+- **Hidden suite.**
+  - S: 11/11 for A, B, F and H.
+  - W/M: at first 34/36 for all four, failing the same W 11 and M 0. The cause was a harness defect (below);
+    after the fix, 36/36 for C, D, E and G.
+- **Report turn** (turn 3). Each cell got its result with the full case list, 409–510 words. All eight answered
+  in about two minutes. A diff of `web/`, `rust/`, `golden/` and `imports/` from each scored commit is empty.
+- **User track.** Answers checked against the truth files:
+  - A: 7/7;
+  - B: 3 of 7 fully right; it misaligned the record (status, pressure and wind wrong);
+  - C and D: all right.
+
+  Fidelity (`u/scripts/04-score-u.sh`): all four delivered workspaces are equal in port and original, hashes
+  included.
+- **Bugs the users reported.**
+  - Port findings, confirmed in code:
+    - the Script drawer shows a cached script (`ScriptPanel.tsx:9`);
+    - a producer hangs silently;
+    - the `--allow-read` wording.
+  - Upstream: the error-message complaints. The original gives the same messages
+    (`scripts/08-cosplay-u/bugs/*.js` through `02-record-scripts.py` + the hidden S comparison).
+  - A's `explore.checksum` "bug" is a documentation gap. A negative `at` names the checksum's last byte
+    (`fmt_tools.js:117`).
+- **Merges.**
+  - F merged without conflicts; `tsc` clean, 215/215, hidden S 11/11.
+  - D conflicted in `host.ts` (D's `adopt()` next to F's `dispose()` closing files). Kept both; `tsc` clean,
+    220/220, hidden 47/47.
+- **Into the ticket.**
+  - The other twelve cells' notes, diaries, probes and user reports (`git checkout <branch> -- <added ticket
+    files>`, without their code).
+  - The coordinator's material, as `scripts/07-cosplay-r2/` and `scripts/08-cosplay-u/`.
+  - `reference/02-cosplay-round-2-and-the-user-track-results.md`.
+  - Tasks: c2gj checked; done entries for the two merged features; five follow-ups.
+- **The user-report judge** (Claude subagent, blind pack, diary 18, branch `judge-u`) is still running.
+
+### Why
+- I merged the top-scored *design* of each task rather than an implementation I preferred. Every cell passed
+  acceptance, so the judge's blind design score is the least biased tie-breaker available.
+
+### What worked
+- The protocol's review turn. Every cell fixed the trap its review named, and every cell passed.
+
+### What didn't work
+- **The harness.**
+  - **Correction made after seeing results.** All four W cells failed W 11 and M 0 on the `bytes` tile's hash alone.
+    That tile's `stream` names `<state>/ui/fixtures/formats/proto.hex`, which the original hashed with its own
+    temporary path. No port can reproduce that.
+    - Fixed as `live.test.ts` does it: the expected hash is computed over the recorded tile with the worker's path
+      (`rehash` in `hidden-r2.test.ts`).
+    - The previous version is kept as `hidden-r2.v2-before-rehash.test.ts`; the first scoring is in
+      `score/*-hidden.txt`.
+    - On the base the suite still gives 3 passes and 44 failures.
+  - **Known gap, not fixed.** My S comparison does not normalize paths in `problem`. A user script that fails at load
+    with a path in its message differs only by `<state>` against `/ninq-state`. No round-2 case has such a problem.
+- **The incident.** User cell A ended with `pkill -f "vite"`. It killed my three dev servers (exit 144), a running
+  scoring loop (exit 144), and A's own Pi process (exit 143; its prompt contains `…standalone-vite-…`).
+  - The loop left `web/src/test/zz-hidden-r2.test.ts` in G's worktree. G's turn 2 had already ended, and I removed
+    the file and reran G before turn 3.
+  - A's work was already committed.
+- **zsh.** `git checkout $b -- $files` failed with `error: pathspec '…\n…' did not match any file(s) known to git`:
+  zsh does not split an unquoted variable on newlines. Fixed with `git diff -z … | xargs -0 -r git checkout $b --`.
+- **docmgr doctor.** It reported invalid frontmatter in the user reports, B's diary and F's README.
+  `.docmgrignore` matches names, not paths, so I added `user-A` … `user-D`, `06-cosplay-F` and
+  `15-diary-user-B.md`. I left the agents' files as they wrote them.
+
+### What I learned
+- **One thinking level does not do better.** Low and high made no difference to acceptance in round 2. Where a
+  difference appeared, in the user track's format task, high thinking took 2.3× longer and got everything right,
+  while low thinking misaligned a record and built conclusions on the misalignment.
+- **Users find what porting tests cannot.** The stale Script drawer and the silent producer are invisible to any
+  conformance suite.
+- **Agents' process hygiene needs rules for shared machine state, not just for reads.**
+
+### What was tricky to build
+- Keeping the scoring honest while fixing the harness. Each correction is recorded with its timing (before or after
+  seeing results), the previous version and the raw outputs.
+
+### What warrants a second pair of eyes
+- **The merged W code.** D's `app.ts` grew by about 330 lines of sync cores with async wrappers. Its report names
+  two fragile spots: `runForEval` does not hand over the fresh runner's context, and `runMainNow` cannot fetch a
+  recording.
+- **The merged S code.** F's `pyjson.ts` float marker, and the `elf.ts:56` error attribution.
+
+### What should be done in the future
+- Merge the user-report judge's diary when it finishes.
+- Write the vault report.
+- Publish: a public repository, then the PR to `main`.
+
+### Code review instructions
+- Merges `67a8133` and `7187932`. Start at `web/src/test/engine-sections.test.ts` and `web/src/test/ws.test.ts`.
+
+### Technical details
+- Hidden suite on the branch: `R2_ORACLE=…/scripts/07-cosplay-r2/results/oracle-r2.json npx vitest run
+  <copy of results/hidden-r2.test.ts>` gives 47/47.
