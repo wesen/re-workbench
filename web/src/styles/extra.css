@@ -18,3 +18,9 @@
 .tabs-more-menu > button { text-align: left; background: none; border: 0; color: var(--ink); padding: 6px 10px; border-radius: 4px; cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs-more-menu > button:hover { background: var(--line); }
+
+/* Tree rows (REWB-002, kvr0): the original's `* { min-width: 0 }` (app.css:6) lets a row's flex items shrink below their
+   text, so a long value (3991 bytes in 'unknown') squeezed offset, name and type to a few pixels, drawn over each other.
+   Only the value may shrink; it wraps. */
+.ftree .row > :not(.val) { flex: none; }
+.ftree .row > .val { overflow-wrap: anywhere; }

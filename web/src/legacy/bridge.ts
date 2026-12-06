@@ -152,9 +152,30 @@ export function drawKey(t: any) {
   const bound = t.bound !== undefined ? JSON.stringify(Store.get(v, t.bound) ?? null) : ''
   const look = lookNow()
   const local = S.local
-  const extra = t.kind === 'buttons' ? JSON.stringify([local.running, (t.opts?.buttons || []).map((b: any) => b.feed && (local[b.feed] || []).length)]) : ''
+  // controls show the state's params (R.controls reads S.local.params): a change from another client, an undo or an
+  // agent must redraw them too. The original's key had no params (app.js:385), so its controls kept the old values
+  // until the next run (REWB-002, j7ld).
+  const extra = t.kind === 'buttons' ? JSON.stringify([local.running, (t.opts?.buttons || []).map((b: any) => b.feed && (local[b.feed] || []).length)])
+    : kindOf(t) === 'controls' ? JSON.stringify(local.params ?? null) : ''
   return [t.hash, t.status, bound, extra, JSON.stringify(optsOf(t)), JSON.stringify(local.selection?.[t.id] ?? null), W.linkKey(t),
     JSON.stringify(S.sort[t.id] ?? null), look.names && look.palette, kindOf(t), JSON.stringify(local.views?.[t.id] ?? null)].join('|')
+}
+
+/** A widget draws by replacing its element's HTML, so an input being used would lose its focus and caret when the
+ *  tile is drawn again (the controls are, when params change: drawKey). This finds the same input afterwards (by its
+ *  data-n, or its id) and gives them back. Returns null when nothing in the tile has the focus. */
+function focusIn(el: HTMLElement): (() => void) | null {
+  const had = document.activeElement as HTMLInputElement | null
+  if (!had || !el.contains(had) || had === el) return null
+  const sel = had.dataset.n ? `[data-n="${CSS.escape(had.dataset.n)}"]` : had.id ? `#${CSS.escape(had.id)}` : null
+  if (!sel) return null
+  const range = typeof had.selectionStart === 'number' ? [had.selectionStart, had.selectionEnd ?? had.selectionStart] : null
+  return () => {
+    const now = el.querySelector<HTMLInputElement>(sel)
+    if (!now) return
+    now.focus()
+    if (range && now.type === 'text') now.setSelectionRange(range[0], range[1])
+  }
 }
 
 /** draw one tile into its element (app.js draw(), without the footer: React draws that) */
@@ -163,8 +184,10 @@ export function draw(t: any, el: HTMLElement) {
   el.classList.toggle('stale', t.status === 'stale')
   el.setAttribute('aria-busy', String(t.status === 'loading' || t.status === 'stale'))
   const o = optsOf(t)
+  const focus = focusIn(el)
   try { W.render(t, el, o) } catch (e: any) { el.innerHTML = `<div class="err">This tile could not be drawn: ${esc(e.message)}</div>` }
   el.scrollTop = keep[0]; el.scrollLeft = keep[1]
+  focus?.()
   const cur = o.scrollTo !== undefined && o.scrollTo !== null && el.querySelector('.cur')
   if (cur) {
     const r = cur.getBoundingClientRect(), box = el.getBoundingClientRect()
