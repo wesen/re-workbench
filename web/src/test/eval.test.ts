@@ -146,7 +146,7 @@ describe('the eval event and the route', () => {
     // (found by the blind judge of cosplay round 1: the snippet's missing op stayed in the host's engine.missing, and
     // the next forced run switched firmware to its recording.) Any op the worker does not have will do here.
     await app.run('firmware')
-    const out = await app.eval('firmware', "return bin('demo:proto').fns().run()")
+    const out = await app.eval('firmware', "return bin('demo:proto').refs('main').run()")
     expect(out.error).toMatch(/is not in the browser version yet/)
     await app.run('firmware', true)
     expect(app.replays.has('firmware')).toBe(false)

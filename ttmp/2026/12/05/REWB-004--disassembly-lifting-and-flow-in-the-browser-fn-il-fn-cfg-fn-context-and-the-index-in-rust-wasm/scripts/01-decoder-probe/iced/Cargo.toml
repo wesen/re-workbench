@@ -1,0 +1,11 @@
+[package]
+name = "iced-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+iced-x86 = { version = "1.22.0", default-features = false, features = ["std", "decoder", "intel"] }
+serde_json = "1"
