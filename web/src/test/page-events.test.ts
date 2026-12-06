@@ -116,6 +116,14 @@ describe('the page store against the worker', () => {
     await until(() => bench('wsa') === undefined, "wsa's entry dropped")
   })
 
+  it('serves the script as actions rewrote it, for the Script drawer (c1rz)', async () => {
+    const before = (await client.request('GET', 'ws/wsb/script')).script
+    await client.request('POST', 'ws/wsb/dispatch', { actions: [{ type: 'params/set', name: 'n', value: 8 }], client: 'other' })
+    const after = (await client.request('GET', 'ws/wsb/script')).script
+    expect(after).not.toBe(before)
+    expect(after).toMatch(/\bn: 8\b/)
+  })
+
   it('opens a workspace the agent opened, and fetches the list again', async () => {
     const info = store.dispatch(benchApi.endpoints.info.initiate())      // the page holds the list (useInfoQuery)
     await info

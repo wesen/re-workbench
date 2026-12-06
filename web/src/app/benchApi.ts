@@ -112,6 +112,13 @@ export const benchApi = createApi({
       query: ({ name, actions }) => ({ method: 'POST', path: `ws/${enc(name)}/prefetch`, body: { actions } }),
     }),
 
+    // GET ws/<name>/script (an addition to server.py's routes): the script as the worker has it now. Keyed by the
+    // state's rev and the run's gen too, so the Script drawer fetches it again when an action rewrote its .state({…}).
+    script: b.query<string, { name: string; rev: number; gen: number }>({
+      query: ({ name }) => `ws/${enc(name)}/script`,
+      transformResponse: (r: any) => r.script,
+      keepUnusedDataFor: 0,
+    }),
     history: b.query<any, string>({ query: name => `ws/${enc(name)}/history?limit=40`, providesTags: ['History'], keepUnusedDataFor: 0 }),
     blame: b.query<any, string>({ query: name => `ws/${enc(name)}/blame`, providesTags: ['Blame'], keepUnusedDataFor: 0 }),
   }),
@@ -122,4 +129,4 @@ export function acceptAnswer(name: string, out: any) {
   return benchApi.util.updateQueryData('bench', name, d => acceptInto(d, out))
 }
 
-export const { useInfoQuery, useBenchQuery, useHistoryQuery, useBlameQuery } = benchApi
+export const { useInfoQuery, useBenchQuery, useHistoryQuery, useBlameQuery, useScriptQuery } = benchApi
