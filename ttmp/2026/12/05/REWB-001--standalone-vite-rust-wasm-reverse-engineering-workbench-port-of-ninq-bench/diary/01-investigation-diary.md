@@ -1686,6 +1686,10 @@ D15 (the optional local runner), not the browser's place (D12). For the Rust par
 wazero is the recommended link: within ~20 % of a native cgo build, with no cgo, the same artifact as the browser,
 and a Rust panic stays a trap instead of ending the process.
 
+> **Correction (Claude, Step 21):** "within ~20 %" was wrong. It came from a mean of 5 runs on a busy machine.
+> Measured again (fastest and median of 25 runs, Step 21), wazero's code takes ~1.8× the native time on both
+> workloads. The recommendation stands; the reason "almost as fast" does not.
+
 ### Prompt Context
 **User prompt (verbatim):** "Can we port the backend to go, and use goja go-go-goja ? See ../go-go-golems/go-go-goja ? How and what would this add? What would need to be done?"
 Then, while I worked: "are there better ways to expose the rust functoinality to the goja VM / link it to the go?"
@@ -1782,3 +1786,66 @@ of the worker, and how the Rust analysis would be shared with it.
 - goja pin `v0.0.0-20261103151521-97b96e1e55f5` (go 1.26.0); go-go-goja's go.mod `go 1.26.1`; wazero v1.9.0.
 - Probe outputs (not committed): `/tmp/claude-1000/s/010408090922/scratchpad/goja-out/goja-results.json`,
   `goja-rewrites.json`.
+
+## Step 21: What wazero's compiler is, and the corrected native comparison
+
+The user asked what wazero's compiler is and why it is almost as fast as native. I read wazero v1.9.0's source in
+the module cache to answer, and measured again before explaining a number I had reported. The new measurement
+corrects Step 20: in wazero the crate's code takes ~1.8× the native time, not ~1.2×. The cost of calling into the
+module is small (67 ns per call against cgo's 40 ns), so the difference is in the compiled code itself.
+
+### Prompt Context
+**User prompt (verbatim):** "what's wazero compiler? why is compiler wzero so fast almost native?"
+**Assistant interpretation:** Explain wazero's compiling engine, and why its speed is close to native code.
+**Inferred user intent:** Understand whether the wasm route's cost is structural or incidental before choosing it.
+**Commit (code):** see the next step.
+
+### What I did
+- Read wazero v1.9.0: `config.go` (`NewRuntimeConfigCompiler`: AOT at `CompileModule`), `internal/engine/wazevo/`
+  (`frontend/lower.go`: Wasm to SSA; `ssa/pass.go`: the passes; `backend/isa/amd64`, `arm64`: lowering and register
+  allocation; `backend/isa/amd64/abi_entry_amd64.s`: the entry trampoline), `internal/platform/mmap_unix.go` and
+  `mprotect_syscall.go` (code pages mapped writable, then read + execute).
+- Built the crate at `opt-level = 3` too, natively and for wasm32 (`--config 'profile.release.opt-level=3'`, target
+  dirs in the scratchpad), and gave `rustlink` an optional `.wasm` argument.
+- Changed `rustlink`'s timing to the fastest and the median of 25 runs, added an empty-call measurement
+  (`rewb_out_len` 100,000 times), made the interpreter row optional (`INTERP=1`).
+
+### Why
+- Step 20's numbers came from a mean of 5 runs. The first rerun disagreed (wazero 2× native), so a number I had
+  already given the user was not reliable.
+
+### What worked
+- Four runs of 25 samples agree: bz2 4 MB fastest native 91–101 ms, wazero 166–186 ms; ELF sections native
+  21.7–24.3 µs, wazero 41.1–49.2 µs. `opt-level = 3` against `"s"` changes little on either side.
+- Empty call, fastest: cgo 40 ns, wazero 67 ns.
+
+### What didn't work
+- Step 20's first comparison (cgo 142 ms, wazero 174 ms; mean of 5) understated wazero's cost. The machine's load
+  average was 3.4–5.6 during these runs (`uptime`), with a browser and another process at 130 % CPU.
+
+### What I learned
+- wazero's compiler (`wazevo`) is an optimizing AOT compiler written in Go: Wasm → SSA → passes → amd64/arm64
+  machine code → register allocation, bytes in an `mmap`ed page made executable, entered through a Go-assembly
+  trampoline (`entrypoint`: pointers into registers, `JMP`). No cgo.
+- Linear-memory accesses get explicit bounds checks (`memOpSetup`: compare memory length with address + offset +
+  size, exit with `ExitCodeMemoryOutOfBounds`), skipped when a bound is already known safe for that base address.
+- Most of the speed was put in before wazero: rustc/LLVM optimized the code when it produced the `.wasm`; wazero
+  translates instructions that already map closely onto machine instructions.
+
+### What was tricky to build
+- Measuring on a shared, busy machine: the fastest of many runs is the stable number; means of a few runs are not.
+
+### What warrants a second pair of eyes
+- The causes of the remaining ~1.8× (bounds checks, a lighter optimizer and register allocator than LLVM's, no
+  SIMD in the wasm build) are read from the source and the build settings, not measured one by one.
+
+### What should be done in the future
+- If the Go server is built and a Rust op is hot there: profile it before choosing a native link.
+
+### Code review instructions
+- `scripts/09-goja-probe/rustlink/main.go` (`timeIt`, the empty-call lines); README "Results".
+
+### Technical details
+- Builds: `CARGO_TARGET_DIR=<scratch>/rewb-native-o3 cargo rustc --offline --release --lib --crate-type staticlib
+  --config 'profile.release.opt-level=3'`; `CARGO_TARGET_DIR=<scratch>/rewb-wasm-o3 cargo build --offline --release
+  --target wasm32-unknown-unknown --config 'profile.release.opt-level=3'`. The checkout's `rust/` was not changed.

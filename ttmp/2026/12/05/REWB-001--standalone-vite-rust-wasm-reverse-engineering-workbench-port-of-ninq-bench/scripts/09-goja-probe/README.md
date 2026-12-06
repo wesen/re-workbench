@@ -22,7 +22,7 @@ node rewrite-node.mjs $REPO /tmp/goja-out/goja-rewrites.json
 $R/bin/go run ./wazero $REPO
 # the crate as a native static library (offline, outside the checkout's target/):
 (cd $REPO/rust/rewb-wasm && CARGO_TARGET_DIR=/tmp/rewb-native cargo rustc --offline --release --lib --crate-type staticlib)
-CGO_LDFLAGS=-L/tmp/rewb-native/release $R/bin/go build -o /tmp/rustlink ./rustlink && /tmp/rustlink $REPO
+CGO_LDFLAGS=-L/tmp/rewb-native/release $R/bin/go build -o /tmp/rustlink ./rustlink && /tmp/rustlink $REPO   # [other.wasm]; INTERP=1 adds the interpreter
 ```
 
 ## Results (2026-12-05, x86-64 Linux)
@@ -49,7 +49,23 @@ mean per preset: context 13.6 ms, script 58.4 ms, builds 30.0 ms
 `wazero/`: `rewb_version: 0.2.0`; `rewb_elf_open rc 0: {"file":1,"arch":"x86_64"}`; 26 sections, all 26 equal to
 `debug/elf`'s (which lists 30: it also has the non-allocated ones).
 
-`rustlink/` (the crate's release profile is `opt-level = "s"` for both builds):
+`rustlink/`, corrected (diary Step 21): the fastest and the median of 25 runs each, on a machine with load ~3.5–5.6.
+Both Rust builds use the crate's release profile (`opt-level = "s"`); `opt-level = 3` for both changed little
+(native 91–97 ms, wazero 166–177 ms fastest).
+
+```
+per call: fastest / median                   bz2 4 MB             ELF sections
+cgo (native static lib)           94.1ms / 121.9ms         22.5µs / 27.4µs
+wasm in wazero (compiler)        177.4ms / 216.6ms         42.8µs / 45.5µs
+go standard library              127.5ms / 211.2ms          6.2µs / 6.8µs
+
+one empty call, fastest: cgo 40ns, wazero 67ns
+```
+
+wazero's compiled code takes ~1.8× the native time here, on both workloads; the call boundary is not the cause
+(~10 calls per ELF operation × 67 ns < 1 µs of 43 µs). The interpreter (`INTERP=1`) took 6.5–9.7 s in the 5-run means, roughly 50–100× native.
+
+Superseded first measurement (Step 20; a mean of 5 runs, the same busy machine; it understated wazero's cost):
 
 ```
 input: 4393620 bytes, bz2 555837 bytes; ELF 16792 bytes

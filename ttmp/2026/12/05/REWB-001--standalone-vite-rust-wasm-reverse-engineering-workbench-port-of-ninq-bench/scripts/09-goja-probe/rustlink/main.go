@@ -6,7 +6,7 @@
 //
 // Work: bz2-decode a ~4 MB file (made by the crate's own bz2 encoder), and open an ELF and list its sections.
 //
-// Build: CGO_LDFLAGS=-L<dir of librewb_wasm.a> go build ./rustlink;  run: rustlink <re-workbench checkout>
+// Build: CGO_LDFLAGS=-L<dir of librewb_wasm.a> go build ./rustlink;  run: rustlink <re-workbench checkout> [module.wasm]
 package main
 
 /*
@@ -33,6 +33,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"time"
 	"unsafe"
 
@@ -163,13 +164,20 @@ func goSections(data []byte) int {
 
 // --------------------------------------------------------------------------------------------------------------
 
-func timeIt(n int, f func()) time.Duration {
-	f() // warm
-	t := time.Now()
-	for i := 0; i < n; i++ {
-		f()
+// timeIt runs f n times (after one warm-up) and gives the fastest and the median run: on a busy machine the
+// fastest is the least disturbed measurement of the code itself.
+func timeIt(n, inner int, f func()) (best, median time.Duration) {
+	f()
+	ds := make([]time.Duration, n)
+	for i := range ds {
+		t := time.Now()
+		for k := 0; k < inner; k++ {
+			f()
+		}
+		ds[i] = time.Since(t) / time.Duration(inner)
 	}
-	return time.Since(t) / time.Duration(n)
+	sort.Slice(ds, func(a, b int) bool { return ds[a] < ds[b] })
+	return ds[0], ds[n/2]
 }
 
 func main() {
@@ -190,7 +198,11 @@ func main() {
 	packed := cCodec(encode, plain)
 	protos, _ := filepath.Glob(filepath.Join(repo, "golden/bundle/state/demos/*/proto"))
 	proto, _ := os.ReadFile(protos[0])
-	bin, _ := os.ReadFile(filepath.Join(repo, "web/src/worker/wasm/rewb_wasm.wasm"))
+	wasmPath := filepath.Join(repo, "web/src/worker/wasm/rewb_wasm.wasm") // the browser's; or another build:
+	if len(os.Args) > 2 {
+		wasmPath = os.Args[2]
+	}
+	bin, _ := os.ReadFile(wasmPath)
 
 	w, compile := newWasm(ctx, bin, wazero.NewRuntimeConfigCompiler())
 	wi, compileI := newWasm(ctx, bin, wazero.NewRuntimeConfigInterpreter())
@@ -202,14 +214,23 @@ func main() {
 	fmt.Printf("bz2 decode equal: cgo=wasm %v, cgo=go %v, cgo=input %v\n", bytes.Equal(a, b), bytes.Equal(a, c), bytes.Equal(a, plain))
 	fmt.Printf("sections (allocated): cgo %d, wasm %d, debug/elf %d\n\n", cSections(proto), w.sections(proto), goSections(proto))
 
-	fmt.Printf("%-28s %12s %12s\n", "per call", "bz2 4 MB", "ELF sections")
-	row := func(name string, codec func(), sections func()) {
-		fmt.Printf("%-28s %12v %12v\n", name, timeIt(5, codec).Round(10*time.Microsecond), timeIt(2000, sections).Round(100*time.Nanosecond))
+	fmt.Printf("%-28s %24s %24s\n", "per call: fastest / median", "bz2 4 MB", "ELF sections")
+	row := func(name string, codec func(), sections func(), runs int) {
+		b1, m1 := timeIt(runs, 1, codec)
+		b2, m2 := timeIt(25, 200, sections)
+		fmt.Printf("%-28s %11v / %-10v %11v / %-10v\n", name, b1.Round(100*time.Microsecond), m1.Round(100*time.Microsecond), b2.Round(100*time.Nanosecond), m2.Round(100*time.Nanosecond))
 	}
-	row("cgo (native static lib)", func() { cCodec(decode, packed) }, func() { cSections(proto) })
-	row("wasm in wazero (compiler)", func() { w.codec(packed) }, func() { w.sections(proto) })
-	row("wasm in wazero (interpreter)", func() { wi.codec(packed) }, func() { wi.sections(proto) })
-	row("go standard library", func() { goCodec(packed) }, func() { goSections(proto) })
+	row("cgo (native static lib)", func() { cCodec(decode, packed) }, func() { cSections(proto) }, 25)
+	row("wasm in wazero (compiler)", func() { w.codec(packed) }, func() { w.sections(proto) }, 25)
+	if os.Getenv("INTERP") != "" {
+		row("wasm in wazero (interpreter)", func() { wi.codec(packed) }, func() { wi.sections(proto) }, 3)
+	}
+	row("go standard library", func() { goCodec(packed) }, func() { goSections(proto) }, 25)
+
+	// the price of crossing into the module: one call that does nothing (rewb_out_len returns a number)
+	cb, _ := timeIt(25, 100000, func() { C.rewb_out_len() })
+	wb, _ := timeIt(25, 100000, func() { w.call("rewb_out_len") })
+	fmt.Printf("\none empty call, fastest: cgo %v, wazero %v\n", cb, wb)
 }
 
 func check(err error) {
