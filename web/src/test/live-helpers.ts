@@ -9,8 +9,9 @@ const GOLDEN = new URL('../../../golden/', import.meta.url)
 export const goldenNames = () => readdirSync(new URL('ws/', GOLDEN)).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort()
 export const readGolden = (name: string): Golden => JSON.parse(readFileSync(new URL(`ws/${name}.json`, GOLDEN), 'utf8'))
 
-export function testApp(opts: { budget?: number | null; disk?: Disk; producerSeconds?: number } = {}) {
+export function testApp(opts: { budget?: number | null; disk?: Disk; producerSeconds?: number; serial?: <T>(fn: () => Promise<T>) => Promise<T> } = {}) {
   return new App({
+    serial: opts.serial,
     disk: opts.disk ? async () => opts.disk! : undefined,
     producerSeconds: opts.producerSeconds,
     mount: vfs => mountWith(vfs, async rel => new Uint8Array(readFileSync(new URL(`bundle/state/${rel}`, GOLDEN)))),

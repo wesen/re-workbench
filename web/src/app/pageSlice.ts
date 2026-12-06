@@ -5,10 +5,9 @@ import type { Action } from '../shared/ninq'
 
 export type Toast = { id: number; text: string; info?: boolean }
 
-/** The agent drawer starts closed unless this browser opened it last time. The original starts it open unless it was
- *  closed (app.js:1366); here it is closed by default, because the agent is not in the browser yet (phase 5) and the
- *  drawer takes a quarter of the width from the tiles. */
-const agentOn = () => { try { return localStorage.getItem('ninq.agent') === 'on' } catch { return false } }
+/** The agent drawer starts open unless this browser closed it last time, as the original's (app.js:1366). (Until
+ *  REWB-006 it started closed, while the agent was not in the browser yet.) */
+const agentOn = () => { try { return localStorage.getItem('ninq.agent') !== 'off' } catch { return true } }
 
 export type PageState = {
   name: string | null

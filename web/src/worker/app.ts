@@ -9,6 +9,7 @@ import { Runner, type Tile } from './runner'
 import { NAME as NAME_OK, Workspaces, presets } from './workspaces'
 import { MemoryDisk, type Disk } from './disk'
 import { REPLAY_HINT } from './engine'
+import { Agent } from './agent'
 import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
@@ -52,6 +53,9 @@ export interface AppOptions {
   disk?: () => Promise<Disk>
   /** how long a producer may run (it holds the worker): PRODUCER_SECONDS */
   producerSeconds?: number
+  /** run fn when the requests before it are done, and hold later ones until it is (the worker's chain): the agent's
+   *  evals change workspaces, so they take their turn with the page's requests (REWB-006) */
+  serial?: <T>(fn: () => Promise<T>) => Promise<T>
 }
 
 /** A producer holds the worker while it runs (nothing is answered meanwhile), so it gets this long (REWB-005). */
@@ -113,6 +117,14 @@ export class App implements HostApp {
   private scheduled = false
   /** where what outlives a reload is kept (REWB-003) */
   disk: Disk = new MemoryDisk('No storage was given to this bench.')
+  /** the bench's agent (REWB-006) */
+  agent: Agent = new Agent({
+    context: name => this.serial(() => this.context(name)),      // may run the script: it waits its turn too
+    workspaceNames: () => this.workspaces.list().map(w => w.name),
+    evalIn: (name, code) => this.serial(() => this.agentEval(name, code)),
+    evalNow: (name, code) => this.agentEval(name, code),
+    event: (type, data) => this.event(type, data),
+  })
   /** history lines kept from before this start, by workspace, parsed when the workspace's history is first used */
   private storedHistory = new Map<string, string>()
   ready: Promise<void>
@@ -165,7 +177,7 @@ export class App implements HostApp {
   info() {
     return {
       workspaces: this.workspaces.list(), presets: presets(), seq: this.seq,
-      agent: { provider: 'none', model: null, ready: false, why: 'The agent arrives in phase 5 (it calls the Messages API from the browser).' },
+      agent: this.agent.describe(),
       storage: { kind: this.disk.kind, ...(this.disk.why ? { why: this.disk.why } : {}) },
       config: { toy: this.config.toy, allow: this.config.allow, mode: 'live',
         replays: Object.fromEntries(this.replays) },
@@ -428,6 +440,33 @@ export class App implements HostApp {
     const out = this.runner(name).eval(this.workspaces.read(name), code, this.overlay(name))
     this.event('eval', { name, by: 'person' })
     return out
+  }
+
+  private serial<T>(fn: () => Promise<T>): Promise<T> { return this.opts.serial ? this.opts.serial(fn) : fn() }
+
+  /** server.py: App.context. The workspace as the agent's prompt shows it; the port adds the ops it is replayed for. */
+  async context(name: string): Promise<Record<string, any>> {
+    await this.ready
+    let last: any
+    try { last = await this.runNow(name) } catch (e) { if (e instanceof BinqError) return { name, problem: e.message }; throw e }
+    return {
+      name, title: last.title, script: last.script, problem: last.problem ?? null,
+      tiles: Object.fromEntries(Object.entries<any>(last.tiles || {}).map(([k, t]) => [k, { kind: t.kind, error: t.error ?? null, preview: preview(t.value) }])),
+      selection: last.state?.selection || {}, nav: { fn: last.state?.nav?.fn, address: last.state?.nav?.address },
+      params: last.params, slices: Object.keys(last.slices || {}), replayed: this.replays.get(name) ?? [],
+    }
+  }
+
+  /** agent.py: run_eval's App half. The agent's code runs as POST eval does, and says what it changed. */
+  async agentEval(name: string, code: string): Promise<Record<string, any>> {
+    await this.ready
+    await this.golden(name)
+    try {
+      return this.runner(name).eval(this.workspaces.read(name), code, this.overlay(name))
+    } catch (e) {
+      if (e instanceof BinqError) return { error: e.message + (e.hint ? `\n${e.hint}` : '') }
+      throw e
+    }
   }
 
   async create(name: string, preset?: string | null, source?: string | null) {

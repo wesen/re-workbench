@@ -6,8 +6,7 @@ const eq = (a: string[], b: string[]) => a.length === b.length && a.every((x, i)
 
 const NOT_YET: Record<string, string> = {
   apply: 'Applying a tray (names, patches, files) needs the engine (phase 5).',
-  agent: 'The agent arrives in phase 5.',
-  proposal: 'Proposals come with the agent (phase 5).',
+  proposal: 'Proposals (the agent working on a copy) are not in the browser version yet.',
 }
 
 export async function route(app: App, r: Request): Promise<unknown> {
@@ -23,9 +22,14 @@ export async function route(app: App, r: Request): Promise<unknown> {
   if (eq(parts, ['workspaces']) && m === 'POST') return app.create(body.name, body.preset, body.source)
   // not in server.py: start over with the presets (the browser keeps the workspaces in OPFS; REWB-003)
   if (eq(parts, ['storage', 'reset']) && m === 'POST') return app.resetStorage()
-  if (parts[0] === 'agent') {
-    if (m === 'GET') return { entries: [], status: 'idle', agent: app.info().agent }
-    throw new BinqError(NOT_YET.agent)
+  if (parts[0] === 'agent') {                         // server.py's agent routes (REWB-006), and agent/config
+    await app.ready
+    if (eq(parts, ['agent']) && m === 'GET') return app.agent.entries(Number(q.since || 0))
+    if (eq(parts, ['agent']) && m === 'POST') return app.agent.send(String(body.message ?? ''), body.workspace ?? null, body.mode ?? 'ask')
+    if (eq(parts, ['agent', 'stop']) && m === 'POST') return app.agent.stop()
+    if (eq(parts, ['agent', 'reset']) && m === 'POST') return app.agent.reset()
+    // not in server.py: the original takes its key and model from its environment
+    if (eq(parts, ['agent', 'config']) && m === 'POST') return app.agent.configure(body)
   }
 
   if (parts[0] === 'ws' && parts.length >= 2) {

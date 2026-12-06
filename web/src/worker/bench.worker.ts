@@ -27,14 +27,22 @@ async function storage(): Promise<Disk> {
   return held ? opfs : new ReadOnlyDisk(opfs, 'Another tab has the workspaces open, so changes in this tab are not kept. Close the other tab and reload this one to keep them.')
 }
 
-const app = new App({ mount: mountBrowser, golden: goldenOf, wasm, disk: storage, schedule: run => setTimeout(run, 0) })
+// Requests are handled one at a time, in order; the agent's evals join the same chain (REWB-006), so an eval never
+// runs in the middle of a request, while the agent's model calls (network) leave the chain free.
+let chain: Promise<unknown> = Promise.resolve()
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const p = chain.then(fn)
+  chain = p.then(() => undefined, () => undefined)
+  return p
+}
+
+const app = new App({ mount: mountBrowser, golden: goldenOf, wasm, disk: storage, serial, schedule: run => setTimeout(run, 0) })
 const post = (m: Response | { event: unknown }) => (self as unknown as Worker).postMessage(m)
 app.listeners.add(event => post({ event }))
 
-let chain: Promise<void> = Promise.resolve()
 self.onmessage = (e: MessageEvent<Request>) => {
   const r = e.data
-  chain = chain.then(async () => {
+  void serial(async () => {
     try {
       post({ id: r.id, ok: true, value: await route(app, r) })
     } catch (err) {

@@ -11,6 +11,7 @@ import { Swatches } from './Swatches'
 import { HistoryMenu, LookMenu, StoreMenu, TilesMenu } from './Menus'
 import { PresetsDialog } from './PresetsDialog'
 import { ScriptPanel } from './ScriptPanel'
+import { AgentPanel } from './AgentPanel'
 
 // --- the URL: the workspace and where its cursors are -------------------------------------------------------------
 const cursorNames = (bench: any) => ['nav', ...Object.entries<any>(bench?.slices || {}).filter(([k, v]) => v.cursor && k !== 'nav').map(([k]) => k)]
@@ -163,10 +164,7 @@ export function App() {
       <main className="body">
         <ScriptPanel bench={b} hidden={!pg.script} />
         <Dock />
-        <aside id="agent" className="drawer right" hidden={!pg.agent}>
-          <div className="dhead"><b>Agent</b><span className="muted">{info.data?.agent?.ready ? `${info.data.agent.provider} · ${info.data.agent.model}` : 'not connected'}</span><span className="grow" /></div>
-          <div className="note">{info.data?.agent?.why}</div>
-        </aside>
+        <AgentPanel hidden={!pg.agent} />
       </main>
       <div id="drop" className="drop" hidden />
       <div id="ghost" className="ghost" hidden />

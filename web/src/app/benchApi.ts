@@ -25,7 +25,7 @@ const enc = encodeURIComponent
 export const benchApi = createApi({
   reducerPath: 'bench',
   baseQuery: workerBaseQuery,
-  tagTypes: ['Info', 'History', 'Blame', 'Bench'],
+  tagTypes: ['Info', 'History', 'Blame', 'Bench', 'Agent'],
   endpoints: b => ({
     info: b.query<any, void>({ query: () => 'info', providesTags: ['Info'] }),
 
@@ -123,6 +123,45 @@ export const benchApi = createApi({
       transformResponse: (r: any) => r.script,
       keepUnusedDataFor: 0,
     }),
+    // the agent's log (server.py: GET agent?since=). The whole log first; then, on each 'agent' event, what came after
+    // the last entry the cache has (app.js pollAgent). Entries are appended in seq order, so a late answer adds nothing twice.
+    agent: b.query<AgentLog, void>({
+      query: () => 'agent?since=0',
+      providesTags: ['Agent'],
+      async onCacheEntryAdded(_, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, getCacheEntry }) {
+        try { await cacheDataLoaded } catch { return }
+        let busy = false, again = false
+        const pull = async () => {
+          if (busy) { again = true; return }
+          busy = true
+          try {
+            do {
+              again = false
+              const since = getCacheEntry().data?.entries.at(-1)?.seq ?? 0
+              const out = await client.request('GET', `agent?since=${since}`) as AgentLog
+              updateCachedData(d => {
+                const last = d.entries.at(-1)?.seq ?? 0
+                d.entries.push(...out.entries.filter(e => e.seq > last))
+                d.status = out.status; d.agent = out.agent; d.workspace = out.workspace; d.target = out.target
+              })
+            } while (again)
+          } catch { /* the next event tries again */ } finally { busy = false }
+        }
+        const off = client.onEvent(e => { if (e.type === 'agent') void pull() })
+        await cacheEntryRemoved
+        off()
+      },
+    }),
+    agentSend: b.mutation<{ status: string }, { message: string; workspace: string | null; mode: string }>({
+      query: body => ({ method: 'POST', path: 'agent', body }),
+    }),
+    agentStop: b.mutation<{ stopping: boolean }, void>({ query: () => ({ method: 'POST', path: 'agent/stop', body: {} }) }),
+    agentReset: b.mutation<{ ok: boolean }, void>({ query: () => ({ method: 'POST', path: 'agent/reset', body: {} }), invalidatesTags: ['Agent'] }),
+    // POST agent/config (not in server.py, whose agent reads its key from the environment): the key and the model
+    agentConfig: b.mutation<AgentInfo, AgentSettings>({
+      query: body => ({ method: 'POST', path: 'agent/config', body }),
+      invalidatesTags: ['Agent', 'Info'],
+    }),
     history: b.query<any, string>({ query: name => `ws/${enc(name)}/history?limit=40`, providesTags: ['History'], keepUnusedDataFor: 0 }),
     blame: b.query<any, string>({ query: name => `ws/${enc(name)}/blame`, providesTags: ['Blame'], keepUnusedDataFor: 0 }),
   }),
@@ -133,4 +172,9 @@ export function acceptAnswer(name: string, out: any) {
   return benchApi.util.updateQueryData('bench', name, d => acceptInto(d, out))
 }
 
-export const { useInfoQuery, useBenchQuery, useHistoryQuery, useBlameQuery, useScriptQuery } = benchApi
+export type AgentInfo = { provider: 'anthropic' | 'mock' | 'none'; model: string; ready: boolean; status: string; why: string | null }
+export type AgentEntry = { seq: number; kind: 'user' | 'text' | 'eval' | 'result' | 'status' | 'error'; time: number; [k: string]: any }
+export type AgentLog = { status: 'idle' | 'running'; workspace: string | null; target: string | null; entries: AgentEntry[]; agent: AgentInfo }
+export type AgentSettings = { key?: string | null; model?: string | null; provider?: 'anthropic' | 'mock' | 'none' | null }
+
+export const { useInfoQuery, useBenchQuery, useHistoryQuery, useBlameQuery, useScriptQuery, useAgentQuery } = benchApi

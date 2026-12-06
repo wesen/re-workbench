@@ -7,10 +7,12 @@ import { App } from './ui/App'
 import * as bridge from './legacy/bridge'
 import { client } from './app/client'
 import { followEvents } from './app/follow'
+import { restoreAgent } from './app/agentKey'
 
 // for tests and the console, as app.js's window.__ninq
 ;(window as any).__rewb = { store, S: bridge.S, bridge, client }
 
+restoreAgent()
 followEvents(store.dispatch)
 
 createRoot(document.getElementById('root')!).render(<Provider store={store}><App /></Provider>)
