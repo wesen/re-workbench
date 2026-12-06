@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::io::Write;
 
 pub mod elf;
+pub mod x86;
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = RefCell::new(Vec::new());

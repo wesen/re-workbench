@@ -14,6 +14,8 @@ bzip2 = "0.6"                                   # default backend: libbz2-rs-sys
 # read_core + elf only: the default features bring a decompressor (ruzstd) that is not in the offline registry,
 # and this module parses ELF files and nothing else.
 object = { version = "0.36.7", default-features = false, features = ["read_core", "elf"] }
+# x86-64 decoding (REWB-004): instructions as Capstone describes them (x86.rs adapts the text and the details)
+iced-x86 = { version = "1.22.0", default-features = false, features = ["std", "decoder", "intel", "instr_info"] }
 
 [profile.release]
 opt-level = "s"
