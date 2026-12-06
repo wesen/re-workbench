@@ -1,4 +1,4 @@
-// Port of server.py: History, patch(), related(), blame(). Kept in memory here; persisted to OPFS in P1.
+// Port of server.py: History, patch(), related(), blame(). The lines are kept on the App's disk (REWB-003).
 
 export type Line = {
   n: number
@@ -19,12 +19,25 @@ export class History {
   undo: number[] = []
   redo: number[] = []
 
-  private add(line: Omit<Line, 'n'>): Line {
+  /** `stored`: the lines kept from before (a .jsonl text), replayed so the undo and redo stacks come back as they
+   *  were; a line that does not parse is skipped (server.py: History.__init__). `sink` is told about every new line
+   *  (REWB-003: the disk appends it to workspaces/.history/<name>.jsonl). */
+  constructor(stored?: string, private sink?: (line: Line) => void) {
+    for (const text of (stored ?? '').split('\n')) {
+      if (!text.trim()) continue
+      let line: any
+      try { line = JSON.parse(text) } catch { continue }
+      if (line && typeof line === 'object' && typeof line.kind === 'string') this.add(line, false)
+    }
+  }
+
+  private add(line: Omit<Line, 'n'>, write = true): Line {
     const l = { ...line, n: this.lines.length } as Line
     this.lines.push(l)
     if (l.kind === 'do') { this.undo.push(l.n); this.redo.length = 0 }
     else if (l.kind === 'undo' && this.undo.length) this.redo.push(this.undo.pop()!)
     else if (l.kind === 'redo' && this.redo.length) this.undo.push(this.redo.pop()!)
+    if (write) this.sink?.(l)
     return l
   }
 

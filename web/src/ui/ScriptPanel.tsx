@@ -4,7 +4,7 @@
 // run, app.js:142; REWB-002, c1rz).
 import { useEffect, useState } from 'react'
 import { useAppDispatch } from '../app/store'
-import { saveScript } from '../app/actions'
+import { downloadScript, saveScript } from '../app/actions'
 import { useScriptQuery } from '../app/benchApi'
 
 export function ScriptPanel({ bench, hidden }: { bench: any; hidden: boolean }) {
@@ -26,6 +26,8 @@ export function ScriptPanel({ bench, hidden }: { bench: any; hidden: boolean }) 
   return (
     <aside id="script" className="drawer left" hidden={hidden}>
       <div className="dhead"><b>Script</b><span className="muted">{busy ? 'running…' : dirty ? 'edited' : ''}</span><span className="grow" />
+        <button type="button" id="script-download" className="btn" title={`Download the script as ${bench?.name}.js${dirty ? ' (as edited)' : ''}`} disabled={!bench?.name}
+          onClick={() => downloadScript(bench.name, draft ?? script)}>Download</button>
         <button type="button" id="script-revert" className="btn" disabled={!dirty || busy} onClick={() => setDraft(null)}>Revert</button>
         <button type="button" id="script-save" className="btn primary" disabled={!dirty || busy} title="Save and run (Ctrl+S)" onClick={save}>Save</button></div>
       <textarea id="script-text" spellCheck={false} aria-label="Workspace script" value={draft ?? script}

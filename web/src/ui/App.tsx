@@ -62,6 +62,7 @@ function matches(spec: string, c: Combo) {
 export function App() {
   const d = useAppDispatch()
   const info = useInfoQuery()
+  const [notKeptSeen, setNotKeptSeen] = useState(false)
   const name = useAppSelector(selectName)
   const bench = useBenchQuery(name!, { skip: !name })
   const b = useAppSelector(selectBench)
@@ -154,6 +155,8 @@ export function App() {
         <button type="button" id="rerun" className="btn" title="Run the script again from scratch" onClick={() => name && d(openWorkspace(name, true))}>Run</button>
         <button type="button" id="toggle-agent" className="btn primary" aria-pressed={pg.agent} onClick={() => d(page.actions.toggle('agent'))}>Agent</button>
       </header>
+      {info.data?.storage?.kind === 'memory' && !notKeptSeen && <div className="replay notkept" id="notkept"><b>Not kept</b> · {info.data.storage.why ?? 'Workspaces are lost on reload.'}{' '}
+        <button type="button" className="btn" aria-label="Dismiss" onClick={() => setNotKeptSeen(true)}>×</button></div>}
       {b?.replay && <div className="replay" id="replay"><b>Replay</b> · this bench needs what the browser does not have yet ({(b.replay.missing || []).slice(0, 6).join(', ')}{(b.replay.missing || []).length > 6 ? ', …' : ''}): its tiles are recordings of the Python original. State, layout, selection, cursors, undo and paged views are live.</div>}
       {b?.problem && <div id="problem" className="problem">{b.problem}</div>}
       {bench.error && <div id="problem" className="problem">{(bench.error as any).error}</div>}

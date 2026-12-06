@@ -21,6 +21,8 @@ export async function route(app: App, r: Request): Promise<unknown> {
   if (eq(parts, ['project'])) return {}
   if (eq(parts, ['workspaces']) && m === 'GET') return (await app.ready, app.workspaces.list())
   if (eq(parts, ['workspaces']) && m === 'POST') return app.create(body.name, body.preset, body.source)
+  // not in server.py: start over with the presets (the browser keeps the workspaces in OPFS; REWB-003)
+  if (eq(parts, ['storage', 'reset']) && m === 'POST') return app.resetStorage()
   if (parts[0] === 'agent') {
     if (m === 'GET') return { entries: [], status: 'idle', agent: app.info().agent }
     throw new BinqError(NOT_YET.agent)

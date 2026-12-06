@@ -1,7 +1,7 @@
 // The worker's file system: absolute paths → bytes, all in memory, read synchronously (the door is synchronous).
 // The bundle (demos, the toy driver, fixtures; golden/bundle/) lives under STATE at the same relative paths as in
 // the original's state folder, so paths in answers match the recordings ('<state>/ui/fixtures/…').
-// Later: files the person drops or picks (/files/…), OPFS-backed workspace files.
+// Later: files the person drops or picks (/files/…). Workspaces are kept apart from the VFS (disk.ts, REWB-003).
 import { BinqError } from './protocol'
 
 export const STATE = '/ninq-state'

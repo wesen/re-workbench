@@ -100,10 +100,14 @@ export const benchApi = createApi({
         dispatch(benchApi.util.updateQueryData('bench', name, d => showInto(d, data)))
       },
     }),
-    // POST workspaces: a new workspace from a preset (or blank)
-    create: b.mutation<{ name: string }, { name: string; preset?: string | null }>({
+    // POST workspaces: a new workspace from a preset, a script (an opened file), or blank
+    create: b.mutation<{ name: string }, { name: string; preset?: string | null; source?: string | null }>({
       query: body => ({ method: 'POST', path: 'workspaces', body }),
       invalidatesTags: ['Info'],
+    }),
+    // POST storage/reset (not in server.py): the kept workspaces are removed; the page reloads (REWB-003)
+    resetStorage: b.mutation<{ cleared: boolean }, void>({
+      query: () => ({ method: 'POST', path: 'storage/reset', body: {} }),
     }),
     refresh: b.mutation<any, { name: string; ids: string[] }>({
       query: ({ name, ids }) => ({ method: 'POST', path: `ws/${enc(name)}/refresh`, body: { ids } }),

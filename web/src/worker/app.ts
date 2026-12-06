@@ -6,7 +6,8 @@ import { wire } from './wire'
 import { BinqError, type BenchEvent } from './protocol'
 import { dumps } from './pyjson'
 import { Runner, type Tile } from './runner'
-import { Workspaces, presets } from './workspaces'
+import { NAME as NAME_OK, Workspaces, presets } from './workspaces'
+import { MemoryDisk, type Disk } from './disk'
 import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
@@ -46,6 +47,8 @@ export interface AppOptions {
   schedule?: (run: () => void) => void
   /** the Rust module's bytes (rust/rewb-wasm: codecs; later the object and disassembly layer) */
   wasm?: () => Promise<BufferSource>
+  /** where workspaces, their history and the project's slices are kept (REWB-003); none: in memory only */
+  disk?: () => Promise<Disk>
 }
 
 /** A bench replayed from its recording: the runs are the recording, with the state as it is now. */
@@ -102,6 +105,10 @@ export class App implements HostApp {
   private nestedHost: BenchHost | null = null
   private goldens = new Map<string, Golden | null>()
   private scheduled = false
+  /** where what outlives a reload is kept (REWB-003) */
+  disk: Disk = new MemoryDisk('No storage was given to this bench.')
+  /** history lines kept from before this start, by workspace, parsed when the workspace's history is first used */
+  private storedHistory = new Map<string, string>()
   ready: Promise<void>
 
   constructor(public opts: AppOptions = {}) {
@@ -110,8 +117,33 @@ export class App implements HostApp {
       await loadQuickJS()
       if (opts.wasm) await loadRewb(opts.wasm)
       await opts.mount?.(this.vfs)
+      if (opts.disk) this.disk = await opts.disk()
+      await this.loadDisk()
       this.workspaces.seed()
     })()
+  }
+
+  // --- what outlives a reload (REWB-003; the original's state folder: workspaces/, .history/, .project.json) ---
+  /** Take what the disk keeps, then have every workspace write go to it. Seeding comes after, so a first start
+   *  writes the presets to the disk, as `ninq ui --seed all` writes them to the state folder. */
+  private async loadDisk() {
+    const stored = await this.disk.load()
+    for (const [path, f] of stored) {
+      const m = /^workspaces\/([^/]+)\.js$/.exec(path)
+      if (m && NAME_OK.test(m[1])) this.workspaces.files.set(m[1], { source: f.text, modified: f.mtime })
+      const h = /^workspaces\/\.history\/([^/]+)\.jsonl$/.exec(path)
+      if (h) this.storedHistory.set(h[1], f.text)
+    }
+    const project = stored.get('workspaces/.project.json')
+    if (project) try { this.project = JSON.parse(project.text) ?? {} } catch { /* as server.py: start without it */ }
+    this.workspaces.persist = (name, source) => { if (source !== null) this.disk.write(`workspaces/${name}.js`, source) }
+  }
+
+  /** Start over (the New dialog): the disk is cleared; the page reloads, and the next start seeds the presets. */
+  async resetStorage() {
+    await this.ready
+    await this.disk.clear()
+    return { cleared: true }
   }
 
   // --- events (pushed to the page; GET events?since= for a page that was away) --------------------------------
@@ -128,6 +160,7 @@ export class App implements HostApp {
     return {
       workspaces: this.workspaces.list(), presets: presets(), seq: this.seq,
       agent: { provider: 'none', model: null, ready: false, why: 'The agent arrives in phase 5 (it calls the Messages API from the browser).' },
+      storage: { kind: this.disk.kind, ...(this.disk.why ? { why: this.disk.why } : {}) },
       config: { toy: this.config.toy, allow: this.config.allow, mode: 'live',
         replays: Object.fromEntries(this.replays) },
     }
@@ -200,7 +233,12 @@ export class App implements HostApp {
 
   log(name: string): History {
     let h = this.histories.get(name)
-    if (!h) { this.workspaces.read(name); h = new History(); this.histories.set(name, h) }
+    if (!h) {
+      this.workspaces.read(name)
+      h = new History(this.storedHistory.get(name), line => this.disk.append(`workspaces/.history/${name}.jsonl`, JSON.stringify(line) + '\n'))
+      this.storedHistory.delete(name)
+      this.histories.set(name, h)
+    }
     return h
   }
 
@@ -504,10 +542,12 @@ export class App implements HostApp {
   /** The state goes back into the script (.state({...})); slices with persist: false stay in memory. */
   private saveState(name: string, source: string, state: State, info: RunInfo): string {
     const kept = tools().store('persistable', state, info.slices)
+    let dirty = false
     for (const k of this.shared(name, info.slices)) {           // the project's, not this script's
-      if (k in state) this.project[k] = state[k]
+      if (k in state && JSON.stringify(this.project[k]) !== JSON.stringify(state[k])) { this.project[k] = state[k]; dirty = true }
       delete kept.kept[k]; delete kept.memory[k]
     }
+    if (dirty) this.disk.write('workspaces/.project.json', JSON.stringify(this.project, null, 1))
     this.memory[name] = kept.memory
     const nu = writeState(source, kept.kept)
     if (nu !== source) this.workspaces.write(name, nu)

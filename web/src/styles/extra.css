@@ -24,3 +24,9 @@
    Only the value may shrink; it wraps. */
 .ftree .row > :not(.val) { flex: none; }
 .ftree .row > .val { overflow-wrap: anywhere; }
+
+/* Storage (REWB-003): the New dialog says whether workspaces are kept; a tab that keeps nothing says so on top. */
+.sheet .kept { padding: 6px 14px; border-bottom: 1px solid var(--line); color: var(--mute); font-size: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sheet .kept b { color: var(--amber); font-weight: 600; }
+.replay.notkept { display: flex; gap: 6px; align-items: center; }
+.replay.notkept .btn { margin-left: auto; padding: 0 8px; }
