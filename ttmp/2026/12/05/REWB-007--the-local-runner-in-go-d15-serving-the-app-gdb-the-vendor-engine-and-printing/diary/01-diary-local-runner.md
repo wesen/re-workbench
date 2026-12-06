@@ -155,7 +155,7 @@ debug script on demo:proto gives the six recorded stops in 630 ms; the vitest te
 **User prompt (verbatim):** see Step 1.
 **Assistant interpretation:** Plan step 3.
 **Inferred user intent:** As Step 1.
-**Commit (code):** (this step's commit; recorded in the changelog)
+**Commit (code):** 332282d — "REWB-007: debug() in the browser runs under gdb at the local runner (sync XHR from the worker; pairing in the page)"
 
 ### What I did
 - `runner`: `POST /runner/files` (the runner hashes; `files.Store.Add`), with a test.
