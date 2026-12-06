@@ -6,6 +6,7 @@ import type { Action } from '../shared/ninq'
 import { client, CLIENT } from './client'
 import { acceptInto, mergeTiles, showInto } from './bench'
 import { page } from './pageSlice'
+import { entryReaction } from './events'
 
 type Args = { method?: Method; path: string; body?: unknown }
 type Err = { status: number; error: string }
@@ -24,28 +25,47 @@ const enc = encodeURIComponent
 export const benchApi = createApi({
   reducerPath: 'bench',
   baseQuery: workerBaseQuery,
-  tagTypes: ['Info', 'History', 'Blame'],
+  tagTypes: ['Info', 'History', 'Blame', 'Bench'],
   endpoints: b => ({
     info: b.query<any, void>({ query: () => 'info', providesTags: ['Info'] }),
 
-    // GET ws/<name>: the bench, kept up to date by the worker's events
+    // GET ws/<name>: the bench, kept up to date by the worker's events (events.ts: what app.js poll() did with them)
     bench: b.query<any, string>({
       query: name => `ws/${enc(name)}`,
-      async onCacheEntryAdded(name, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch }) {
+      providesTags: (_r, _e, name) => [{ type: 'Bench', id: name }],
+      async onCacheEntryAdded(name, { updateCachedData, cacheDataLoaded, cacheEntryRemoved, dispatch, getState }) {
         await cacheDataLoaded.catch(() => {})
+        let reloading = false
+        const reload = () => {                  // once for a burst of events (an eval brings eval, state and script)
+          if (reloading) return
+          reloading = true
+          setTimeout(() => {
+            reloading = false
+            if ((getState() as any).page.name === name) dispatch(benchApi.endpoints.reload.initiate(name))
+            else dispatch(benchApi.util.invalidateTags([{ type: 'Bench', id: name }]))   // no subscriber: dropped, fetched when opened
+          }, 0)
+        }
         const off = client.onEvent(e => {
-          if (e.name !== name) return
-          if (e.type === 'tiles') updateCachedData(d => { mergeTiles(d, e.tiles as any, e.gen as number) })
-          if (e.type === 'state' && e.client !== CLIENT) {
-            updateCachedData(d => {
-              if (e.rev === undefined || (e.rev as number) > (d.rev ?? 0)) { d.state = e.state; d.rev = e.rev }
-              mergeTiles(d, e.tiles as any, e.gen as number)
-            })
-            dispatch(page.actions.note(`${e.by} changed ${[...new Set((e.changed as string[]).map(x => x.split('.')[0]))].join(', ')}`))
-          }
+          const rev = benchApi.endpoints.bench.select(name)(getState() as any).data?.rev ?? 0
+          const r = entryReaction(e, name, rev, CLIENT)
+          if (r.tiles || r.state) updateCachedData(d => {
+            if (r.state) { d.state = e.state; d.rev = e.rev }
+            if (r.tiles) mergeTiles(d, e.tiles as any, e.gen as number)
+          })
+          if (r.note && (getState() as any).page.name === name) dispatch(page.actions.note(r.note))
+          if (r.reload) reload()
         })
         await cacheEntryRemoved
         off()
+      },
+    }),
+
+    // GET ws/<name> again (an event says the script runs again): shown as a run's result, keeping tiles that finished late
+    reload: b.mutation<any, string>({
+      query: name => `ws/${enc(name)}`,
+      async onQueryStarted(name, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled
+        dispatch(benchApi.util.updateQueryData('bench', name, d => showInto(d, data)))
       },
     }),
 
