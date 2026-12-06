@@ -1671,3 +1671,114 @@ in Step 16).
 ### Technical details
 - Capture script: a playwright-core `index.mjs` from the npx cache, `chromium.launch()`, viewport 1440×900, waiting
   for `#title` to leave '…' plus 3.5 s.
+
+## Step 20: A Go bench server with goja (go-go-goja): three probes
+
+The user asked whether the server's role could move to Go with goja through go-go-goja, then how best to link the
+Rust crate into Go, and whether WebAssembly is the best way. I answered with probes instead of from reading:
+the original's script libraries run unchanged in the goja version go-go-goja pins, the browser's `.wasm` runs
+unchanged in Go through wazero, and the same crate also links natively with cgo. Nothing in the app changed; the
+probes are in `scripts/09-goja-probe/` with a README holding the commands and the measured output.
+
+The answer, in short: goja can run the bench's JavaScript (46 of 46 recorded tile values equal, 40 of 40 rewrites
+identical to V8), at roughly 2 to 7 times the original's native QuickJS time on the heavy presets. A Go server fits
+D15 (the optional local runner), not the browser's place (D12). For the Rust parts, the browser's own `.wasm` in
+wazero is the recommended link: within ~20 % of a native cgo build, with no cgo, the same artifact as the browser,
+and a Rust panic stays a trap instead of ending the process.
+
+### Prompt Context
+**User prompt (verbatim):** "Can we port the backend to go, and use goja go-go-goja ? See ../go-go-golems/go-go-goja ? How and what would this add? What would need to be done?"
+Then, while I worked: "are there better ways to expose the rust functoinality to the goja VM / link it to the go?"
+and "or is wasm the best way do you think". (The user also rejected the probe's first run once, "[Request
+interrupted by user for tool use]", then wrote "continue"; I reran the same command.)
+**Assistant interpretation:** Assess a Go/goja port of the server's role: feasibility, gains, the work; then compare
+ways to call the Rust crate from Go.
+**Inferred user intent:** Decide whether a Go backend (their go-go-goja stack) is worth building next to or instead
+of the worker, and how the Rust analysis would be shared with it.
+**Commit (code):** see the next step (probes and this entry in one commit).
+
+### What I did
+- Read go-go-goja (README, `engine`, `modules/`, `pkg/`, go.mod pins), the worker's `host.ts` (`context`, `execute`,
+  the door's `do_*` handlers), `runner.ts` (`__ninq_build`), `codec.ts`, `vfs.ts`, the crate's C ABI, and counted the
+  JS features the original's libraries use (BigInt, async/await, `??`, Proxy, classes, `**`, flat/flatMap, `.at`).
+- `main.go`: for every `golden/ws/*.json`, a fresh goja runtime does what `BenchHost.context()/execute()` does
+  (prelude, `delete globalThis.__live`, acorn, rewrite, ninq, fmt, fmt_formats, fmt_tools, ui; `__ninq_rewrite`;
+  the async wrapper after 100,000 newlines), then builds each builder tile with `__ninq_build(id)` and compares
+  values with the recording. The door answers the `ui_*` registrations, state, params, fixtures, `fmt_read`,
+  `fmt_glob` (from `golden/bundle`), zlib/deflate/gzip/bz2 decoding and `require`; anything else is refused by name.
+- `rewrite-node.mjs`: the same acorn + rewrite.js in Node's `vm`, compared with goja's rewrites.
+- `wazero/main.go`: the browser's `rewb_wasm.wasm` in wazero: version, `rewb_elf_open`, `rewb_elf_sections` on
+  `demo:proto`, compared with `debug/elf`.
+- `rustlink/main.go`: the crate built natively (`cargo rustc --offline --release --lib --crate-type staticlib`,
+  target dir in the scratchpad) and linked with cgo, against wazero (compiler and interpreter) and the standard
+  library, on a 4.4 MB bz2 decode and an ELF open + sections.
+- For a QuickJS-WASM reference: `pnpm vitest run --reporter=verbose` (220 passed); the no-op dispatch test, which
+  runs a bench and answers one dispatch, takes 665 ms for scan, 534 ms dsp, 655 ms state.
+
+### Why
+- The policy from the briefs: before relying on a language, library or loader feature not yet seen working here,
+  probe it. goja is ES5.1+ with partial ES2015+ support historically; whether this pin runs these libraries was
+  unknown.
+
+### What worked
+- All ten libraries compile in goja (`prelude.js` … `shapes.js`, plus `store.js` and `shapes.js` of the tools
+  context).
+- 26 of 40 presets finish with the recorded title and tile ids; the other 14 stop at the probe's door (engine `run`
+  ×9, `types_declare` ×3, `debug_start`, `/bin/ls`), not in goja.
+- Tile values: 46 equal to the recording, 0 different, 95 plans (they need the engine), 1 refused (`ui_tile_value`).
+  The 9 live presets: every value tile equal. Builders (25 built) decode through ninq/fmt, so BigInt, Proxy and
+  async paths of fmt.js ran.
+- `rewrites identical in goja and V8: 40; different: 0`.
+- wazero: `rewb_version: 0.2.0`, `rewb_elf_open rc 0: {"file":1,"arch":"x86_64"}`, 26 sections equal to debug/elf's.
+- rustlink: all three paths give the same bz2 output and 26 allocated sections; per call, bz2 4 MB: cgo 142 ms,
+  wazero compiler 174 ms, wazero interpreter 6.47 s, Go stdlib 105 ms; ELF sections: 30.4 µs, 35.3 µs, 1.36 ms, 6.3 µs.
+
+### What didn't work
+- `GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off go mod tidy` with the system Go 1.25.5 and GOTOOLCHAIN=auto:
+  `go: golang.org/toolchain@v0.0.1-go1.26.0.linux-amd64: verifying module: checksum database disabled by GOSUMDB=off`.
+  Calling the cached toolchain's `bin/go` directly then failed with
+  `compile: version "go1.25.5" does not match go tool version "go1.26.0"` (it used the system GOROOT). Fixed with
+  `GOROOT=<cached toolchain> GOTOOLCHAIN=local`.
+- The first goja run took ~140 ms per preset to set up a runtime: it recompiled acorn and fmt_tools each time.
+  Compiling each library once to a `goja.Program` and `RunProgram` in each runtime: 13.6 ms.
+
+### What I learned
+- goja runs the original's libraries unchanged, including the BigInt, Proxy, Symbol and async code in fmt.js and
+  ui.js. No polyfill was needed.
+- goja is the slowest of the three engines here: scan (script + builds) 1.2 s in goja, 110 ms recorded for the
+  original (native QuickJS, engine included). dsp 397 vs 106, unknown 475 vs 158, state 453 vs 61. The light
+  presets take 10–40 ms in goja.
+- The crate's C ABI is wasm-shaped: the answer in a thread-local `OUT`, the open files in a thread-local `FILES`.
+  Under cgo a goroutine can change OS threads between `rewb_codec` and `rewb_out_ptr`; the probe needed
+  `runtime.LockOSThread()`. A native link would want an ABI that returns (ptr, len) and takes an explicit context.
+- The release profile has `panic = "abort"`: in a native link any Rust panic aborts the Go process; in wazero it is
+  an `unreachable` trap returned as an error.
+- Go's own `compress/bzip2` and `debug/elf` were the fastest here (decode only; no lzma/xz in the standard library).
+
+### What was tricky to build
+- Matching the worker's paths: recordings write `<state>` for the state folder; the probe maps it to
+  `/ninq-state` and that to `golden/bundle/state`, and `demo:NAME` to `demos/*/NAME`.
+- The probe's door must refuse what it does not do by name, so a stop at the door is not read as a goja failure.
+
+### What warrants a second pair of eyes
+- The timing comparisons are across different things: the recording's `ms` includes the original's engine; the
+  vitest 665 ms includes a dispatch. Read them as orders of magnitude, not ratios.
+- The 95 plan tiles are untested in Go: they need the engine (engine.ts and the Python ops), which the probe does not
+  port.
+
+### What should be done in the future
+- If the Go server is wanted: decide its role first (D15 runner that also serves the static app and can run benches,
+  versus a second full server), then port `app.ts`/`runner.ts`/`host.ts`/`engine.ts`/`pyjson.ts`
+  (~3,500 lines of TypeScript) and run the same `golden/` conformance in Go.
+- Keep the libraries behind the `__host` door; do not expose go-go-goja's `fs`/`exec`/`fetch` modules to scripts.
+- Untried: a Go-hosted QuickJS (modernc.org/quickjs, or QuickJS-in-wazero) would keep the original's engine and its
+  memory limit; not in the module cache, not probed.
+
+### Code review instructions
+- Start at `scripts/09-goja-probe/README.md`, then `main.go` (`runPreset`, `door.answer`), `rustlink/main.go`.
+- Reproduce with the README's commands (needs the cached Go 1.26.0 toolchain and the crate's crates offline).
+
+### Technical details
+- goja pin `v0.0.0-20261103151521-97b96e1e55f5` (go 1.26.0); go-go-goja's go.mod `go 1.26.1`; wazero v1.9.0.
+- Probe outputs (not committed): `/tmp/claude-1000/s/010408090922/scratchpad/goja-out/goja-results.json`,
+  `goja-rewrites.json`.
