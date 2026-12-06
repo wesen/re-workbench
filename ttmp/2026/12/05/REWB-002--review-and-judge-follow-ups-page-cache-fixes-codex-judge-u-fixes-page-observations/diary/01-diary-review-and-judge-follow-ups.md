@@ -500,3 +500,22 @@ models' thinking blocks are bound to it.
   - event patterns (`fn.calls`/`bin.calls`) for e-debugger;
   - C types;
   - a real agent turn (no key on this machine).
+
+## Step 8: The vault report is published
+
+The part-2 report is committed and pushed to the go-go-parc vault. Before committing, I rendered its four mermaid
+diagrams with `mmdc` and looked at each one. Two needed fixes: the architecture diagram's dark fills hid three
+labels, and the agent's sequence diagram lacked the step that appends the "Now".
+
+### Evidence and commits
+- Vault commit `e132da7` on `main`, pushed (`## main...origin/main`); staged only the note and
+  `Projects/2026/12/06/_assets/rewb2-*.png` (six figures). `Research/2026/11/26/.mpl/` and `check.png` stay untracked.
+- `mmdc -p pp.json` (`{"args":["--no-sandbox"]}`: Chromium's sandbox cannot start here, `No usable sandbox!`) rendered
+  all four diagrams; the wikilink to part 1 and all six figures resolve.
+- My vite dev server (PID 844066) is stopped.
+
+### Noteworthy decisions or failures
+- Labels used `\n` for line breaks; replaced with `<br/>`. Fills changed to light colours with explicit dark text.
+
+### Remaining requirements and next action
+- PR #2 is open. `rewb-003`, `-005`, `-006`, `-004/analysis` and `-007` are pushed without PRs, stacked.
