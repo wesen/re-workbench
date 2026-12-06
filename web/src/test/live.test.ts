@@ -6,8 +6,10 @@ import { dumps, sha1Hex } from '../worker/pyjson'
 import { STATE } from '../worker/vfs'
 import type { App } from '../worker/app'
 
-/** The presets that need nothing of the engine (ninq/fmt decodes in the script). */
-export const LIVE = ['capture', 'dsp', 'escpr', 'files', 'firmware', 'scan', 'state', 'traffic', 'unknown']
+/** The presets computed in the worker: those that need nothing of the engine (ninq/fmt decodes in the script), and
+ *  (REWB-004) those that read x86-64 code through the analysis in rust/rewb-wasm (ops_code.ts). */
+export const LIVE = ['agent', 'capture', 'cfg', 'describe', 'dsp', 'escpr', 'files', 'firmware', 'first-bench', 'frames',
+  'il-levels', 'navigate', 'scan', 'shared-cursor', 'side-by-side', 'spreadsheet', 'state', 'stream', 'traffic', 'unknown']
 
 const RUN_FIELDS = ['name', 'title', 'script', 'problem', 'state', 'params', 'logs', 'notes', 'hasBench', 'reads', 'binds',
   'slices', 'keys', 'effects', 'selectors', 'producers', 'ids', 'body', 'look', 'pending', 'docs', 'store']
@@ -89,9 +91,9 @@ describe('benches replayed from their recordings', () => {
   })
 
   it('show the recorded tiles with the current state', async () => {
-    const out: any = await app.run('first-bench')
-    expect(out.replay.missing).toContain('fn.il')
-    expect(Object.keys(out.tiles)).toEqual(readGolden('first-bench').full.ids)
+    const out: any = await app.run('copies')
+    expect(out.replay.missing).toContain('bin.calls')
+    expect(Object.keys(out.tiles)).toEqual(readGolden('copies').full.ids)
   })
 })
 

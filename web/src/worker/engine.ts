@@ -153,6 +153,7 @@ export class Engine {
     if (v && typeof v === 'object') {
       if (v instanceof PyFloat) return v
       if (v instanceof Uint8Array) return hexBytes(v)
+      if (typeof (v as any).json === 'function') return this.json((v as any).json())   // a function (ops_code.ts: Fn)
       const proto = Object.getPrototypeOf(v)
       if (proto === Object.prototype || proto === null) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, this.json(x)]))
     }
@@ -167,11 +168,18 @@ export class Engine {
   }
 }
 
-/** engine.py: ASSUMPTIONS — the ones the ops here can name. */
+/** engine.py: ASSUMPTIONS — the ones the ops here can name (the analysis's, ops_code.ts: CODE). */
 export const ASSUMPTIONS: Record<string, string> = {
-  A2: 'The called function does not use memory the caller owns beyond what is passed to it',
-  A4: 'Code and data keep their places while the program runs',
-  A12: 'A pointer argument is only read through, not kept',
+  A1: 'Calls keep the registers that the platform rules say they keep',
+  A2: 'A call writes only to stack variables whose address was given away',
+  A3: "A function's code lies between its symbol and the next function",
+  A4: 'Read-only data does not change while running',
+  A5: 'Paths after a thrown error are not followed',
+  A6: 'Functions known to never return never return',
+  A11: 'A call does not write through a const pointer',
+  A12: 'A call given the address of a plain number writes only that number, and only during that call',
+  A13: 'An index stays inside its array',
+  A14: 'A call given the address of a variable changes only that variable; an address given to a call is the start of a variable',
 }
 
 // --- values (engine.py: plain, prop and the value.* ops) ---------------------------------------------------------

@@ -3,6 +3,7 @@
 import { BinqError } from './protocol'
 import { Engine, Evidence, NotPorted, type EngineHost, type OpenedFile, type Plan } from './engine'
 import './ops_ui'                                  // registers bin.sections/bin.bytes (ops_ui.ts) and bin.open (elf.ts)
+import './ops_code'                                // registers bin.fn(s)/bin.at, fn.il/info/cfg/context/callers/callees, graph.edges
 import { Js, JSException, MEMORY, STACK } from './qjs'
 import { JS, SCRIPT_LIBS } from './sources'
 import { fmtCodec, FMT_MAX, fromB64, toB64 } from './codec'

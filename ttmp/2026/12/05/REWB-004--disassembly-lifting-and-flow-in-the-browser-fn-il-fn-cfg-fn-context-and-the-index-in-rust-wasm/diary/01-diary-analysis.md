@@ -282,3 +282,78 @@ recorded answers (191 functions × 9 ops, plus 12 call graphs) is the original's
   → `{"value":[{"address":"0x1229","text":"cmd_ping"},{"address":"0x1229","text":"{"},{"address":"0x1234",
   "text":"    puts(\"pong\");"},…],"uses":["A1",…],"warnings":[],"unchecked":[]}` (the value as recorded in
   `golden/code.json`, which the test holds the answer to).
+
+## Step 4: The ops in the worker — eleven more presets compute in the browser
+
+Phase 2 was committed as `62488d4` ("REWB-004: the original's analysis in Rust (names, expressions, state, lifter,
+flow, callee checks, index, listings) behind rewb_ask"). This step is the TypeScript side: `ops_code.ts` gives the
+engine `Fn` values and the ops the presets call, each asking the Rust module and putting the answer's evidence
+into the engine. A survey (the scratch test of Step 1, run again and not committed) showed what was still missing
+after the analysis ops existed: only `value.logic` for `navigate` and `shared-cursor`. With it, `live.test.ts`
+passes for every preset in the brief's list except `struct`, plus `stream`: eleven presets went live.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Phase 3: wire the analysis into the worker's engine and add the presets to `LIVE`.
+**Inferred user intent:** The benches compute in the browser, identical to the recordings.
+**Commit (code):** pending (Phase 3; the hash is in Step 5).
+
+### What I did
+- `web/src/worker/ops_code.ts` (new, registered by one import in `host.ts`):
+  - `Fn` (engine.py) with `json()`; a per-file table of functions from `rewbAsk({op: 'functions'})`, kept in a
+    `WeakMap` by `ElfFile`.
+  - `macho.py`'s `split_name`, `name_matches`, `find_functions`, `function` (with `closest` for the hint), and
+    `engine.py`'s `get_fn` ("N copies of …; the largest was used").
+  - Ops: `bin.fn`, `bin.fns`, `bin.at`, `fn.info`, `fn.il` (level checked here, as `listing_of` does),
+    `fn.cfg`, `fn.context`, `fn.callers`, `fn.callees`, `graph.edges` (one binary; a project is NotPorted),
+    `value.prop` (Fn columns `name`, `address`, `size`, `short`, `class`, `binary`, else the engine's `prop`),
+    `value.rows`, `value.logic`, `value.choose`.
+- `engine.ts`: `json()` prints any object with a `json()` method through it (Fn); `ASSUMPTIONS` now holds the
+  original's texts for A1–A6 and A11–A14 (its three entries had different texts and no op used them).
+- `rewb.ts`: `rewbAsk(file, request)`.
+- `live.test.ts`: `LIVE` gains agent, cfg, describe, first-bench, frames, il-levels, navigate, shared-cursor,
+  side-by-side, spreadsheet, stream; the replay example is now `copies` (missing `bin.calls`) instead of
+  `first-bench`. `eval.test.ts`: the "op the worker lacks" snippet is now `refs('main')` (`bin.refs`), as
+  `fns()` exists now.
+
+### Why
+- The engine glue is TypeScript because it is about plan values (Fn objects, evidence, errors with hints); the
+  answers themselves come from Rust, so a Go runner can ask the same module the same questions.
+
+### What worked
+- `npx vitest run src/test/live.test.ts` with the eleven presets added: `45 passed`, 1 failed — the replay test
+  that used `first-bench` as its example of a replayed bench (fixed above).
+- `pnpm test`: 8 files, 242 passed (was 220); `pnpm typecheck` clean.
+- The presets run in the test's order in one App, so the expression pool carries over from one preset to the next
+  as in the recording process; no listing differed.
+
+### What didn't work
+- `pnpm test` after adding the presets: `FAIL src/test/eval.test.ts > the eval event and the route > does not make
+  a live bench replayed when the snippet needs an op the worker lacks` — its snippet used `fns()` as an op the
+  worker lacks. Fixed by asking for `refs('main')`.
+
+### What I learned
+- The survey after the analysis ops: the remaining replays are about other parts of the engine (`types.declare`
+  for struct, crash, file-format and protocol; `bin.calls` for copies and patch-diff; `bin.compare`; `rows.sort`;
+  `graph.paths`; machine files), not about the analysis.
+
+### What was tricky to build
+- `value.prop` is registered by `engine.ts`; `ops_code.ts` registers it again, handling `Fn` and passing anything
+  else to the engine's `prop`, so `engine.ts` did not need to know about functions.
+
+### What warrants a second pair of eyes
+- `engine.json()` now calls any `json()` method. Nothing else in the worker has one today.
+- `_prop_more`'s third rule (a dict's integer `at`/`address` printed as hex) is not ported: it comes with
+  `_addresses_as_numbers` (comparing '0x…' with numbers), and no live preset needs either.
+
+### What should be done in the future
+- `struct` needs `types.declare`/`types.get` (C types: a later phase of REWB-001's plan).
+
+### Code review instructions
+- `web/src/worker/ops_code.ts`, then `cd web && pnpm test && pnpm typecheck`.
+
+### Technical details
+- Survey output (scratch test, after this step): `callgraph: graph.paths`; `copies: bin.calls`;
+  `struct/crash/file-format/protocol: types.declare`; `params: rows.count, rows.limit, rows.sort`;
+  `patch-verify: patch, value.includes`; `tour: bin.info, fn.strings, rows.sort` (+ a machine file);
+  `versions: bin.compare, compare.fn, rows.concat, summary.over`; `verdicts: value.text`.
