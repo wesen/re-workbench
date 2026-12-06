@@ -132,6 +132,32 @@ encoding), `File.encode(value)`, `.doc(…)` and `.docs()`. To describe an unkno
 `.suggest()` gives `{ at, as, name, why }` for `s.at(at).define(as, name, { why })`. Positions are numbers.
 Captures: `capture(src).conversations()`, then `c.sent('client')`, `c.messages(grammar, { framing: framing.stx({…}) })`.
 
+### What `decode` gives back
+
+`decode(src, grammar)` returns a handle, not a value; nothing is read until you ask. A field is a handle too
+(`f.header.count`, `f.recs[3]`). Each one has:
+
+- `run()`: the value; `issues()`: what failed under it (`{ path, kind, start, end, message }`); `ok()`: no issues.
+- `leaves()`: every value read, in file order, as `{ path, name, start, end, kind, value, issue, check }`; `check` is
+  `{ algo, over, computed, ok }` for a field with `.check(…)`. The quickest way to see which records are damaged.
+- `tree()`: the same, nested (`{ name, path, kind, start, end, value, children }`, `check: 'ok' | 'bad'`); `span()`:
+  `{ start, end, size }`.
+- `stats()`: `{ ms, issues, size, read, left }`; `left` is how many bytes the grammar did not reach.
+- `is(grammar)`: whether this part was decoded with that grammar (for a `choice`, the case it took).
+- `bytes()`, `hex()`, `decode(otherGrammar)`: the same bytes read again another way.
+
+A field named like a method (`count`, `size`, `value`) wins; `$count()` is then the method.
+
+Settle the byte order before reading values. A multi-byte integer without one is an error ("has no byte order"), so
+the choice is always yours: read a field whose value you can predict (a count, a length, the file's size, a version)
+as `u16.le` and as `u16.be` (`explore(src).counts()` does it for every offset); the order that gives the plausible
+value is the file's, and `.endian('le')` on the struct then sets it for every field. Scales and units read in the
+wrong order look plausible too, so do this first.
+
+`explore.checksum(samples, { at, size })`: a negative `at` names the checksum's last byte (`{ at: -1, size: 2 }` is a
+16-bit checksum in the last two bytes). When no checksum holds in every sample, the answer lists near misses with
+`misses` (the indices of the samples where it fails): look at those samples rather than dropping them by hand.
+
 ## The bench's state is a store
 
 Every change to a bench is an **action** `{ type: 'slice/reducer', …payload }`, applied by pure reducers that run in
