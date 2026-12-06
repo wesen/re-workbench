@@ -3,3 +3,18 @@
 .replay { background: #2a2f3a; color: var(--ink); border-bottom: 1px solid var(--line); padding: 4px 12px; font-size: 12px; }
 .replay b { color: var(--amber); }
 .drawer .note { padding: 10px 14px; color: var(--mute); font-size: 12px; }
+
+/* Tabs that do not fit (REWB-002, judge fix 3; the original: app.css:50-51 hides the scrollbar, tabs up to 340 px). */
+.tabs { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.tab { max-width: 220px; }
+.tab > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tab > .kind, .tab > button { flex: none; }
+.tabs-more { position: sticky; right: 0; margin-left: auto; flex: none; display: flex; align-items: stretch; background: var(--head);
+  box-shadow: -10px 0 10px -4px var(--head); z-index: 2; }
+.tabs-more > button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--amber); font: 11px var(--mono); padding: 0 9px; cursor: pointer; }
+.tabs-more > button:hover { background: var(--line); }
+.tabs-more-menu { position: absolute; top: 100%; right: 0; min-width: 180px; max-width: 320px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); padding: 4px; display: flex; flex-direction: column; z-index: 30; }
+.tabs-more-menu > button { text-align: left; background: none; border: 0; color: var(--ink); padding: 6px 10px; border-radius: 4px; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs-more-menu > button:hover { background: var(--line); }
