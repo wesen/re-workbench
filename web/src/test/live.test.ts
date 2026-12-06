@@ -8,7 +8,7 @@ import type { App } from '../worker/app'
 
 /** The presets computed in the worker: those that need nothing of the engine (ninq/fmt decodes in the script), and
  *  (REWB-004) those that read x86-64 code through the analysis in rust/rewb-wasm (ops_code.ts). */
-export const LIVE = ['agent', 'capture', 'cfg', 'describe', 'dsp', 'escpr', 'files', 'firmware', 'first-bench', 'frames',
+export const LIVE = ['agent', 'callgraph', 'capture', 'cfg', 'describe', 'dsp', 'escpr', 'files', 'firmware', 'first-bench', 'frames',
   'il-levels', 'navigate', 'scan', 'shared-cursor', 'side-by-side', 'spreadsheet', 'state', 'stream', 'traffic', 'unknown']
 
 const RUN_FIELDS = ['name', 'title', 'script', 'problem', 'state', 'params', 'logs', 'notes', 'hasBench', 'reads', 'binds',

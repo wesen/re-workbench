@@ -258,9 +258,54 @@ op('fn.context', (g, a) => { const f = fnOf(g, a, 'context() works on a function
 op('fn.callers', (g, a) => { const f = fnOf(g, a); return ask(g, f.binary, { op: 'callers', fn: f.address }) })
 op('fn.callees', (g, a) => { const f = fnOf(g, a); return ask(g, f.binary, { op: 'callees', fn: f.address }) })
 
-/** ops.py: graph.edges, for one binary (a project's graph is not ported). */
-op('graph.edges', (g, a) => {
+/** ops.py: graph_of — the call graph's binary (a project's graph is not ported). */
+function graphBinary(g: Engine, a: Record<string, Arg>, name: string): ElfBinary {
   const target = g.value(a.of)
-  if (!(target instanceof ElfFile) && !(target instanceof ElfBinary)) throw new NotPorted('graph.edges', "A project's call graph is not in the browser version yet")
-  return ask(g, asBinary(target), { op: 'edges' })
+  if (!(target instanceof ElfFile) && !(target instanceof ElfBinary)) throw new NotPorted(name, "A project's call graph is not in the browser version yet")
+  return asBinary(target)
+}
+
+op('graph.edges', (g, a) => { const b = graphBinary(g, a, 'graph.edges'); return ask(g, b, { op: 'edges' }) })
+
+/** ops.py: selects — does a function (one node of the graph) match a from() or to() selection? */
+function selects(g: Engine, sel: any, address: number, name: string, b: ElfBinary): boolean {
+  if (sel === null || sel === undefined) return true
+  if ('name' in sel) {
+    let want = String(sel.name)
+    const m = /^([^:]+):(?!:)(.+)$/s.exec(want)                 // 'file:name' (but not 'Class::method')
+    if (m) {
+      if (basename(b.file.path) !== m[1]) return false
+      want = m[2]
+    }
+    return nameMatches(want, name)
+  }
+  return truthy(g.apply(sel.fn, new Fn(b, address))) === true
+}
+
+/** ops.py: graph.paths — call paths, shortest first, from the functions `from` selects to those `to` selects. */
+op('graph.paths', (g, a) => {
+  const b = graphBinary(g, a, 'graph.paths')
+  const { nodes, edges } = ask(g, b, { op: 'graph' }) as { nodes: [number, string][]; edges: [number, number, number][] }
+  const start = g.value(a.from), end = g.value(a.to)
+  const limit = Number(g.value(a.max)), depth = Number(g.value(a.depth))
+  const names = new Map(nodes)
+  const out: string[][] = []
+  const next = new Map<number, number[]>()
+  for (const [f, t] of edges) { if (!next.has(f)) next.set(f, []); next.get(f)!.push(t) }
+  const sources = nodes.filter(([k, n]) => selects(g, start, k, n, b)).map(([k]) => k)
+  const targets = new Set(nodes.filter(([k, n]) => selects(g, end, k, n, b)).map(([k]) => k))
+  for (const s of sources) {
+    const queue: [number, number[]][] = [[s, [s]]]
+    const seen = new Set([s])
+    while (queue.length && out.length < limit) {
+      const [k, path] = queue.shift()!
+      if (targets.has(k) && path.length > 1) { out.push(path.map(x => names.get(x)!)); continue }
+      if (path.length > depth) continue
+      for (const t of next.get(k) ?? []) {
+        if (!seen.has(t)) { seen.add(t); queue.push([t, [...path, t]]) }
+      }
+    }
+    if (out.length >= limit) break
+  }
+  return out
 })

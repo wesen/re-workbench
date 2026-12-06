@@ -303,7 +303,7 @@ pub extern "C" fn rewb_elf_close(file: u32) {
 pub const NOT_PORTED: u32 = 4;
 
 /// One question about an open file, as JSON: `{"op": "info" | "il" | "cfg" | "context" | "callers" | "callees",
-/// "fn": address, "level": "asm" | "llil" | "mlil" | "hlil"}`, `{"op": "edges"}` or `{"op": "functions"}`. The answer
+/// "fn": address, "level": "asm" | "llil" | "mlil" | "hlil"}`, `{"op": "edges" | "graph" | "functions"}`. The answer
 /// (rc 0) is `{"value", "uses", "warnings", "unchecked"}` (listing.rs: Answer), or the functions table; rc 2 is a
 /// message (the original's error), rc 4 NOT_PORTED.
 /// # Safety
@@ -342,6 +342,7 @@ pub fn ask(f: &Opened, req: &[u8]) -> Result<json::J, (u32, String)> {
         "callers" => listing::callers(b, need()?),
         "callees" => listing::callees(b, need()?),
         "edges" => listing::edges(b),
+        "graph" => listing::graph(b),
         _ => return Err((FAILED, format!("no question '{op}'"))),
     };
     Ok(answer.json())

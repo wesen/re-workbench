@@ -357,3 +357,56 @@ passes for every preset in the brief's list except `struct`, plus `stream`: elev
   `struct/crash/file-format/protocol: types.declare`; `params: rows.count, rows.limit, rows.sort`;
   `patch-verify: patch, value.includes`; `tour: bin.info, fn.strings, rows.sort` (+ a machine file);
   `versions: bin.compare, compare.fn, rows.concat, summary.over`; `verdicts: value.text`.
+
+## Step 5: graph.paths — callgraph goes live too
+
+Phase 3 was committed as `36a2485` ("REWB-004: functions and their analysis as engine ops (ops_code.ts); eleven
+more presets compute in the browser"). The survey left `callgraph` missing only `graph.paths`, a breadth-first
+walk over the same call graph as `graph.edges`: nearly free. Its selections may be lambdas over functions, which
+the engine applies, so the walk is TypeScript and Rust gives the graph by address (`{"op": "graph"}`).
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Take presets that come nearly free with the analysis.
+**Inferred user intent:** As many presets live as the analysis allows.
+**Commit (code):** pending (Phase 4; the hash is in Step 6).
+
+### What I did
+- `listing.rs`: `graph_of` factored into `graph_edges` (from, to, at); `graph` answers
+  `{"nodes": [[address, name]], "edges": [[from, to, at]]}`; `edges` prints from the same list.
+- `ops_code.ts`: `graph.paths` (ops.py: sources and targets through `selects` — a name, `file:name`, or a lambda
+  applied to a `Fn`; paths shortest first up to `max`, no longer than `depth`) and `graphBinary` shared with
+  `graph.edges`.
+- `LIVE` gains `callgraph`.
+
+### Why
+- The walk calls back into the engine (`g.apply` for a lambda selection), which only the worker can do.
+
+### What worked
+- `npx vitest run src/test/live.test.ts`: 48 passed (callgraph's two tests included).
+- `rust/build.sh --test`: 4 + 3 tests pass (the 1,731 answers too); `pnpm test`: 244 passed; `pnpm typecheck`
+  clean.
+
+### What didn't work
+- N/A.
+
+### What I learned
+- `annotations` and `imports` would also need only analysis ops (`bin.stringRefs`, `bin.importCalls`) at first
+  sight, but `annotations` proposes renames through the annotation layer (`annotate`, `layer.list`) and `imports`
+  reads `/usr/bin/ls` (a file of the recording machine, replayed by design), so neither comes free.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- The path labels assume a binary's graph: a project's (`f-project`) would prefix file names and kinds
+  (`[import]`, `[link]`), and stays NotPorted.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `ops_code.ts: graph.paths, selects`; `listing.rs: graph_edges, graph`.
+
+### Technical details
+- N/A.

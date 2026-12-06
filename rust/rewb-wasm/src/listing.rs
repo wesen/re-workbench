@@ -390,8 +390,9 @@ pub fn callees(b: &Binary, address: u64) -> Answer {
     Answer { value: J::A(rows), uses: Some(vec![]), ..Default::default() }
 }
 
-/// ops.py: graph.edges, for one file (graph_of)
-pub fn edges(b: &Binary) -> Answer {
+/// ops.py: graph_of, for one file — (from, to, at) for every direct call between functions of the file, in the
+/// order of the functions and then of their calls.
+fn graph_edges(b: &Binary) -> Vec<(u64, u64, u64)> {
     let idx = index::build(b);
     let nodes: std::collections::HashMap<u64, String> = b.functions.iter().map(|f| (*f, b.function_name(*f))).collect();
     let mut by_name: std::collections::HashMap<&String, u64> = std::collections::HashMap::new();
@@ -399,11 +400,27 @@ pub fn edges(b: &Binary) -> Answer {
     let mut out = vec![];
     for (f, sites) in &idx.calls {
         for s in sites {
+            // a call through the PLT to a function this file defines (shared objects) counts too
             let to = match s.target { Some(t) if nodes.contains_key(&t) => Some(t), _ => s.name.as_ref().and_then(|n| by_name.get(n).copied()) };
-            if let Some(t) = to { out.push(o! {"from" => &nodes[f], "to" => &nodes[&t], "at" => hex(s.at), "kind" => "direct"}) }
+            if let Some(t) = to { out.push((*f, t, s.at)) }
         }
     }
+    out
+}
+
+/// ops.py: graph.edges, for one file
+pub fn edges(b: &Binary) -> Answer {
+    let out = graph_edges(b).into_iter()
+        .map(|(f, t, at)| o! {"from" => b.function_name(f), "to" => b.function_name(t), "at" => hex(at), "kind" => "direct"}).collect();
     Answer { value: J::A(out), uses: Some(vec![]), ..Default::default() }
+}
+
+/// The call graph by address, for graph.paths (which the worker walks, as its selections may be lambdas):
+/// `{"nodes": [[address, name]], "edges": [[from, to, at]]}`.
+pub fn graph(b: &Binary) -> Answer {
+    let nodes = b.functions.iter().map(|f| J::A(vec![J::from(*f), J::from(b.function_name(*f))])).collect::<Vec<_>>();
+    let edges = graph_edges(b).into_iter().map(|(f, t, at)| J::A(vec![J::from(f), J::from(t), J::from(at)])).collect::<Vec<_>>();
+    Answer { value: o! {"nodes" => nodes, "edges" => edges}, uses: Some(vec![]), ..Default::default() }
 }
 
 /// What the worker needs to know of a file's functions (bin.fn, bin.fns, bin.at and a function's columns):
