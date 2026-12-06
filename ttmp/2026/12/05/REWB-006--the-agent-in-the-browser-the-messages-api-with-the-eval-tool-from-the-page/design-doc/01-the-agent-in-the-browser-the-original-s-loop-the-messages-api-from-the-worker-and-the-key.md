@@ -15,7 +15,9 @@ RelatedFiles:
     - Path: repo://web/src/ui/AgentPanel.tsx
       Note: The sidebar and key form
     - Path: repo://web/src/worker/agent.ts
-      Note: 'The agent: loop, tool, prompt, SDK client, mock'
+      Note: |-
+        The agent: loop, tool, prompt, SDK client, mock
+        SYSTEM frozen; the Now appended per turn (§8)
 ExternalSources: []
 Summary: The original's agent (one eval tool, 16 steps, the guide agent.md) ported into the bench worker, calling the Messages API with the official TypeScript SDK and a key the person gives the page; a mock provider for offline use and tests.
 LastUpdated: 2026-12-05T23:55:24.720744955-05:00
@@ -135,3 +137,27 @@ The agent is in `web/src/worker/agent.ts`, the sidebar in `web/src/ui/AgentPanel
 
 Evidence: `web/src/test/agent.test.ts` (9 tests); `scripts/01-browser-check-agent.mjs` (the mock, the console, a
 reload, and the SDK in the worker against a `baseURL` on the dev server answered by Playwright).
+
+## 8. Correction: the system prompt is frozen; the Now goes into the messages
+
+Added after the build (REWB-006 diary, Step 3). §3 kept `agent.py`'s shape: the system prompt was the guide and the
+"# Now" block, rebuilt for every model call, so after an eval changed the workspace the next call sent a different
+`system`. On the models the sidebar offers (Claude Sonnet 5.5, Opus 5.5, Haiku 5.5), adaptive thinking is on by default
+and a thinking block is bound to the conversation it came from: the `system` prompt, the `tools` and every earlier
+message must be unchanged when the block is sent back. With a rebuilt `system`, a request that sends back the
+previous step's thinking may get a 400 (`Invalid signature in thinking block. The block is bound to a different
+conversation.`), or, without the 400, the model reads thinking about a prompt it no longer has. The canned tests could
+not show this: their replies have no thinking blocks.
+
+As built now:
+
+- `system` is the guide alone (`SYSTEM`, cached), the same in every request of every conversation.
+- At the start of each turn the "# Now" is appended after the user's message as a `{ role: 'system' }` message. For a
+  model that does not take system messages (Claude Sonnet 5), it is a text block before the question in the user's
+  turn. Nothing already sent is rebuilt.
+- Within a turn the model learns of a change from the eval's answer (`changed`), not from a rebuilt Now; the next
+  turn's Now shows the workspace as it is then.
+- A turn that got no reply (an error, or Stop before the first reply) is taken off the end of `messages`, since a
+  system message must be followed by an assistant turn.
+- The test checks the property itself: the second request's `system` and the first request's messages repeat
+  byte for byte, and the next turn repeats the whole of the previous request.

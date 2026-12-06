@@ -169,3 +169,93 @@ the request (checked against a `baseURL` on the dev server that Playwright answe
 
 ### Technical details
 - Screenshots: `.playwright-mcp/rewb-006-agent-mock.png`, `.playwright-mcp/rewb-006-agent-sdk.png`.
+
+## Step 3: The system prompt is frozen; the Now is appended (found while writing the report)
+
+While writing the part-2 report I checked the claim that `max_tokens` had to grow because newer models think. The
+claude-api skill's `shared/models.md` confirms that Claude Sonnet 5.5 has adaptive thinking on by default. Its next
+line lists the breaking change "thinking blocks are tied to the model and the conversation", and the agent violated
+it. Every model call rebuilt the top-level `system` with a fresh "# Now", so after an eval had changed the workspace,
+the next call replayed the model's thinking under a different `system`. The fix keeps `system` fixed, appends each
+turn's Now to `messages`, and tests that each request repeats the previous one byte for byte.
+
+### Prompt Context
+**User prompt (verbatim):** see REWB-002's diary, Step 1 ("alright, do 1-5. …").
+**Assistant interpretation:** A defect in item 4's agent, found while writing the report that item 4 asked for.
+**Inferred user intent:** An agent that works with a real key on the models it offers.
+**Commit (code):** (recorded in the next step or the changelog)
+
+### What I did
+- Read `claude-api/shared/models.md` (Sonnet 5.5: "Adaptive thinking on by default"; "thinking blocks are tied to
+  the model and the conversation"), `shared/model-migration.md` § Migrating to Claude Sonnet 5.5, breaking change 3,
+  and the Fable 5.1 section it points to ("Rebuilding the top-level `system` prompt or `tools` array between requests
+  in the same conversation" invalidates every later thinking block; a 400 or, without it, outdated thinking), and
+  `shared/prompt-caching.md` § Mid-conversation system messages (Sonnet 5.5, Opus 5.5, Haiku 5.5 take
+  `{ role: 'system' }` in `messages`; not Sonnet 5; it must follow a user message and be last or followed by an
+  assistant turn).
+- Checked the SDK: `@anthropic-ai/sdk` 1.17.0 has `SystemMessageParam { role: 'system'; content }` in `MessageParam`.
+- `web/src/worker/agent.ts`:
+  - `SYSTEM` is the guide alone, cached;
+  - `system()` became `now()`;
+  - `turn()` appends the Now (a system message, or for models outside `SYSTEM_MESSAGES` a text block in the user's
+    turn);
+  - `finally` removes a turn that got no reply (from `turnStart`);
+  - the mock skips system messages.
+- `web/src/test/agent.test.ts`:
+  - `system` is one block;
+  - the first request's messages are `user, system`;
+  - the second request repeats `system` and the first request's messages byte for byte;
+  - a next turn repeats the whole second request and its Now shows `agent_note`;
+  - a new test: a model without system messages (`claude-sonnet-5`) gets the Now as the user turn's first block.
+- REWB-006 design doc §8.
+
+### Why
+- Appending keeps the prefix that thinking blocks are bound to, and keeps the prompt cache warm: the guide (the big
+  part) is cached once per conversation and, with the Now out of `system`, the whole history is a cache prefix too.
+- The Now is built in `turn()`: `send()` runs inside `POST agent`, on the worker's chain, and `context()` queues on
+  the same chain (the deadlock of Step 2).
+
+### What worked
+- `pnpm vitest run src/test/agent.test.ts`: 10 passed (9 before + 1).
+- `pnpm typecheck`: clean.
+- Browser (`scripts/01-browser-check-agent.mjs` against my dev server on 5402): steps 0–5 as before; the two SDK
+  requests now show `"messages":2,"system":["# You are the agent "]` and `"messages":4,"system":["# You are the
+  agent "]`; page errors none.
+
+### What didn't work
+- First run of the changed tests: `Tests  3 failed | 7 passed (10)`.
+  - `TypeError: Cannot read properties of undefined (reading 'body')` in the main test: my next-turn check set
+    `app.agent.fetchImpl` but the agent keeps its SDK client, so the request went to the old fetch. The test now calls
+    `configure({})` to make a new client.
+  - `cuts a long result…` (`reading 'length'`) and `an eval that fails…` (`expected undefined to be true`) read the tool
+    result at `messages[2]`; with the system message it is `messages[3]`.
+
+### What I learned
+- The canned replies could not show this defect, because they have no thinking blocks. A test of the request's shape
+  (prefix equality) catches it without a model.
+- Within a turn, the original showed the model the workspace after each eval (its rebuilt Now). Now the model sees a
+  change through the eval's answer (`changed`) and the next turn's Now; it can always `eval` to look.
+
+### What was tricky to build
+- Leaving the conversation valid after a stopped turn. Stop before the first reply used to leave the question at the
+  end of `messages`. With a system message after it, the next question would put a user message after a system
+  message, which the API refuses. Such a turn is now removed from the end.
+
+### What warrants a second pair of eyes
+- `SYSTEM_MESSAGES` is a list of model-name prefixes from the skill's documentation. A model outside it gets the Now
+  in the user turn, which works on every model.
+- Progress notes: on Sonnet 5.5, notes longer than a sentence or two between tool calls come back as thinking blocks,
+  which are empty under the default `display: "omitted"`, so the sidebar may stay quiet between evals. The
+  documentation's remedy is `thinking.display` (`"updates"` is a beta). Not changed.
+
+### What should be done in the future
+- One real turn with a valid key: Sonnet 5.5, a question that makes it eval twice, and the requests logged.
+- Decide about `thinking.display` for the sidebar.
+
+### Code review instructions
+- `web/src/worker/agent.ts` (`SYSTEM`, `turn()`, `finally`), `web/src/test/agent.test.ts` (the prefix checks).
+- `cd web && pnpm vitest run src/test/agent.test.ts`.
+
+### Technical details
+- Request 1: `system: [guide]`, `messages: [user, system(Now)]`. Request 2: the same, plus `assistant(tool_use)`,
+  `user(tool_result)`. Next turn: all of request 2, plus `assistant(text)`, `user`, `system(Now)`.

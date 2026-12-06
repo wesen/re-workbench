@@ -24,6 +24,14 @@ export const MAX_TOKENS = 16000
 /** the original's default (NINQ_MODEL); the sidebar offers the others */
 export const DEFAULT_MODEL = 'claude-sonnet-5-5'
 export const MODELS = ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5']
+/** models that take a `role: "system"` message in `messages` (Claude Sonnet 5 does not); others get the Now as text in
+ *  the user's turn */
+const SYSTEM_MESSAGES = ['claude-sonnet-5-5', 'claude-opus-5', 'claude-opus-4-8', 'claude-haiku-5-5', 'claude-fable-5', 'claude-mythos-5']
+
+/** The top-level system prompt: the guide, the same in every request of every conversation (cached). The workspace as
+ *  it is now goes into `messages`, after each user message: rebuilding the top-level prompt between requests would
+ *  change the prefix that the model's earlier thinking blocks are bound to, and with it the prompt cache. */
+export const SYSTEM: Anthropic.TextBlockParam[] = [{ type: 'text', text: GUIDE, cache_control: { type: 'ephemeral' } }]
 
 export type Provider = 'anthropic' | 'mock' | 'none'
 export type Entry = { seq: number; kind: 'user' | 'text' | 'eval' | 'result' | 'status' | 'error'; time: number; [k: string]: unknown }
@@ -54,6 +62,8 @@ export class Agent {
   workspace: string | null = null
   target: string | null = null                   // where this turn's eval() runs
   private cancel = false
+  /** where this turn's messages start */
+  private turnStart = 0
   /** the turn in progress (tests await it) */
   turnDone: Promise<void> = Promise.resolve()
   private client: Anthropic | null = null
@@ -118,6 +128,7 @@ export class Agent {
     if (!info.ready) throw new BinqError(info.why!)
     this.target = this.workspace
     this.add('user', { text, mode, target: this.target })
+    this.turnStart = this.messages.length
     this.messages.push({ role: 'user', content: text })
     this.status = 'running'; this.cancel = false
     this.turnDone = this.turn()                           // runs on; the page follows it through 'agent' events
@@ -126,6 +137,14 @@ export class Agent {
 
   private async turn() {
     try {
+      // the Now is worked out here, not in send(): POST agent runs on the worker's chain, and context() waits its turn
+      // on it. It is appended after the user's message and never rebuilt (agent.py rebuilt its system prompt per call).
+      const now = await this.now()
+      if (SYSTEM_MESSAGES.some(m => this.model.startsWith(m)) || this.provider === 'mock') this.messages.push({ role: 'system', content: now })
+      else {
+        const last = this.messages[this.messages.length - 1] as Anthropic.MessageParam   // this turn's, not yet sent
+        last.content = [{ type: 'text', text: now }, { type: 'text', text: String(last.content) }]
+      }
       let steps = 0
       for (; steps < MAX_STEPS; steps++) {
         if (this.cancel) { this.add('status', { text: 'Stopped' }); break }
@@ -160,9 +179,10 @@ export class Agent {
       if (steps >= MAX_STEPS) this.add('status', { text: `Stopped after ${MAX_STEPS} steps` })
     } catch (e) {
       this.add('error', { text: describeError(e) })
-      const last = this.messages[this.messages.length - 1]
-      if (last && last.role === 'user' && typeof last.content === 'string') this.messages.pop()   // to send it again
     } finally {
+      // a turn that got no answer (an error, or Stop before the first reply) is taken off the end, not edited in the
+      // middle: the message can be sent again, and a system message is never left without an answer after it
+      if (!this.messages.slice(this.turnStart).some(m => m.role === 'assistant')) this.messages.splice(this.turnStart)
       this.status = 'idle'
       this.host.event('agent', { what: 'done' })
     }
@@ -184,8 +204,8 @@ export class Agent {
   }
 
   // --- the model --------------------------------------------------------------------------------------------------
-  /** The guide (cached: the same in every call), then the workspace as it is now (agent.py: system()). */
-  async system(): Promise<Anthropic.TextBlockParam[]> {
+  /** The workspace as it is now (agent.py: the second half of system()). */
+  async now(): Promise<string> {
     const ctx = await this.host.context(this.target || this.workspace!)
     const j = (x: unknown, n: number) => (JSON.stringify(x ?? {}) ?? '').slice(0, n)
     const now = '# Now\n\n'
@@ -196,7 +216,7 @@ export class Agent {
       + 'Selection: ' + j(ctx.selection, 2000) + '\n'
       + 'Params: ' + j(ctx.params ?? [], 1500) + '\n\n'
       + 'The workspace script:\n```js\n' + String(ctx.script ?? '').slice(0, 20000) + '\n```\n'
-    return [{ type: 'text', text: GUIDE, cache_control: { type: 'ephemeral' } }, { type: 'text', text: now }]
+    return now
   }
 
   private async call(): Promise<Anthropic.Message> {
@@ -206,13 +226,13 @@ export class Agent {
       ...(this.fetchImpl ? { fetch: this.fetchImpl } : {}),
     })
     return await this.client.messages.create({
-      model: this.model, max_tokens: MAX_TOKENS, system: await this.system(), tools: [TOOL], messages: this.messages,
+      model: this.model, max_tokens: MAX_TOKENS, system: SYSTEM, tools: [TOOL], messages: this.messages,
     })
   }
 
   /** Runs code the person gave it; then says what came back. No model involved (agent.py: mock). */
   private mock(): Anthropic.Message {
-    const last = this.messages[this.messages.length - 1]
+    const last = this.messages.filter(m => m.role !== 'system').at(-1)!
     const reply = (content: any[], stop: Anthropic.Message['stop_reason']) => ({ content, stop_reason: stop }) as unknown as Anthropic.Message
     if (last.role === 'user' && Array.isArray(last.content)) {                // tool results: say what came back, stop
       const r = last.content[0] as Anthropic.ToolResultBlockParam

@@ -77,13 +77,19 @@ describe('the agent against canned Messages API replies', () => {
     expect(first.body.model).toBe('claude-sonnet-5-5')
     expect(first.body.max_tokens).toBe(MAX_TOKENS)
     expect(first.body.tools.map((t: any) => t.name)).toEqual(['eval'])
-    expect(first.body.system[0]).toEqual({ type: 'text', text: GUIDE, cache_control: { type: 'ephemeral' } })
-    expect(first.body.system[1].text).toMatch(/^# Now\n\nWorkspace: files \(/)
-    expect(first.body.system[1].text).toContain('The workspace script:\n```js\n')
-    expect(first.body.messages).toEqual([{ role: 'user', content: 'Which file is open?' }])
+    // the top-level system prompt is the guide alone; the workspace as it is now follows the user's message
+    expect(first.body.system).toEqual([{ type: 'text', text: GUIDE, cache_control: { type: 'ephemeral' } }])
+    expect(first.body.messages.map((m: any) => m.role)).toEqual(['user', 'system'])
+    expect(first.body.messages[0]).toEqual({ role: 'user', content: 'Which file is open?' })
+    expect(first.body.messages[1].content).toMatch(/^# Now\n\nWorkspace: files \(/)
+    expect(first.body.messages[1].content).toContain('The workspace script:\n```js\n')
+    // append-only: the second request repeats the first byte for byte and adds to its end, so the thinking blocks the
+    // model sent back stay bound to their conversation (and the prompt cache holds)
+    expect(JSON.stringify(second.body.system)).toBe(JSON.stringify(first.body.system))
+    expect(JSON.stringify(second.body.messages.slice(0, 2))).toBe(JSON.stringify(first.body.messages))
 
-    const result = second.body.messages[2].content[0]
-    expect(second.body.messages.map((m: any) => m.role)).toEqual(['user', 'assistant', 'user'])
+    const result = second.body.messages[3].content[0]
+    expect(second.body.messages.map((m: any) => m.role)).toEqual(['user', 'system', 'assistant', 'user'])
     expect(result.type).toBe('tool_result')
     expect(result.tool_use_id).toBe('toolu_1')
     expect(result.is_error).toBe(false)
@@ -94,8 +100,33 @@ describe('the agent against canned Messages API replies', () => {
     expect(app.agent.status).toBe('idle')
     expect(app.workspaces.read('files')).toContain('agent_note')
     expect(seen).toContain('files:agent')                   // the page reloads the bench (events.ts: script by agent)
-    // the second call's prompt saw the change
-    expect(second.body.system[1].text).toContain('agent_note')
+    // within the turn the model learns of the change from the eval's answer
+    expect(JSON.parse(result.content).changed.length).toBeGreaterThan(0)
+
+    // the next turn appends its question and a new Now, which shows the change; nothing before them changes
+    const later: Call[] = []
+    app.agent.fetchImpl = canned([answer('It has a note tile now.')], later)
+    app.agent.configure({})                                 // a new SDK client, with this fetch
+    await request('POST', 'agent', { message: 'And now?', workspace: 'files' })
+    await app.agent.turnDone
+    const third = later[0].body
+    expect(JSON.stringify(third.system)).toBe(JSON.stringify(first.body.system))
+    expect(JSON.stringify(third.messages.slice(0, 4))).toBe(JSON.stringify(second.body.messages))
+    expect(third.messages.slice(4).map((m: any) => m.role)).toEqual(['assistant', 'user', 'system'])
+    expect(third.messages[6].content).toContain('agent_note')
+  }, 60000)
+
+  it('a model without system messages gets the Now in the user turn', async () => {
+    const calls: Call[] = []
+    await fresh(canned([answer('ok')], calls))
+    app.agent.configure({ model: 'claude-sonnet-5' })
+    await request('POST', 'agent', { message: 'hi', workspace: 'files' })
+    await app.agent.turnDone
+    const [m] = calls[0].body.messages
+    expect(calls[0].body.messages).toHaveLength(1)
+    expect(m.role).toBe('user')
+    expect(m.content[0].text).toMatch(/^# Now\n/)
+    expect(m.content[1]).toEqual({ type: 'text', text: 'hi' })
   }, 60000)
 
   it('stops after MAX_STEPS model calls', async () => {
@@ -112,7 +143,7 @@ describe('the agent against canned Messages API replies', () => {
     await fresh(canned([toolUse('toolu_l', 'return "x".repeat(20000)'), answer('ok')], calls))
     await request('POST', 'agent', { message: 'long', workspace: 'files' })
     await app.agent.turnDone
-    const content: string = calls[1].body.messages[2].content[0].content
+    const content: string = calls[1].body.messages[3].content[0].content
     expect(content.length).toBeLessThan(RESULT_LIMIT + 80)
     expect(content).toMatch(/… \(\d+ characters; ask for less, e\.g\. \.limit\(20\)\)$/)
   }, 60000)
@@ -122,7 +153,7 @@ describe('the agent against canned Messages API replies', () => {
     await fresh(canned([toolUse('toolu_e', 'nosuchname.value'), answer('that failed')], calls))
     await request('POST', 'agent', { message: 'fail', workspace: 'files' })
     await app.agent.turnDone
-    const r = calls[1].body.messages[2].content[0]
+    const r = calls[1].body.messages[3].content[0]
     expect(r.is_error).toBe(true)
     expect(JSON.parse(r.content).error).toContain('nosuchname')
   }, 60000)
