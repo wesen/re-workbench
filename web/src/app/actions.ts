@@ -9,6 +9,8 @@ import { reduceAll, selectBench, selectLocal, type AppDispatch, type RootState }
 type Thunk<R = void> = (dispatch: AppDispatch, getState: () => RootState) => R
 
 let chain: Promise<unknown> = Promise.resolve()
+/** For tests: resolves when every dispatch sent so far has been answered. */
+export const settled = () => chain
 
 export const toast = (text: string, info?: boolean): Thunk => d => {
   const a = d(page.actions.toast(text, info))
@@ -29,11 +31,14 @@ export const sendActions = (actions: (Action | null | undefined | false)[]): Thu
   d(page.actions.note(rerun ? 'running…' : ''))
   chain = chain.then(async () => {
     const res = await d(benchApi.endpoints.dispatch.initiate({ name, actions: acts }))
-    if (get().page.name !== name) return
-    d(page.actions.answered())
-    if ('error' in res) { d(toast((res.error as any).error ?? String(res.error))); return }
+    // The worker applied the actions whatever the page shows now: the workspace's cache entry takes the answer. What
+    // belongs to the open workspace (its in-flight list, emptied when another one was opened; the note) only if it
+    // is still open. (app.js returned early here: it kept no cache of a workspace it had left.)
+    const here = get().page.name === name
+    if (here) d(page.actions.answered())
+    if ('error' in res) { if (here) d(toast((res.error as any).error ?? String(res.error))); return }
     d(acceptAnswer(name, res.data))
-    d(page.actions.note(noteOf(res.data)))
+    if (here) d(page.actions.note(noteOf(res.data)))
   })
 }
 
@@ -49,10 +54,11 @@ export const openWorkspace = (name: string, force = false): Thunk<Promise<void>>
   void get
 }
 
-const answer = (name: string, res: any): Thunk => d => {
-  if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return }
+const answer = (name: string, res: any): Thunk => (d, get) => {
+  const here = get().page.name === name
+  if ('error' in res) { if (here) d(toast(res.error.error ?? String(res.error))); return }
   d(acceptAnswer(name, res.data))
-  d(page.actions.note(noteOf(res.data)))
+  if (here) d(page.actions.note(noteOf(res.data)))
 }
 
 export const undo = (redo: boolean): Thunk<Promise<void>> => async (d, get) => {
