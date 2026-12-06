@@ -239,7 +239,7 @@ debugger already handled addresses. A function was refused only because `Fn` did
 **User prompt (verbatim):** see Step 1.
 **Assistant interpretation:** Pick up what the REWB-004 merge made possible in the runner's engine half.
 **Inferred user intent:** As Step 1.
-**Commit (code):** (this step's commit; recorded in the changelog)
+**Commit (code):** 264d6f7 — "REWB-007: breakAt() takes a function (bin.fn from REWB-004), as debug.py does; code matches still wait for fn.calls"
 
 ### What I did
 - Reviewed the REWB-004 branch before merging:

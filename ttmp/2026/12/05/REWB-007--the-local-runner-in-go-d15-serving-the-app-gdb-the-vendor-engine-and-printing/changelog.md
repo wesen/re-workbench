@@ -11,3 +11,7 @@ Design doc (e9e9eeb); the Go runner: checks, files, gdb MI sessions, serving the
 ### Related Files
 
 - /home/manuel/code/wesen/2026-12-05--re-workbench/runner/internal/server/server.go — The runner
+
+## 2026-12-06
+
+breakAt() on a function (264d6f7), after merging REWB-004 (a3187ef).

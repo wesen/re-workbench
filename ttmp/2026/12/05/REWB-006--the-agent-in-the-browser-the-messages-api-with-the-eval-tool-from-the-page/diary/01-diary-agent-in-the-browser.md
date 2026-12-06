@@ -183,7 +183,7 @@ turn's Now to `messages`, and tests that each request repeats the previous one b
 **User prompt (verbatim):** see REWB-002's diary, Step 1 ("alright, do 1-5. …").
 **Assistant interpretation:** A defect in item 4's agent, found while writing the report that item 4 asked for.
 **Inferred user intent:** An agent that works with a real key on the models it offers.
-**Commit (code):** (recorded in the next step or the changelog)
+**Commit (code):** 7ab052d — "REWB-006: the agent's system prompt is frozen and each turn's Now is appended (thinking blocks are bound to the prompt)"
 
 ### What I did
 - Read `claude-api/shared/models.md` (Sonnet 5.5: "Adaptive thinking on by default"; "thinking blocks are tied to
