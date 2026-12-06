@@ -410,3 +410,64 @@ the engine applies, so the walk is TypeScript and Rust gives the graph by addres
 
 ### Technical details
 - N/A.
+
+## Step 6: Browser check, design doc, tasks and changelog
+
+Phase 4 was committed as `dae4162` ("REWB-004: graph.paths over the call graph; the callgraph preset computes in
+the browser"). Then I checked four live presets in a real browser (my own playwright-core script against my own
+dev server), wrote the design doc in full, and recorded the ticket's tasks and changelog with docmgr.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Deliver the design doc, the bookkeeping, and evidence that the presets work in the page,
+not only in vitest.
+**Inferred user intent:** A reviewable, mergeable branch with its reasoning written down.
+**Commit (code):** pending (docs only; the hash is in the final report).
+
+### What I did
+- Started `npx vite --port 5471 --strictPort --host 127.0.0.1` in `web/` (port checked free with `ss -ltn`;
+  PIDs 1349009 for `npx` and 1349026 for the `vite.js` child), ran
+  `/tmp/claude-1000/s/010408090922/scratchpad/rewb004-check.mjs` (il-levels, cfg, callgraph, first-bench) and
+  `rewb004-check2.mjs` (il-levels: choose `dispatch` in Controls), then stopped both PIDs with `kill`.
+- Wrote `design-doc/01-analysis-engine-in-the-browser-decode-index-lift-flow-and-listings.md`.
+- `docmgr task add` (10 tasks) and `docmgr task check` (7 done); three `docmgr changelog update` entries.
+
+### Why
+- The vitest runs use the worker `App` directly; the page adds the bridge, RTK Query and the widgets.
+
+### What worked
+- All four presets: `replay: 0` (no replay banner), no page errors, status `6 tiles · 147 ms` (il-levels),
+  `6 tiles · 190 ms` (cfg), `5 tiles · 142 ms` (callgraph), `5 tiles · 185 ms` (first-bench). The il-levels
+  screenshot shows crc16's asm (`1240 test esi, esi` …) and hlil (`if (0 >= low32(arg1)) goto L_1286;`).
+- Choosing `dispatch`: status `6 tiles · 80 ms · re-ran: params.function changed`, still no replay; the hlil shows
+  `printf("unknown command 0x%02x…`.
+
+### What didn't work
+- A search for a playwright-core install,
+  `find / -maxdepth 6 -type d -name "playwright-core" 2>/dev/null | grep node_modules | head -5`, did not finish
+  within the 120 s limit and was moved to the background; I stopped it (TaskStop) and used the copy an earlier
+  script already imports (`/home/manuel/.npm/_npx/420ff84f11983ee5/node_modules/playwright-core/index.mjs`).
+- `kill 1349009` stopped `npx` but left the `vite.js` child (PID 1349026, parent 1) listening on 5471; a second
+  `kill 1349026` stopped it (`port 5471 free`).
+- `docmgr doctor --ticket REWB-004`: one warning, `unknown_topics — unknown topics value(s): port (3 docs)`. The
+  topic came with the ticket's creation; adding it to `ttmp/vocabulary.yaml` is a shared-file change I left to the
+  main agent.
+
+### What I learned
+- N/A.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- The design doc's section 5 (expression order) is the part a later change is most likely to break without
+  noticing: any reordering of `make` calls changes listing text; `tests/code.rs` catches it.
+
+### What should be done in the future
+- See the design doc's section 8 (what is left) and the open tasks.
+
+### Code review instructions
+- Read the design doc first, then `lib.rs: ask`, `listing.rs`, `ops_code.ts`.
+
+### Technical details
+- N/A.
