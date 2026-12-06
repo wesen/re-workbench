@@ -7,6 +7,7 @@
 import { BinqError } from './protocol'
 import { NotPorted, hex } from './engine'
 import type { ElfBinary } from './elf'
+import { Fn } from './ops_code'
 
 export type Transport = (method: string, url: string, headers: Record<string, string>, body: Uint8Array | string | null) => { status: number; text: string }
 
@@ -132,9 +133,10 @@ export class Debugger {
       const x = evaluate(r.plan)
       const at: string[] = []
       for (const item of Array.isArray(x) ? x : [x]) {
-        // a pattern match (Hit) or a function (Fn) needs the engine's index, which the browser does not have yet
-        if (item && typeof item === 'object') throw new NotPorted('debug.breakAt', 'breakAt() on functions and code matches needs the code index, which the browser version does not have yet; an address works')
-        const address = big(item, 'breakAt()')
+        // debug.py: a match (Hit) stops at its event, a function (Fn) at its start, anything else is an address.
+        // Matches need event patterns (bin.calls, match.py), which the browser version does not have yet.
+        if (item && typeof item === 'object' && !(item instanceof Fn)) throw new NotPorted('debug.breakAt', 'breakAt() on code matches needs event patterns (bin.calls), which the browser version does not have yet; a function or an address works')
+        const address = item instanceof Fn ? BigInt(item.address) : big(item, 'breakAt()')
         this.ask('break', { address: hex(address + this.slide) })
         this.breakpoints.set(address + this.slide, null)
         at.push(hex(address))

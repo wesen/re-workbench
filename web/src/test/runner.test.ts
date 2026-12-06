@@ -87,6 +87,24 @@ describe.skipIf(!ready)('the worker with the local runner', () => {
     expect(out.value).toEqual(rec.full.tiles.stops.value)
   }, 60000)
 
+  it('breakAt() takes a function (bin.fn, REWB-004) and stops at its start; a code match is not here yet', async () => {
+    const out = await app.eval('files', `
+const proto = bin('demo:proto')
+return debug(proto, { stdin: ui.fixture('proto-frames.bin') }, d => {
+  const set = d.breakAt(proto.fn('dispatch'))
+  const s = d.continue()
+  return { set, reason: s.reason, pc: s.pc, fn: s.fn, cmd: s.arg(0) }
+})`)
+    expect(out.error).toBeUndefined()
+    // the first frame the program reads is command 0x1 (golden/ws/debugger.json); dispatch's first argument
+    expect(out.value).toMatchObject({ reason: 'breakpoint', fn: 'dispatch', cmd: 1 })
+    expect(out.value.set.at).toEqual([out.value.pc])
+    const match = await app.eval('files', `
+const proto = bin('demo:proto')
+return debug(proto, {}, d => d.breakAt(proto.fn('frame_done').calls(code.call('dispatch', $.cmd, $.payload, $.n))))`)
+    expect(String(match.error)).toMatch(/^'fn\.calls' is not in the browser version yet/)   // event patterns (match.py)
+  }, 60000)
+
   it('reads the static base from the program headers (a PIE starts at 0)', () => {
     const data = new Uint8Array(readFileSync(new URL('../../../golden/bundle/state/demos/fe9684b7c5a7/proto', import.meta.url)))
     expect(elfStaticBase(data)).toBe(0n)

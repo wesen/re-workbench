@@ -232,9 +232,9 @@ Steps 1 to 3 are built: `runner/` (Go, standard library only), `web/src/worker/l
   The original let both through.
 - **`continue` has a deadline** (30 s by default, `seconds` per request up to 600): the runner sends `SIGINT` to gdb,
   which stops the program, and the stop's reason is `timeout`.
-- **What needs the engine's index is refused honestly.** `breakAt()` on a function or a code match, and
-  `value(hole)`, throw `NotPorted` (the bench is replayed, as before), because the browser has no function index or
-  matcher yet. `breakAt(address)`, `continue`, `regs`, `arg`, `read`, `frames` and `stop` work. A stop's `fn` is
+- **What needs the engine's index is refused honestly.** `breakAt()` on a code match, and `value(hole)`, throw
+  `NotPorted` (the bench is replayed, as before), because the browser has no event patterns (`fn.calls`, `bin.calls`)
+  yet. `breakAt()` on a function works since REWB-004 brought `bin.fn` (diary Step 4). `breakAt(address)`, `continue`, `regs`, `arg`, `read`, `frames` and `stop` work. A stop's `fn` is
   gdb's function name, where the original used its own index; for a program with its symbols the two agree.
 - **The static base** is read in TypeScript from the ELF program headers (`elfStaticBase`), so the Rust crate (being
   changed by REWB-004) needed no new export.

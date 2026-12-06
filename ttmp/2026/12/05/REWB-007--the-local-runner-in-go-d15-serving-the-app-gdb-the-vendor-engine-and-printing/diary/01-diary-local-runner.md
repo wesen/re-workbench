@@ -227,3 +227,67 @@ debug script on demo:proto gives the six recorded stops in 630 ms; the vitest te
 
 ### Technical details
 - `node scripts/01-browser-check-runner.mjs <playwright-core> <printed URL> <repo> .playwright-mcp`.
+
+## Step 4: breakAt() on a function, once REWB-004 was merged
+
+REWB-004's analysis was merged into this branch (a3187ef), and with it `bin.fn` and the engine's `Fn` values. The
+debugger already handled addresses. A function was refused only because `Fn` did not exist in the browser, so
+`breakAt(proto.fn('dispatch'))` now stops at the function's start, as `debug.py` does. A code match
+(`fn(…).calls(code.call(…))`) still stops earlier, at the missing `fn.calls` op.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Pick up what the REWB-004 merge made possible in the runner's engine half.
+**Inferred user intent:** As Step 1.
+**Commit (code):** (this step's commit; recorded in the changelog)
+
+### What I did
+- Reviewed the REWB-004 branch before merging:
+  - its base is a9a27a0, before 579d499 created the REWB-004 ticket stubs, so `changelog.md` and `tasks.md`
+    conflicted (add/add); I took the branch's versions;
+  - `engine.ts`: `ASSUMPTIONS` now holds `engine.py`'s texts, which I checked against
+    `binqlib/engine.py:180-195` (the port's A2, A4 and A12 had been wrong);
+  - `host.ts`: one import line.
+- On the merged tree:
+  - `pnpm typecheck` was clean and `pnpm test` gave `Tests  285 passed (285)`;
+  - `rust/build.sh --test` gave `4 passed` and `3 passed`, and its copy of `rewb_wasm.wasm` is byte-identical to the
+    committed one (`git diff --quiet` after the build).
+- `local.ts`: `Debugger.step('break')` takes an `Fn` (`ops_code.ts`) at its address (`debug.py:140`). Other objects
+  (matches) stay `NotPorted`.
+- `runner.test.ts`: a sixth test.
+  - `d.breakAt(proto.fn('dispatch'))` stops with `{reason: 'breakpoint', fn: 'dispatch', cmd: 1}`, and the address
+    `breakAt` reports equals the stop's pc.
+  - A code match fails with `'fn.calls' is not in the browser version yet`.
+
+### Why
+- `debug.py` takes a function as readily as an address. Refusing it was only a stand-in for the missing `Fn`.
+
+### What worked
+- `pnpm vitest run src/test/runner.test.ts`: 6 passed. `pnpm typecheck`: exit 0.
+
+### What didn't work
+- `pnpm vitest run src/test/runner.test.ts -t "takes a function"` failed: `expected 'debug() runs the program,
+  which a bro…' to be undefined`. The filter skipped the earlier test that pairs the App with the runner. The file's
+  tests are ordered on purpose (unpaired, wrong token, pairing, then debug), so the whole file must run.
+- I ran `rust/build.sh --test` while the web suite ran, before reading that the script copies the `.wasm` into
+  `web/src/worker/wasm/` at the end. The copy was identical and the suite passed, but the two should not run together.
+
+### What I learned
+- The match case fails before `breakAt()` sees it, at the plan's `fn.calls` op. The `NotPorted` inside
+  `Debugger.step` is reached only by objects that are neither `Fn` nor numbers.
+
+### What was tricky to build
+- N/A.
+
+### What warrants a second pair of eyes
+- A stop's `fn` is still gdb's function name, not the index's. The index's table (`ops_code.ts: table`) is now in the
+  browser and could name the function as the original does; it is not exported yet.
+
+### What should be done in the future
+- Event patterns (`fn.calls`, `bin.calls`) and then `value(hole)`: `e-debugger` and `e-stream` live with a runner.
+
+### Code review instructions
+- `web/src/worker/local.ts` (`step`, the `break` case), `web/src/test/runner.test.ts` (the sixth test).
+
+### Technical details
+- `debug.py:140`: `address = item.event.addr if isinstance(item, Hit) else item.address if isinstance(item, Fn) else int(item, 0) if isinstance(item, str) else int(item)`.
