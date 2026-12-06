@@ -172,3 +172,17 @@ the original's wording only where the original's rule applies (absolute paths ou
 
 Each group is one commit, validated with `pnpm test` and `pnpm typecheck`; page changes also in a browser, with a
 playwright-core script of this ticket (not the shared browser).
+
+## 5. As built (2026-12-05)
+
+All items are done; the diary (Steps 2-6) has the evidence. Where the change differs from the plan above:
+
+- **Fix 3 (tabs):** a scrollbar alone did not tell anyone tabs were missing, so the strip counts the tabs out of
+  view ("⋯ N", a list to pick from) and scrolls the active tab into view, besides the thin scrollbar and 220 px tabs.
+  No fade.
+- **Fix 5 (paths):** every refusal gets the browser's hint (there is no flag in the browser).
+- **c1rz:** the drawer's query is keyed by the run's `gen` as well as the state's `rev` (Run and Save change `gen`).
+- **j7ld:** the original has the same defect (its draw key has no params); the port's key for a controls tile now
+  includes them, and `draw()` keeps the focus of the input being used.
+- **kvr0:** the original has the same defect (`* { min-width: 0 }`); fixed in the port's stylesheet.
+- **Fixes 2 and 4:** as planned; `explore.align` asks for full matches only (`near: false`).

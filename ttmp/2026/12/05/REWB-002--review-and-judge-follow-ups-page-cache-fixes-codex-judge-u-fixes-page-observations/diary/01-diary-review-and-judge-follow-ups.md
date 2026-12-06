@@ -379,3 +379,81 @@ other.
 
 ### Technical details
 - The browser scripts take `<playwright-core dir> <url> <screenshot dir>`; urls `#dsp` (04) and `#unknown` (05).
+
+## Step 6: explore.checksum near misses and the decode handle in agent.md (judge fixes 2 and 4, in imports/)
+
+The last two judge fixes change the original's script library and its agent guide, which the port runs as they are.
+`imports/` is read-only except in a commit that says why, so this is one commit with the reason in its message, plus
+the same change as a patch for the original under `scripts/upstream/`.
+
+`explore.checksum` now answers near misses when nothing holds in every sample: a damaged sample shows up by its index
+instead of emptying the answer. A full match is answered exactly as before, so the recordings do not change.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Item 3's remaining judge fixes: 2 (`explore.checksum`) and 4 (`agent.md`).
+**Inferred user intent:** The next agent that meets a damaged record or an unknown byte order gets told, rather than
+finding out by trial.
+**Commit (code):** ec5a7b8 — "REWB-002: imports/ changed on purpose: explore.checksum near misses; agent.md documents the decode handle (judge fixes 2 and 4)"
+
+### What I did
+- Found every caller first. `explore.checksum` appears in one recording (`dsp`, tile `checksum`, a full match:
+  `xor8`, 26 samples), in the original's test (`test_ninq_fmt.py:529`, a full match, `samples: 1`) and inside
+  `explore.align` (`fmt_tools.js:152`), which takes "any answer" as "the last byte is a checksum" (`sums.length`).
+- `fmt_tools.js`: per combination, count the samples where it fails (stopping once past the allowance); a full match
+  is pushed as before (same keys, same order); otherwise a combination failing in at most `max(1, ⌊n/20⌋)` samples
+  (only with n ≥ 3) goes to `near` with `samples`, `of` and `misses` (the first 8 indices). The answer is the full
+  matches, or else the near misses sorted by the number of misses. `near: false` turns them off; `align` passes it.
+  The comment states that a negative `at` names the checksum's last byte.
+- `agent.md`: a section "What `decode` gives back" (`run`, `issues`, `ok`, `leaves` with `check`, `tree`, `span`,
+  `stats`, `is`, `bytes`/`hex`/`decode`, the `$name` rule), the byte-order step, and a paragraph on
+  `explore.checksum`. Fields checked against `fmt.js` (`handle()` 1376-1405, `leavesOf` 1469, `treeOf` 1515, issues
+  at 707/734/917).
+- `web/src/test/checksum-near.test.ts` (2 tests): 25 messages with a sum8 in the last byte; whole, the full match
+  `{…, samples: 25}`; with message 7 damaged, `{…, samples: 24, of: 25, misses: [7]}`.
+- `scripts/upstream/0001-…patch` (`git diff --relative=imports/epson-driver-2026-12-05`) and a README;
+  `git apply --check -R` from the original's root accepts it.
+
+### Why
+- Near misses rather than a looser match: a full match keeps its meaning (it holds everywhere), and the near misses
+  appear only when there is nothing better, so nothing that worked before reads differently.
+- The allowance (one in twenty, at least one; three samples or more) keeps chance matches out: with two samples, one
+  holding means nothing for an 8-bit sum.
+
+### What worked
+- `pnpm test`: 236 passed (234 + 2); `pnpm typecheck` clean. The `dsp` conformance test (recorded `checksum` and
+  `align` tiles, on the real capture) is among them.
+- The original's `tests/test_ninq_fmt.py` with `.venv-golden/bin/python -I -B -m pytest -p no:cacheprovider` (no
+  bytecode, no cache written into `imports/`): 38 passed, 9 failed.
+
+### What didn't work
+- The 9 failures, grouped by message: `No fixture 'formats/dsp-session.pcap'`, `'formats/loopback.pcap'`,
+  `'formats/contrast-test.escpr'` (and the same files "is not a file"), `ModuleNotFoundError: No module named
+  'yaml'`, and two `KeyError` (`'same'`, `'value'`) in tests that use those fixtures. To tell them from my change I
+  ran the same file against `HEAD`'s unchanged `imports/` (`git archive HEAD … | tar -x` into the scratchpad): the
+  same 9 failed, 38 passed. The test's temporary state lacks the fixtures that `tools/golden/prepare.sh` generates
+  (pcaps through the AF_PACKET shim) and the venv lacks PyYAML. So the original's tests that run `align` on the dsp
+  capture could not run here; the port's conformance test covers that data.
+
+### What I learned
+- `explore.align` depends on `explore.checksum` answering nothing when there is no checksum; any change to what an
+  empty answer means has to look at it.
+
+### What was tricky to build
+- Keeping the full-match object identical (key order included: `algo, from, to, at, size, endian, samples`), so a
+  recorded answer compares equal whatever the comparison does.
+
+### What warrants a second pair of eyes
+- A near miss is reported only when there is no full match. If one algorithm matches fully over a short range and
+  the real checksum is a near miss over the whole message, only the full match is shown. That is the old behaviour
+  for that case.
+
+### What should be done in the future
+- The patches for j7ld and kvr0 (Step 5) could join `scripts/upstream/` if the original wants them.
+
+### Code review instructions
+- `git show ec5a7b8 -- imports/`; `cd web && pnpm vitest run src/test/checksum-near.test.ts`.
+
+### Technical details
+- The original's tests: `PATH=$PWD/build/ccshim:$PATH .venv-golden/bin/python -I -B -m pytest -p no:cacheprovider -q
+  imports/epson-driver-2026-12-05/tests/test_ninq_fmt.py`.
