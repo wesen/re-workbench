@@ -157,6 +157,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /runner/hello", s.hello)
 	mux.HandleFunc("HEAD /runner/files/{sha}", s.hasFile)
 	mux.HandleFunc("PUT /runner/files/{sha}", s.putFile)
+	mux.HandleFunc("POST /runner/files", s.addFile)
 	mux.HandleFunc("POST /runner/debug/start", s.debugStart)
 	mux.HandleFunc("POST /runner/debug/{id}", s.debugStep)
 	mux.HandleFunc("/runner/", func(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +274,15 @@ func (s *Server) hasFile(w http.ResponseWriter, r *http.Request) {
 func (s *Server) putFile(w http.ResponseWriter, r *http.Request) {
 	sha := r.PathValue("sha")
 	n, err := s.files.Put(sha, r.Body)
+	if err != nil {
+		answer(w, nil, problem(http.StatusBadRequest, err.Error(), ""))
+		return
+	}
+	answer(w, map[string]any{"sha256": sha, "size": n}, nil)
+}
+
+func (s *Server) addFile(w http.ResponseWriter, r *http.Request) {
+	sha, n, err := s.files.Add(r.Body)
 	if err != nil {
 		answer(w, nil, problem(http.StatusBadRequest, err.Error(), ""))
 		return

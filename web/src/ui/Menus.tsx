@@ -1,7 +1,9 @@
 // The top bar's menus: Tiles, History, Look, Store (app.js renderTilesMenu, showHistory, lookMenu, showStore).
 import { Store } from '../shared/ninq'
 import { useAppDispatch, useAppSelector, selectBench, selectLocal, selectName, selectView } from '../app/store'
-import { useBlameQuery, useHistoryQuery } from '../app/benchApi'
+import { useState } from 'react'
+import { benchApi, useBlameQuery, useHistoryQuery } from '../app/benchApi'
+import { loadPairing, savePairing, type Pairing } from '../app/runnerPairing'
 import { restore, sendActions } from '../app/actions'
 import { PALETTES, lookNow, paint8, tileSlot } from '../legacy/bridge'
 
@@ -103,6 +105,36 @@ export function StoreMenu() {
         ...Object.keys(st.producers).map(k => [<>producer for the feed <b>{k}</b></>, `worker · ${local.running?.[k] || 'idle'}`]),
         [<>the script <span className="muted">reads {(st.script.reads || []).join(', ') || 'nothing of the state'}</span></>, 'worker: runs again when what it read changes']])}
       <h4>Other parts of the state</h4>{table(['path', 'last change'], ['selection', 'params', 'layout', 'look'].map(k => [k, who(k)]))}
+    </div>
+  )
+}
+
+/** The local runner (REWB-007): whether this page is paired with one, and pairing by hand for a page served elsewhere. */
+export function RunnerMenu({ runner }: { runner: any }) {
+  const d = useAppDispatch()
+  const saved = loadPairing()
+  const [url, setUrl] = useState(saved?.url ?? 'http://127.0.0.1:7714')
+  const [token, setToken] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const pair = async (p: Pairing | null) => {
+    setProblem(null)
+    const out = await d(benchApi.endpoints.runnerConfig.initiate(p ?? { url: null }))
+    if ('error' in out) { setProblem((out.error as any).error); return }
+    savePairing(p)
+  }
+  return (
+    <div id="runner-menu" className="pop wide runner">
+      <div className="lab">The local runner runs what a browser cannot: gdb for debug(), later Epson's engine and printing. It is optional; without it those benches show recordings.</div>
+      {runner?.paired
+        ? <div id="runner-status">Paired with <b>{runner.url}</b> · {runner.platform} · allows {runner.abilities?.length ? runner.abilities.join(', ') : 'nothing'}{' '}
+            <button type="button" id="runner-forget" className="btn small" onClick={() => void pair(null)}>Forget</button></div>
+        : <div id="runner-status" className="muted">Not paired. Start <code>rewb-runner --allow debug --dist web/dist</code> and open the URL it prints, or pair this page by hand{location.origin !== url ? <> (start the runner with <code>--origin {location.origin}</code>)</> : null}:</div>}
+      {!runner?.paired && <form id="runner-form" className="akey" onSubmit={e => { e.preventDefault(); void pair({ url: url.trim(), token: token.trim() }) }}>
+        <label>Runner URL <input id="runner-url" value={url} onChange={e => setUrl(e.target.value)} spellCheck={false} /></label>
+        <label>Token <input id="runner-token" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} spellCheck={false} /></label>
+        <div className="arow"><span className="grow" /><button type="submit" id="runner-pair" className="btn primary small">Pair</button></div>
+      </form>}
+      {problem && <div id="runner-problem" className="problem">{problem}</div>}
     </div>
   )
 }

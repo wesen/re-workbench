@@ -35,4 +35,4 @@
 .akey { border-bottom: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .akey label { display: flex; flex-direction: column; gap: 3px; color: var(--mute); }
 .akey label.row { flex-direction: row; align-items: center; gap: 6px; }
-.akey input[type=password], .akey select { font: 12px var(--mono); }
+.akey input[type=password], .akey input:not([type]), .akey select { font: 12px var(--mono); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; }

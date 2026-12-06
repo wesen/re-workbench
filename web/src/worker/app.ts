@@ -10,6 +10,7 @@ import { NAME as NAME_OK, Workspaces, presets } from './workspaces'
 import { MemoryDisk, type Disk } from './disk'
 import { REPLAY_HINT } from './engine'
 import { Agent } from './agent'
+import { LocalRunner, xhrTransport, type Transport } from './local'
 import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
@@ -56,6 +57,8 @@ export interface AppOptions {
   /** run fn when the requests before it are done, and hold later ones until it is (the worker's chain): the agent's
    *  evals change workspaces, so they take their turn with the page's requests (REWB-006) */
   serial?: <T>(fn: () => Promise<T>) => Promise<T>
+  /** how the worker reaches the local runner (REWB-007): synchronous XHR in the browser, something else in tests */
+  transport?: Transport
 }
 
 /** A producer holds the worker while it runs (nothing is answered meanwhile), so it gets this long (REWB-005). */
@@ -117,6 +120,26 @@ export class App implements HostApp {
   private scheduled = false
   /** where what outlives a reload is kept (REWB-003) */
   disk: Disk = new MemoryDisk('No storage was given to this bench.')
+  /** the paired local runner (REWB-007), or null: debug() and the other process work need it */
+  local: LocalRunner | null = null
+
+  /** POST runner/config (the port's): pair with a runner at url with its token, or forget it (url null). */
+  async configureRunner(o: { url?: string | null; token?: string | null }) {
+    await this.ready
+    if (!o.url) { this.local = null; return this.runnerInfo() }
+    if (!o.token) throw new BinqError('Pairing needs the token the runner printed')
+    const local = new LocalRunner(String(o.url), String(o.token), this.opts.transport ?? xhrTransport())
+    local.connect()                                     // throws with the runner's own message (a wrong token, …)
+    this.local = local
+    this.event('runner', { what: 'paired' })
+    return this.runnerInfo()
+  }
+
+  runnerInfo() {
+    const l = this.local
+    return l ? { paired: true, url: l.url, ...l.hello } : { paired: false }
+  }
+
   /** the bench's agent (REWB-006) */
   agent: Agent = new Agent({
     context: name => this.serial(() => this.context(name)),      // may run the script: it waits its turn too
@@ -178,6 +201,7 @@ export class App implements HostApp {
     return {
       workspaces: this.workspaces.list(), presets: presets(), seq: this.seq,
       agent: this.agent.describe(),
+      runner: this.runnerInfo(),
       storage: { kind: this.disk.kind, ...(this.disk.why ? { why: this.disk.why } : {}) },
       config: { toy: this.config.toy, allow: this.config.allow, mode: 'live',
         replays: Object.fromEntries(this.replays) },

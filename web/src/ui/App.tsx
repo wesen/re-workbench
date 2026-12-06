@@ -8,7 +8,7 @@ import { openWorkspace, sendActions, toast, undo } from '../app/actions'
 import { page } from '../app/pageSlice'
 import { Dock } from './Dock'
 import { Swatches } from './Swatches'
-import { HistoryMenu, LookMenu, StoreMenu, TilesMenu } from './Menus'
+import { HistoryMenu, LookMenu, StoreMenu, RunnerMenu, TilesMenu } from './Menus'
 import { PresetsDialog } from './PresetsDialog'
 import { ScriptPanel } from './ScriptPanel'
 import { AgentPanel } from './AgentPanel'
@@ -69,7 +69,7 @@ export function App() {
   const b = useAppSelector(selectBench)
   const local = useAppSelector(selectLocal)
   const pg = useAppSelector(s => s.page)
-  const [menu, setMenu] = useState<null | 'tiles' | 'history' | 'look' | 'store'>(null)
+  const [menu, setMenu] = useState<null | 'tiles' | 'history' | 'look' | 'store' | 'runner'>(null)
   const pendingAt = useRef<ReturnType<typeof parseHash>['at'] | null>(null)
 
   // open the workspace in the URL, or the first one
@@ -150,6 +150,7 @@ export function App() {
         </div>
         <div className="menu"><button type="button" id="look-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'look'} onClick={() => toggleMenu('look')}>Look</button>{menu === 'look' && <LookMenu />}</div>
         <div className="menu"><button type="button" id="store-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'store'} title="What runs where, what each tile reads, who changed what" onClick={() => toggleMenu('store')}>Store</button>{menu === 'store' && name && <StoreMenu />}</div>
+        <div className="menu"><button type="button" id="runner-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'runner'} title="The local runner: gdb and other programs a browser cannot run" onClick={() => toggleMenu('runner')}>Runner{info.data?.runner?.paired ? ' ●' : ''}</button>{menu === 'runner' && <RunnerMenu runner={info.data?.runner} />}</div>
         <button type="button" id="copy-link" className="btn" title="Copy a link to this bench, at its cursors" onClick={copyLink}>Link</button>
         <button type="button" id="toggle-script" className="btn" aria-pressed={pg.script} onClick={() => d(page.actions.toggle('script'))}>Script</button>
         <div className="menu"><button type="button" id="tiles-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'tiles'} onClick={() => toggleMenu('tiles')}>Tiles</button>{menu === 'tiles' && <TilesMenu close={() => setMenu(null)} />}</div>

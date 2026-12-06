@@ -143,6 +143,13 @@ func TestFilesAreNamedByTheirHash(t *testing.T) {
 	if got := r.do(t, "HEAD", "/runner/files/"+sha(body), nil, nil); got.status != 200 {
 		t.Fatalf("held: %d", got.status)
 	}
+	other := []byte("sent without a name")
+	if got := r.do(t, "POST", "/runner/files", bytes.NewReader(other), nil); !got.OK || !strings.Contains(string(got.Value), sha(other)) {
+		t.Fatalf("post: %+v %s", got, got.Value)
+	}
+	if got := r.do(t, "HEAD", "/runner/files/"+sha(other), nil, nil); got.status != 200 {
+		t.Fatalf("held after post: %d", got.status)
+	}
 	if got := r.do(t, "HEAD", "/runner/files/not-a-hash", nil, nil); got.status != 400 {
 		t.Fatalf("bad name: %d", got.status)
 	}

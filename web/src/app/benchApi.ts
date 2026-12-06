@@ -162,6 +162,11 @@ export const benchApi = createApi({
       query: body => ({ method: 'POST', path: 'agent/config', body }),
       invalidatesTags: ['Agent', 'Info'],
     }),
+    // POST runner/config (the port's): pair with the local runner, or forget it (REWB-007)
+    runnerConfig: b.mutation<any, { url: string | null; token?: string | null }>({
+      query: body => ({ method: 'POST', path: 'runner/config', body }),
+      invalidatesTags: ['Info'],
+    }),
     history: b.query<any, string>({ query: name => `ws/${enc(name)}/history?limit=40`, providesTags: ['History'], keepUnusedDataFor: 0 }),
     blame: b.query<any, string>({ query: name => `ws/${enc(name)}/blame`, providesTags: ['Blame'], keepUnusedDataFor: 0 }),
   }),

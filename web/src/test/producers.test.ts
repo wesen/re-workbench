@@ -52,7 +52,8 @@ describe('producers (ui.producer, feeds/start, feeds/stop)', () => {
     await app.dispatch('p', [{ type: 'feeds/start', name: 'stops' }], 'person', 'c1')
     app.drain()
     const { state } = (await app.state('p')) as any
-    expect(state.running.stops).toBe("error: 'debug' is not in the browser version yet. A producer cannot be replayed from a recording.")
+    // REWB-007: the message names the local runner, which runs debug() (without one, the op is still not here)
+    expect(state.running.stops).toBe('error: debug() runs the program, which a browser cannot do: it needs the local runner (rewb-runner --allow debug), paired with this page. A producer cannot be replayed from a recording.')
   }, 60000)
 
   it('a producer that never ends is stopped after its time limit, and the bench answers afterwards', async () => {

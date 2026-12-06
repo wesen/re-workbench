@@ -42,6 +42,32 @@ func (s *Store) Path(sha string) (string, bool, error) {
 	return p, err == nil && st.Mode().IsRegular(), nil
 }
 
+// Add keeps the bytes under the SHA-256 they hash to, and says what it is. A client that cannot hash before it sends
+// (the bench worker: its door is synchronous, and the browser's SHA-256 is not) sends bytes this way.
+func (s *Store) Add(r io.Reader) (string, int64, error) {
+	tmp, err := os.CreateTemp(s.dir, "upload-*")
+	if err != nil {
+		return "", 0, err
+	}
+	defer os.Remove(tmp.Name())
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(r, MaxSize+1))
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return "", 0, err
+	}
+	if n > MaxSize {
+		return "", 0, fmt.Errorf("the file is larger than %d MiB", MaxSize>>20)
+	}
+	sha := hex.EncodeToString(h.Sum(nil))
+	if err := os.Chmod(tmp.Name(), 0o700); err != nil {
+		return "", 0, err
+	}
+	return sha, n, os.Rename(tmp.Name(), filepath.Join(s.dir, sha))
+}
+
 // Put reads the bytes and keeps them under sha, if they hash to sha. The file is written beside its name and renamed,
 // so a reader never sees half a file. Files are kept executable by their owner, because the runner runs binaries.
 func (s *Store) Put(sha string, r io.Reader) (int64, error) {

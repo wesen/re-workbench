@@ -9,12 +9,20 @@ Topics:
 DocType: design-doc
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://runner/internal/gdb/session.go
+      Note: The gdb MI session (process half of debug.py)
+    - Path: repo://runner/internal/server/server.go
+      Note: The runner's checks, files and debug routes
+    - Path: repo://web/src/test/runner.test.ts
+      Note: The worker with the real runner
+    - Path: repo://web/src/worker/local.ts
+      Note: The worker's runner client and the engine half of Session
 ExternalSources: []
-Summary: "Decision D15 made concrete: a Go program on the person's machine that serves the app and runs what a browser cannot (gdb, the vendor engine, printing), reached from the bench worker by synchronous requests, paired by a token, gated by Host, Origin and abilities."
+Summary: 'Decision D15 made concrete: a Go program on the person''s machine that serves the app and runs what a browser cannot (gdb, the vendor engine, printing), reached from the bench worker by synchronous requests, paired by a token, gated by Host, Origin and abilities.'
 LastUpdated: 2026-12-06T00:07:36.984513129-05:00
-WhatFor: "Implementing and reviewing REWB-007 (REWB-001 task 8a3o)."
-WhenToUse: "Before changing the runner, its protocol, its security checks, or how the worker routes ops to it."
+WhatFor: Implementing and reviewing REWB-007 (REWB-001 task 8a3o).
+WhenToUse: Before changing the runner, its protocol, its security checks, or how the worker routes ops to it.
 ---
 
 # The local runner: what runs where, the protocol, pairing, and the gdb session
@@ -210,3 +218,39 @@ made executable), never files inside a downloaded archive's folder.
 
 Steps 1 and 2 stand alone. Step 3's `break` with pattern matches needs the engine's call matching, which REWB-004
 ports; `break` at a function's address works without it.
+
+## 9. As built (steps 1–3)
+
+Steps 1 to 3 are built: `runner/` (Go, standard library only), `web/src/worker/local.ts`, the routing in
+`host.ts`, and the page's pairing (`app/runnerPairing.ts`, the Runner menu). What differs from §1–§8:
+
+- **`POST /runner/files`**, besides `PUT /runner/files/<sha256>`: the runner hashes the bytes and answers the name.
+  The worker cannot hash inside the synchronous door, because the browser's SHA-256 (`crypto.subtle.digest`)
+  returns a promise. The worker remembers what it sent by path and checks it with `HEAD` before sending it again.
+- **The program's standard input is never the runner's pipe to gdb.** With no `stdin`, the program reads
+  `/dev/null`; its standard output goes to a file in the session's folder, so it cannot interleave with MI records.
+  The original let both through.
+- **`continue` has a deadline** (30 s by default, `seconds` per request up to 600): the runner sends `SIGINT` to gdb,
+  which stops the program, and the stop's reason is `timeout`.
+- **What needs the engine's index is refused honestly.** `breakAt()` on a function or a code match, and
+  `value(hole)`, throw `NotPorted` (the bench is replayed, as before), because the browser has no function index or
+  matcher yet. `breakAt(address)`, `continue`, `regs`, `arg`, `read`, `frames` and `stop` work. A stop's `fn` is
+  gdb's function name, where the original used its own index; for a program with its symbols the two agree.
+- **The static base** is read in TypeScript from the ELF program headers (`elfStaticBase`), so the Rust crate (being
+  changed by REWB-004) needed no new export.
+- **Without a runner, `debug()` still throws `NotPorted`**, so `e-debugger` and `e-stream` stay replayed from their
+  recordings, and the message names the runner.
+- **Pairing in the page**: `#runner=<token>` is taken from the address bar before the page reads its hash, kept in
+  sessionStorage, and sent to the worker after every reload (`POST runner/config`, a route `server.py` does not
+  have). The Runner menu shows the pairing, and pairs by hand a page served elsewhere.
+
+Evidence:
+- `go test ./...` in `runner/`: demo:proto under real gdb gives the recorded stops; the checks; debug over HTTP.
+- `web/src/test/runner.test.ts` (5 tests): the worker with the real runner (built and started by the test, reached
+  through curl), where a QuickJS script's `debug()` gives `golden/ws/debugger.json`'s stops.
+- `scripts/01-browser-check-runner.mjs`: the app served by the runner, paired from the printed URL, runs the same
+  script from the browser's worker over synchronous XHR (6 stops, equal to the recording, 630 ms).
+
+Not built: step 4 (the oracle and printing need a Mac with the Epson software) and step 5 (install, sign, lldb).
+`e-debugger` runs live once the engine has `fn(…).calls(code.call(…))` (REWB-004) and the worker has the engine half
+of `value(hole)`.
