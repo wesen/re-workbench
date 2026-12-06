@@ -47,6 +47,14 @@ describe('producers (ui.producer, feeds/start, feeds/stop)', () => {
     expect(state.events ?? []).toEqual([])
   }, 60000)
 
+  it("a producer that needs what the browser lacks says so (e-stream: debug; REWB-001 task 6ok9)", async () => {
+    const { app } = await withPreset('e-stream')
+    await app.dispatch('p', [{ type: 'feeds/start', name: 'stops' }], 'person', 'c1')
+    app.drain()
+    const { state } = (await app.state('p')) as any
+    expect(state.running.stops).toBe("error: 'debug' is not in the browser version yet. A producer cannot be replayed from a recording.")
+  }, 60000)
+
   it('a producer that never ends is stopped after its time limit, and the bench answers afterwards', async () => {
     const app = testApp({ producerSeconds: 0.3 })
     await app.ready

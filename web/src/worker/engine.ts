@@ -31,9 +31,12 @@ export class Evidence {
 }
 
 /** An op the port does not have yet: not the script's fault, and not an answer. */
+/** NotPorted's hint: tiles that need the op are replayed from the recording. */
+export const REPLAY_HINT = 'The bench shows the recorded answer until this part of the engine is ported.'
+
 export class NotPorted extends BinqError {
   constructor(public op: string, message?: string) {
-    super(message ?? `'${op}' is not in the browser version yet`, 'The bench shows the recorded answer until this part of the engine is ported.')
+    super(message ?? `'${op}' is not in the browser version yet`, REPLAY_HINT)
   }
 }
 

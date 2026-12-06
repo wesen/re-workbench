@@ -8,6 +8,7 @@ import { dumps } from './pyjson'
 import { Runner, type Tile } from './runner'
 import { NAME as NAME_OK, Workspaces, presets } from './workspaces'
 import { MemoryDisk, type Disk } from './disk'
+import { REPLAY_HINT } from './engine'
 import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
@@ -654,7 +655,9 @@ export class App implements HostApp {
     const problem = this.runner(name).produce(this.workspaces.read(name), this.stateNow(name), feed, this.opts.producerSeconds ?? PRODUCER_SECONDS)
     const stopped = this.stops.has(key)
     this.stops.delete(key)
-    status(stopped ? 'stopped' : !problem ? 'done' : 'error: ' + problem.split('\n')[0])
+    // a producer is not replayed: an op the browser lacks (debug, for e-stream) is the reason it stopped
+    const why = problem?.split('\n')[0].replace(` ${REPLAY_HINT}`, '. A producer cannot be replayed from a recording.')
+    status(stopped ? 'stopped' : !problem ? 'done' : 'error: ' + why)
   }
 
   // --- workspace.* and workspaces.* from eval() -----------------------------------------------------------------
