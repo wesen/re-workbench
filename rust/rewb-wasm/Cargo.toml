@@ -1,9 +1,9 @@
 [package]
 name = "rewb-wasm"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 publish = false
-description = "The workbench's Rust side, compiled to wasm32 for the bench worker (REWB-001). Codecs and ELF files."
+description = "The workbench's Rust side, compiled to wasm32 for the bench worker (REWB-001). Codecs, ELF files, and the analysis of x86-64 code (REWB-004)."
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -16,6 +16,11 @@ bzip2 = "0.6"                                   # default backend: libbz2-rs-sys
 object = { version = "0.36.7", default-features = false, features = ["read_core", "elf"] }
 # x86-64 decoding (REWB-004): instructions as Capstone describes them (x86.rs adapts the text and the details)
 iced-x86 = { version = "1.22.0", default-features = false, features = ["std", "decoder", "intel", "instr_info"] }
+# the analysis (REWB-004): maps that keep insertion order, as Python's dicts do; requests as JSON (answers are
+# written by json.rs, which keeps the keys in the original's order: serde_json's preserve_order needs a crate that
+# is not in the offline registry)
+indexmap = "2"
+serde_json = "1"
 
 [profile.release]
 opt-level = "s"
@@ -25,5 +30,4 @@ panic = "abort"
 strip = true
 
 [dev-dependencies]
-serde_json = "1"
 base64 = "0.22"

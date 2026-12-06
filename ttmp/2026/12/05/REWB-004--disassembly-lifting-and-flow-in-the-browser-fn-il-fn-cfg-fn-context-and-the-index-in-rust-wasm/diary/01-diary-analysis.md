@@ -189,3 +189,96 @@ recorded listing); if not, consider Capstone itself compiled to wasm. Record the
 ### Technical details
 - Regenerate the recording: `.venv-golden/bin/python -I -B tools/golden/record_code.py` (from the main checkout's
   venv; writes `golden/code.json`).
+
+## Step 3: The analysis in Rust — names, expressions, state, lifter, flow, callee checks, index and listings
+
+Phase 1 was committed as `f82da12` ("REWB-004: x86-64 decoding as Capstone describes it (iced-x86 + adapter), and
+a recording of the original's analysis"). Then I ported the rest of the original's analysis to the crate, line for
+line: `elf.py`'s names and functions (`binary.rs`, with a small Itanium demangler in `demangle.rs` for `c++filt`),
+`values.py` (`values.rs`: the hash-consed expression pool and `make`'s simplifications), `state.py` with
+`callee.py: Track` folded in (`state.rs`), `lift_x86.py` (`lift.rs`), `flow.py` (`flow.rs`), `callee.py`
+(`callee.rs`), `ctypes_.py` (`ctypes.rs`), `ninqlib/index.py` (`index.rs`), and `listing.py` plus the ops' answer
+shapes and evidence (`listing.rs`). One C entry, `rewb_ask(file, request)`, answers a JSON question about an open
+file. The test replays the recorder's questions in its order from an empty pool, and every one of the 1,731
+recorded answers (191 functions × 9 ops, plus 12 call graphs) is the original's, on the first complete run.
+
+### Prompt Context
+**User prompt (verbatim):** see Step 1.
+**Assistant interpretation:** Phase 2 of the plan: everything below the TypeScript ops, tested against
+`golden/code.json` before any preset is touched.
+**Inferred user intent:** Exact answers from a Rust module that a Go runner could load too.
+**Commit (code):** pending (Phase 2; the hash is in Step 4).
+
+### What I did
+- Wrote the modules above (4,449 lines of Rust, about 1.4× the Python they port). `lib.rs` keeps each open file
+  as `Opened { elf, data, arch, binary: OnceCell<Binary> }`: the analysis's view is made when first asked, and
+  everything the original keeps per binary (`flow_cache`, `notes['noreturn' | 'arity' | 'index' | 'checker']`)
+  lives in `Binary::notes`.
+- `rewb_ask(file, ptr, len)`: `{"op": "info" | "il" | "cfg" | "context" | "callers" | "callees", "fn": address,
+  "level": …}`, `{"op": "edges"}`, `{"op": "functions"}`. The answer is `{value, uses, warnings, unchecked}`:
+  what the op answers and what it told the engine (`g.uses`'s assumptions or null, warnings, unchecked calls).
+  rc 2 is the original's error message, rc 4 (`NOT_PORTED`) an arm64 file.
+- `json.rs`: a small JSON writer that keeps keys in the original's order (`o! {"name" => …}`).
+- `tests/code.rs`: `names_as_elf_py_finds_them` (functions, names, stubs, GOT slots, main, entry, strings,
+  relocations of all 12 files) and `answers_as_the_original_gives_them` (`values::reset()` per file, then per
+  function info, asm, llil, mlil, hlil, cfg, context, callers, callees, then edges — the recorder's order; the
+  `seeded` llil answers compared with each row's effects sorted).
+- Crate version 0.2.0 → 0.3.0 (the worker checks it: `rewb.ts: REWB_VERSION`).
+
+### Why
+- The listings are text built from expressions whose operand order depends on creation order, so the only safe
+  port is one that makes the same expressions in the same order: the same simplifications, the same evaluation
+  order (Python evaluates `heap[k] = v`'s right side first; `condition()` makes `const(0)` before it looks at the
+  flags), the same lazily made `P` (`callee.py` is imported on the first checked call).
+
+### What worked
+- `cargo test --release --offline --test code`: `names_as_elf_py_finds_them ... ok`, then
+  `1731 answers as the original's` / `answers_as_the_original_gives_them ... ok` (0.17 s for all twelve files).
+- `rust/build.sh --test`: 4 + 3 tests pass; `web`: `pnpm test` 220 passed, `pnpm typecheck` clean (the worker does
+  not call the new entry yet).
+
+### What didn't work
+- `cargo build --release --offline` with `serde_json = { features = ["preserve_order"] }`:
+  `error: failed to download foldhash v0.2.0` (not in the offline registry). Answers are written by `json.rs`
+  instead; serde_json (no features) only parses requests.
+- First compile: `error[E0425]: cannot find value R_AARCH64_RELATIV in module elf` (a typo, binary.rs) and
+  `error[E0521]: borrowed data escapes outside of function` in `lift.rs` (the mnemonic, borrowed from the
+  instruction, passed to `make`, which wants a `&'static str` op name); fixed with a match to static names.
+- `python3 -I - <<'EOF' …` edits of `Cargo.toml` were refused by the worktree guard ("too complex to verify that
+  it stays inside the worktree"); edits go through the editor tools.
+
+### What I learned
+- The first complete run matched everything, including the `callee.py` checks behind every call that is given a
+  stack address (A11/A12) and the noreturn and arity caches, so the evaluation-order details collected in Steps
+  1–2 were the right ones.
+- The module grew from 195 KB to 1.41 MB: until now nothing exported called `x86.rs`, so LTO dropped iced-x86
+  entirely; its decoder, Intel formatter and instruction-info tables are most of the growth.
+
+### What was tricky to build
+- `flow.py` keeps the flow's binary for `values.text` (`ctx`); in Rust a `View { f, b }` is the `Ctx` instead of a
+  pointer back into the binary that owns the flow cache.
+- `callee.py: Checker.solve` passes a `get` closure into `One.run` that adds to the table and the work list while
+  the solver iterates; in Rust the closure borrows them mutably inside a block that ends before the table is read.
+
+### What warrants a second pair of eyes
+- **Two deliberate orders where the original's is random**: registers are merged in name order (`flow.py:
+  _merge`, `callee.py: merge` iterate Python sets of names), and phis are tried for triviality in the order they
+  were found (`_values`). The recording shows this matters only for the order of llil effects, which differs
+  between seeds in the original too.
+- **The pool is global to the module**, as the original's is to its process. Answers that depend on earlier
+  analyses (operand order of commutative operations) can differ from a recording made after a different history.
+- Jump tables are looked for only in sections named `__text`/`__const` (Mach-O names), as in the original, so on
+  ELF `cases` stays empty and `_table`'s search is not ported.
+
+### What should be done in the future
+- arm64 (`lift_arm64.py`) and Mach-O, if they are wanted: `rewb_ask` answers NOT_PORTED for them now.
+
+### Code review instructions
+- Start at `listing.rs` (the ops), then `flow.rs: Flow::run/merge/block`, `state.rs: after_call`, `callee.rs`.
+- `cd rust/rewb-wasm && cargo test --release --offline --test code` (`REWB_ONLY=proto` for one file).
+
+### Technical details
+- Request/answer shape: `rewb_ask(file, '{"op":"il","fn":4649,"level":"hlil"}')` (proto's `cmd_ping` at 0x1229)
+  → `{"value":[{"address":"0x1229","text":"cmd_ping"},{"address":"0x1229","text":"{"},{"address":"0x1234",
+  "text":"    puts(\"pong\");"},…],"uses":["A1",…],"warnings":[],"unchecked":[]}` (the value as recorded in
+  `golden/code.json`, which the test holds the answer to).

@@ -16,7 +16,7 @@ type Exports = {
 }
 
 /** rust/rewb-wasm/Cargo.toml's version: the worker refuses a module built from another one. */
-export const REWB_VERSION = '0.2.0'
+export const REWB_VERSION = '0.3.0'
 let X: Exports | null = null
 
 export async function loadRewb(bytes: () => Promise<BufferSource>) {
