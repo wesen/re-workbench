@@ -1849,3 +1849,60 @@ module is small (67 ns per call against cgo's 40 ns), so the difference is in th
 - Builds: `CARGO_TARGET_DIR=<scratch>/rewb-native-o3 cargo rustc --offline --release --lib --crate-type staticlib
   --config 'profile.release.opt-level=3'`; `CARGO_TARGET_DIR=<scratch>/rewb-wasm-o3 cargo build --offline --release
   --target wasm32-unknown-unknown --config 'profile.release.opt-level=3'`. The checkout's `rust/` was not changed.
+
+## Step 22: What producers and disassembly/lifting/flow are, and what blocks the replayed presets
+
+The user asked for an explanation of producers and of disassembly, lifting and flow, and whether the port does not
+already have disassembly. It does not: the listings visible in replayed presets (for example `navigate`'s `asm` tile,
+`mov eax, dword ptr [rip + 0x2ca2]`) are the original's recorded answers. No code changed; one scratch vitest file
+listed the ops each replayed preset stops at and was deleted after the run.
+
+### Prompt Context
+**User prompt (verbatim):** "explain producers, disassembly/lifting/flow (don't we have disassembly?)"
+(The message before it, "ok what's netx?", I read as "what's next": nothing named netx exists in the repository,
+go-go-goja or the module cache. Answered in chat with the next steps, including Codex's two open findings on PR #1.)
+**Assistant interpretation:** Explain the two unported features from the original's code, and check the claim.
+**Inferred user intent:** Understand what the remaining work is before choosing it.
+**Commit (code):** N/A (diary only).
+
+### What I did
+- Read the original: `ninqlib/js/ui.js:431-466` (`ui.feed`, `ui.producer`, `__ninq_produce`), `ninqlib/bench.py:760`
+  (`produce`), `ninqlib/ops.py:341-361` (`listing_of`, `fn.il`), `ninqlib/ops_ui.py:62-105` (`fn.cfg`, `fn.context`),
+  `ninqlib/listing.py` and `binqlib/flow.py`, `lift_x86.py` headers, `ninqlib/binja.py` (optional Binary Ninja ILs).
+- Searched the port for any disassembler (`disasm|capstone|iced|yaxpeax|x86asm` in `web/src`, `rust/`): none.
+- A scratch test (`web/src/test/zz-scratch-missing.test.ts`, removed after the run) ran all 40 presets through
+  `testApp()` and wrote `app.replays`. The first attempt printed through `console.log` and my grep caught nothing;
+  the second wrote a file (`OUT=…/missing.json`).
+
+### What I learned
+- 31 presets are replayed. `fn.il` and `fn.context` are each among the missing ops of 14 of them; then `bin.fns` 5,
+  `graph.edges` 4, `fn.callers`, `fn.info`, `rows.sort`, `bin.compare`, `types.declare` 3 each.
+- These lists are lower bounds: `engine.ts:130` throws at the first op it does not have, outer before inner. `cfg`
+  lists only `value.rows`, but its script calls `fn.cfg()` underneath.
+- `params`, `strings`, `cfg`, `verdicts` stop at row/value ops (`rows.count/limit/sort`, `value.rows`, `value.text`);
+  `cfg` will need `fn.cfg` after that.
+- Producers: two presets. `stream`'s runs demo:proto under gdb (`debug`), so it needs the local runner (D15).
+  `state`'s reads a recorded ESC/P-R job and emits one event per command: plain computation, possible in the
+  browser. The port records producers and recognises `feeds/start` (`app.ts:448`), but `emit` throws
+  (`app.ts:595-597`).
+- The original's analysis behind `fn.il`/`fn.cfg`/`fn.context`: Capstone for decoding, then `lift_x86.py` (387),
+  `lift_arm64.py` (491), `state.py` (500), `values.py` (358), `flow.py` (592), `callee.py` (534), `ninqlib/index.py`
+  (155), `ninqlib/listing.py` (199): ~3,200 lines of Python.
+
+### What warrants a second pair of eyes
+- A producer in the worker: the sync QuickJS call holds the worker until the producer returns, so a `feeds/stop`
+  request cannot be handled while it runs. Not tested; follows from the worker running one task at a time.
+
+### Technical details
+- Missing ops per replayed preset (lower bounds), from the scratch run:
+  agent: bin.fns fn.context fn.il · annotations: bin.stringRefs · callgraph: bin.fns fn.callers fn.context graph.edges
+  graph.paths · cfg: value.rows · copies: bin.calls · crash, file-format, protocol: types.declare · debugger: debug ·
+  describe, frames, stream: fn.context fn.il · first-bench: bin.fns fn.callees fn.callers fn.context fn.il ·
+  il-levels: fn.context fn.il fn.info · imports: bin.importCalls · layout: file:/bin/ls · navigate: fn.cfg fn.context
+  fn.il fn.info graph.edges · params: rows.count rows.limit rows.sort · patch-diff: bin.calls bin.compare
+  compare.counts compare.fn · patch-verify: fn.context fn.il patch value.choose value.includes · project: graph.paths
+  project.binaries project.links · sections: file:/usr/bin/ls · shared-cursor: fn.context fn.il graph.edges ·
+  side-by-side: bin.fns fn.context fn.il fn.info · spreadsheet: bin.fns fn.context fn.il graph.edges · strings:
+  rows.sort · stripped: bin.compare · struct: fn.il · tour: bin.info fn.callees fn.callers fn.cfg fn.context fn.il
+  fn.strings rows.sort · verdicts: value.text · versions: bin.compare compare.fn fn.context fn.il rows.concat
+  summary.over
