@@ -5,6 +5,7 @@
 import { BinqError } from './protocol'
 import { BenchHost, type HostApp } from './host'
 import { Cancelled, NotPorted } from './engine'
+import { JSException } from './qjs'
 import { autoKind, body, compact, normalize, readState, tools } from './tools'
 import { dumps, plainNumbers, sha1Hex } from './pyjson'
 
@@ -57,6 +58,7 @@ export class Runner {
     if (!this.host || this.stale) { this.host?.dispose(); this.host = this.newHost(); this.stale = false }
     this.reset()
     const h = this.host
+    h.deadline = this.limit !== null ? Date.now() + this.limit * 1000 : null
     h.uiState = { ...state }
     h.params = { ...(state.params || {}) }
     h.uiSelection = { ...(state.selection || {}) }
@@ -401,10 +403,27 @@ export class Runner {
     return Array.isArray(out) ? out : []
   }
 
-  /** Run a feed's producer (ui.producer) on this host; emit() dispatches into the feed as it goes. */
-  produce(source: string, state: Record<string, any>, feed: string): string | null {
-    return this.execute(source, state, `return __ninq_produce(${JSON.stringify(feed)})`)[0]
+  /** Run a feed's producer (ui.producer) on this host; emit() dispatches into the feed as it goes. The worker cannot
+   *  answer anything while it runs, so it gets `seconds` (REWB-005): QuickJS's interrupt handler ends it after that. */
+  produce(source: string, state: Record<string, any>, feed: string, seconds: number | null = null): string | null {
+    this.limit = seconds
+    const late = `the producer ran longer than ${seconds} s, so it was stopped (the bench answers nothing while a producer runs)`
+    try {
+      const problem = this.execute(source, state, `return __ninq_produce(${JSON.stringify(feed)})`)[0]
+      // QuickJS's interrupt is an error the script's promise rejects with ('interrupted'), or one that escapes the jobs
+      if (problem && /^(InternalError: )?interrupted\b/.test(problem)) { this.stale = true; return late }
+      return problem
+    } catch (e) {
+      if (!(e instanceof JSException) || !/interrupted/i.test(e.text)) throw e
+      this.stale = true                              // the next run starts from a new host
+      return late
+    } finally {
+      this.limit = null
+      if (this.host) this.host.deadline = null
+    }
   }
+  /** seconds the current execute() may take (a producer's), or null */
+  private limit: number | null = null
 
   /** bench.py: Runner.eval. The code runs after the workspace's script, in the same JS context, so it sees the
    *  script's top-level names; do_eval_result keeps its value for this answer. The bench's tiles are not worked out,

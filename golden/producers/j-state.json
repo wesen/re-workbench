@@ -1,0 +1,452 @@
+{
+ "preset": "j-state",
+ "feed": "events",
+ "status": "done",
+ "statuses": [
+  "starting",
+  "running",
+  "done"
+ ],
+ "count": 22,
+ "items": [
+  {
+   "seq": 0,
+   "level": "notice",
+   "message": "Exit1284",
+   "bytes": null
+  },
+  {
+   "seq": 1,
+   "level": "notice",
+   "message": "EjlLine",
+   "bytes": null
+  },
+  {
+   "seq": 2,
+   "level": "notice",
+   "message": "Reset",
+   "bytes": null
+  },
+  {
+   "seq": 3,
+   "level": "notice",
+   "message": "enter REMOTE1",
+   "bytes": 8
+  },
+  {
+   "seq": 4,
+   "level": "debug",
+   "message": "remote TI {\"zero\":0,\"year\":1900,\"month\":1,\"day\":1,\"hour\":1,\"minute\":1,\"second\":1}",
+   "bytes": 8
+  },
+  {
+   "seq": 5,
+   "level": "debug",
+   "message": "remote JS",
+   "bytes": 4
+  },
+  {
+   "seq": 6,
+   "level": "debug",
+   "message": "remote JH {\"reserved\":{\"0\":0,\"1\":0,\"2\":0,\"3\":0,\"4\":0,\"5\":0},\"producer\":\"ESCPRLib\"}",
+   "bytes": 14
+  },
+  {
+   "seq": 7,
+   "level": "debug",
+   "message": "remote HD",
+   "bytes": 3
+  },
+  {
+   "seq": 8,
+   "level": "debug",
+   "message": "remote PP {\"zero\":0,\"source\":1,\"path\":2}",
+   "bytes": 3
+  },
+  {
+   "seq": 9,
+   "level": "debug",
+   "message": "remote US",
+   "bytes": 3
+  },
+  {
+   "seq": 10,
+   "level": "notice",
+   "message": "ExitRemote",
+   "bytes": null
+  },
+  {
+   "seq": 11,
+   "level": "notice",
+   "message": "enter ESCPR",
+   "bytes": 6
+  },
+  {
+   "seq": 12,
+   "level": "info",
+   "message": "q setq {\"media\":0,\"quality\":1,\"colorMono\":0,\"brightness\":0,\"contrast\":0,\"saturation\":0,",
+   "bytes": 9
+  },
+  {
+   "seq": 13,
+   "level": "info",
+   "message": "q seti",
+   "bytes": 10
+  },
+  {
+   "seq": 14,
+   "level": "info",
+   "message": "q setb {\"circleX\":0,\"circleY\":0,\"gamma\":220,\"brightness\":0,\"contrast\":10,\"shadowTonalit",
+   "bytes": 36
+  },
+  {
+   "seq": 15,
+   "level": "info",
+   "message": "j setj {\"paperWidth\":3060,\"paperLength\":3960,\"topMargin\":42,\"leftMargin\":42,\"printableW",
+   "bytes": 22
+  },
+  {
+   "seq": 16,
+   "level": "info",
+   "message": "p sttp",
+   "bytes": 0
+  },
+  {
+   "seq": 17,
+   "level": "info",
+   "message": "p setq {\"colorMono\":0,\"colorPlane\":3,\"lut\":7,\"gammaCorrect\":220,\"printDuty\":0,\"brightne",
+   "bytes": 12
+  },
+  {
+   "seq": 18,
+   "level": "info",
+   "message": "p setn",
+   "bytes": 1
+  },
+  {
+   "seq": 19,
+   "level": "info",
+   "message": "d bsnd",
+   "bytes": 8
+  },
+  {
+   "seq": 20,
+   "level": "info",
+   "message": "p endp",
+   "bytes": 1
+  },
+  {
+   "seq": 21,
+   "level": "info",
+   "message": "j endj",
+   "bytes": 0
+  }
+ ],
+ "history": [
+  {
+   "kind": "do",
+   "by": "person",
+   "actions": [
+    {
+     "type": "feeds/start",
+     "name": "events"
+    }
+   ],
+   "changed": [
+    "running"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "server",
+   "actions": [
+    {
+     "type": "running/set",
+     "name": "events",
+     "status": "running"
+    }
+   ],
+   "changed": [
+    "running.events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "producer",
+   "actions": [
+    {
+     "type": "events/push"
+    }
+   ],
+   "changed": [
+    "events"
+   ]
+  },
+  {
+   "kind": "event",
+   "by": "server",
+   "actions": [
+    {
+     "type": "running/set",
+     "name": "events",
+     "status": "done"
+    }
+   ],
+   "changed": [
+    "running.events"
+   ]
+  }
+ ]
+}

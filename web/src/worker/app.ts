@@ -49,7 +49,12 @@ export interface AppOptions {
   wasm?: () => Promise<BufferSource>
   /** where workspaces, their history and the project's slices are kept (REWB-003); none: in memory only */
   disk?: () => Promise<Disk>
+  /** how long a producer may run (it holds the worker): PRODUCER_SECONDS */
+  producerSeconds?: number
 }
+
+/** A producer holds the worker while it runs (nothing is answered meanwhile), so it gets this long (REWB-005). */
+export const PRODUCER_SECONDS = 20
 
 /** A bench replayed from its recording: the runs are the recording, with the state as it is now. */
 class ReplayRunner extends Runner {
@@ -631,13 +636,26 @@ export class App implements HostApp {
     }
   }
 
-  // --- streams: a producer emits into a feed ----------------------------------------------------------------------
+  // --- streams: a producer emits into a feed (server.py: emit, run_producer; REWB-005) ------------------------------
+  // The producer runs in a job, inside a synchronous QuickJS call, so everything it causes is dispatched nested (no
+  // promise can be awaited in the door): the pushes as in the original, and the statuses too (the original dispatches
+  // those at the top level). Each state event reaches the page as it happens, so the feed grows on the page while
+  // the producer runs; a request the page sends meanwhile waits until it ends.
   emit(name: string, feed: string, items: unknown[]) {
     if (this.stops.has(`${name}\n${feed}`)) throw new BinqError(`The feed ${feed} was stopped`)
-    throw new BinqError('Producers arrive with the job queue in a later phase (they emit while the bench answers requests).')
+    this.dispatchNow(name, [{ type: `${feed}/push`, items }], 'producer', undefined, undefined, true)
+    return true
   }
 
-  private runProducer(_name: string, _feed: string) { /* later phase: needs an async host */ }
+  private runProducer(name: string, feed: string) {
+    const key = `${name}\n${feed}`
+    const status = (s: string) => this.dispatchNow(name, { type: 'running/set', name: feed, status: s }, 'server', undefined, undefined, true)
+    status('running')
+    const problem = this.runner(name).produce(this.workspaces.read(name), this.stateNow(name), feed, this.opts.producerSeconds ?? PRODUCER_SECONDS)
+    const stopped = this.stops.has(key)
+    this.stops.delete(key)
+    status(stopped ? 'stopped' : !problem ? 'done' : 'error: ' + problem.split('\n')[0])
+  }
 
   // --- workspace.* and workspaces.* from eval() -----------------------------------------------------------------
   // bench.py: BenchHost.do_ws. Reached through the QuickJS door while a snippet runs, so everything here is

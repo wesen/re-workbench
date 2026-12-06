@@ -317,9 +317,13 @@ export class BenchHost implements EngineHost {
   do_debug(_r: any): never { throw new NotPorted('debug') }
 
   // --- running ------------------------------------------------------------------------------------------
+  /** When set (ms since the epoch), the run is interrupted after it: a producer's time limit (REWB-005). */
+  deadline: number | null = null
+
   context(): Js {
     this.js?.dispose()
     const js = new Js({ memory: MEMORY, stack: STACK })
+    js.runtime.setInterruptHandler(() => this.deadline !== null && Date.now() > this.deadline)
     js.addCallable('__host', (text: string) => this.door(text))
     js.exec('globalThis.__keep_internals = true')
     js.exec(JS.prelude)
