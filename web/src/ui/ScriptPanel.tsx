@@ -1,12 +1,19 @@
 // The script drawer: the workspace's JavaScript. Ctrl+S (or Save) writes it and the bench runs again; actions keep
-// writing the state into its .state({…}), so an unedited draft follows the bench.
+// writing the state into its .state({…}), so an unedited draft follows the bench: while the drawer is open, the
+// script is fetched again when the state's rev changes (the original showed the last run's script until the next
+// run, app.js:142; REWB-002, c1rz).
 import { useEffect, useState } from 'react'
 import { useAppDispatch } from '../app/store'
 import { saveScript } from '../app/actions'
+import { useScriptQuery } from '../app/benchApi'
 
 export function ScriptPanel({ bench, hidden }: { bench: any; hidden: boolean }) {
   const d = useAppDispatch()
-  const script: string = bench?.script ?? ''
+  // keyed by the state's rev (an action rewrote .state({…})) and the run's gen (Run, Save): either changes the text
+  const now = useScriptQuery({ name: bench?.name, rev: bench?.rev ?? 0, gen: bench?.gen ?? 0 }, { skip: hidden || !bench?.name })
+  const [fetched, setFetched] = useState<{ name: string; text: string } | null>(null)
+  useEffect(() => { if (now.currentData !== undefined && bench?.name) setFetched({ name: bench.name, text: now.currentData }) }, [now.currentData, bench?.name])
+  const script: string = (fetched && fetched.name === bench?.name ? fetched.text : null) ?? bench?.script ?? ''
   const [draft, setDraft] = useState<string | null>(null)        // null: not edited, shows the bench's script
   const [busy, setBusy] = useState(false)
   useEffect(() => { setDraft(null) }, [bench?.name])

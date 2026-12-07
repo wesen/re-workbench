@@ -37,6 +37,8 @@ export async function route(app: App, r: Request): Promise<unknown> {
       return { ...(await app.run(name)), seq: app.seq }
     }
     if (eq(rest, ['script']) && m === 'PUT') return app.writeScript(name, String(body.source ?? ''))
+    // not in server.py: the page's Script drawer follows the script that actions rewrite (REWB-002, c1rz)
+    if (eq(rest, ['script']) && m === 'GET') return (await app.ready, { script: app.workspaces.read(name) })
     if (eq(rest, ['prefetch']) && m === 'POST') return app.prefetch(name, body.actions || [])
     if (eq(rest, ['refresh']) && m === 'POST') return app.refresh(name, body.ids || [])
     if (eq(rest, ['docs']) && m === 'GET') return app.docs(name)

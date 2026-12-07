@@ -19,6 +19,18 @@ topics:
       description: System architecture and design
     - slug: vite
       description: Vite build and packaging
+    - slug: go
+      description: Go code, modules and toolchains
+    - slug: persistence
+      description: Storage that survives a reload (OPFS, IndexedDB, files)
+    - slug: agent
+      description: Model-driven agents and their tools
+    - slug: port
+      description: Porting an existing system to a new platform
+    - slug: worker
+      description: Web Workers and the code that runs in them
+    - slug: review
+      description: Code review findings and follow-ups
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

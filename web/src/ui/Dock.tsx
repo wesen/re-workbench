@@ -1,6 +1,6 @@
 // The dock: the layout (splits and tab groups) from state.layout, drawn with React. Ported from app.js node(),
 // group(), drag(), zone(), resize(). Dragging a tab onto a group docks it left/right/top/bottom or into its tabs.
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Store } from '../shared/ninq'
 import { useAppDispatch, useAppSelector, selectBench, selectLocal, selectName } from '../app/store'
 import { benchApi } from '../app/benchApi'
@@ -94,6 +94,8 @@ function Group({ n }: { n: { tabs: string[]; active: string } }) {
   const local = useAppSelector(selectLocal)
   useAppSelector(s => s.page.drawRev)
   const d = useAppDispatch()
+  const strip = useRef<HTMLDivElement>(null)
+  const hidden = useHiddenTabs(strip, n)
   const look = lookNow()
   const active = bench.tiles[n.active]
   const color = active && paint8(tileSlot(active, look), look)
@@ -130,7 +132,7 @@ function Group({ n }: { n: { tabs: string[]; active: string } }) {
 
   return (
     <div className={'group' + (color ? ` tinted tint-${look.tint}` : '')} style={style as any} data-active={n.active}>
-      <div className="tabs">
+      <div className="tabs" ref={strip}>
         {n.tabs.map(id => {
           const t = bench.tiles[id] || { id, title: id, kind: '?' }
           const cur = cursorOf(t)
@@ -147,7 +149,7 @@ function Group({ n }: { n: { tabs: string[]; active: string } }) {
               onPointerDown={e => drag(e, id)}>
               <span className="dot" role="button" tabIndex={0} title="Color of this tile" aria-label={`Color of ${t.title}`}
                 onClick={e => { e.stopPropagation(); openSwatches(id, e.currentTarget) }} onKeyDown={e => key(() => openSwatches(id, e.currentTarget as HTMLElement))(e)} />
-              <span>{t.title}</span>
+              <span className="name">{t.title}</span>
               <span className={'kind' + (shownAs !== t.kind ? ' other' : '')} role="button" tabIndex={0} title="Show it with another widget"
                 aria-label={`${t.title} is shown as ${shownAs}; show it as…`}
                 onClick={e => { e.stopPropagation(); views(e.currentTarget) }} onKeyDown={e => key(() => views(e.currentTarget as HTMLElement))(e)}>
@@ -157,6 +159,8 @@ function Group({ n }: { n: { tabs: string[]; active: string } }) {
             </div>
           )
         })}
+        {hidden.length > 0 && <MoreTabs ids={hidden} titleOf={id => bench.tiles[id]?.title || id}
+          pick={id => d(sendActions([{ type: 'layout/activate', id }]))} />}
       </div>
       {active && <TileBody key={active.id} t={active} />}
       {active && <Footer t={active} />}
@@ -177,4 +181,57 @@ function zone(x: number, y: number): null | { tile: string; where: 'left' | 'rig
     if (v < 0.3) where = k as typeof where
   }
   return { tile: el.dataset.active!, where, rect: r }
+}
+
+// --- tabs that do not fit (REWB-002, judge fix 3) -------------------------------------------------------------------
+// The original's strip hides its scrollbar (app.css:50); a group whose tabs are wider than it showed only the first
+// ones, and nothing said there were more. The strip now says how many are out of view and lists them, and the
+// active tab is scrolled into view.
+
+/** The ids of the tabs that are not wholly in view, kept up to date as the strip scrolls and resizes. */
+function useHiddenTabs(strip: React.RefObject<HTMLDivElement | null>, n: { tabs: string[]; active: string }) {
+  const [hidden, setHidden] = useState<string[]>([])
+  useEffect(() => {
+    const el = strip.current
+    if (!el) return
+    const measure = () => {
+      const box = el.getBoundingClientRect()
+      const out: string[] = []
+      for (const t of el.querySelectorAll<HTMLElement>(':scope > .tab')) {
+        const r = t.getBoundingClientRect()
+        if (r.left < box.left - 1 || r.right > box.right + 1) out.push(t.dataset.tile!)
+      }
+      setHidden(h => (h.length === out.length && h.every((x, i) => x === out[i]) ? h : out))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    el.addEventListener('scroll', measure, { passive: true })
+    return () => { ro.disconnect(); el.removeEventListener('scroll', measure) }
+  }, [strip, n.tabs.join('\n')])
+  useEffect(() => {                                        // the active tab, in view
+    const t = strip.current?.querySelector<HTMLElement>(`:scope > .tab[data-tile="${CSS.escape(n.active)}"]`)
+    t?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [strip, n.active])
+  return hidden
+}
+
+function MoreTabs({ ids, titleOf, pick }: { ids: string[]; titleOf: (id: string) => string; pick: (id: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Element)) setOpen(false) }
+    addEventListener('pointerdown', away)
+    return () => removeEventListener('pointerdown', away)
+  }, [open])
+  return (
+    <div className="tabs-more" ref={box}>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} title={`${ids.length} more tab${ids.length === 1 ? '' : 's'}: ${ids.map(titleOf).join(', ')}`}
+        onClick={() => setOpen(o => !o)}>⋯ {ids.length}</button>
+      {open && <div className="tabs-more-menu" role="menu">
+        {ids.map(id => <button type="button" role="menuitem" key={id} onClick={() => { setOpen(false); pick(id) }}>{titleOf(id)}</button>)}
+      </div>}
+    </div>
+  )
 }

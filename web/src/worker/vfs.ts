@@ -45,6 +45,9 @@ function globRegex(pattern: string): RegExp {
 export const MACHINE_ROOTS = ['/usr/bin', '/usr/lib', '/lib', '/usr/lib64', '/usr/libexec', '/bin', '/sbin', '/lib64']
 export const onMachine = (path: string) => { const p = normalizePath(path); return MACHINE_ROOTS.some(r => p === r || p.startsWith(r + '/')) }
 
+/** What a refused read says in the browser: the original's hint (--allow-read PATH) names a flag the page cannot take. */
+export const READABLE = `The browser reads the bundle in ${STATE} (ui/fixtures/…, demos/…; a relative path starts there) and demo:NAME files.`
+
 export class Vfs {
   files = new Map<string, File>()
   demos: Record<string, string> = {}            // 'demo:proto' → absolute path
@@ -109,7 +112,10 @@ export class Vfs {
       const base = this.swaps[name] ?? `/Library/Printers/EPSON/${name}`
       return rest ? base + '/' + rest : base
     }
-    return path.startsWith('~') ? '/home' + path.slice(1) : path
+    if (path.startsWith('~')) return '/home' + path.slice(1)
+    // A relative path: the original resolved it against the server's folder; the browser has one folder of files,
+    // the bundle, so it starts there ('ui/fixtures/…' names a fixture). REWB-002, judge fix 5.
+    return path.startsWith('/') ? path : normalizePath(path, STATE)
   }
 
   canRead(path: string) {
@@ -119,7 +125,7 @@ export class Vfs {
 
   mayRead(path: string): string {
     const real = normalizePath(path)
-    if (!this.canRead(real)) throw new BinqError(`Reading ${path} is not allowed.`, `Use --allow-read ${path}`)
+    if (!this.canRead(real)) throw new BinqError(`Reading ${path} is not allowed.`, READABLE)
     return real
   }
 }

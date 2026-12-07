@@ -109,13 +109,19 @@
     return out
   })
   // which checksum, over which range, gives the value stored at `at` (in every sample given). A negative `at` counts from
-  // the end (-1: the last byte), so samples of different sizes go together; then a range ends where the checksum starts.
+  // the end and names the checksum's last byte: { at: -1, size: 2 } is a 16-bit checksum in the last two bytes, while
+  // { at: -2, size: 2 } ends one byte before the end. Samples of different sizes then go together, and a range ends where
+  // the checksum starts. When no combination holds in every sample (three or more), the answer is the near misses: those
+  // that hold in all but a few (one in twenty, at least one), each with `samples` (how many hold), `of` (how many were
+  // given) and `misses` (the indices of the samples where it does not hold, the first 8), fewest misses first; one
+  // damaged or different sample then shows up by its index instead of emptying the answer. `near: false` leaves them out.
   explore.checksum = (samples, o = {}) => query(() => {
     const list = samplesOf(samples)
     if (o.at === undefined) fail('explore.checksum(samples, { at, size }): where the checksum is (-1 for the last byte).')
     const at0 = pos(o.at, 'at'), size = o.size || 2
     const where = d => at0 < 0 ? d.length + at0 - (size - 1) : at0
-    const out = []
+    const slack = o.near === false || list.length < 3 ? 0 : Math.max(1, Math.floor(list.length / 20))
+    const out = [], near = []
     for (const algo of ALGOS()) {
       if (algo.width > size * 8) continue
       for (const endian of size === 1 ? ['le'] : ['le', 'be']) {
@@ -123,18 +129,22 @@
         for (let from = 0; from <= (o.maxStart ?? 16); from++) ranges.push([from, null])
         if (o.after !== false && at0 >= 0) ranges.push([at0 + size, 'end'])
         for (const [from, to] of ranges) {
-          const ok = list.every(d => {
+          const holds = d => {
             const at = where(d), end = to === 'end' ? d.length : at
             if (at < 0 || at + size > d.length || end <= from) return false
             const dv = new DataView(d.buffer, d.byteOffset, d.length)
             const stored = size === 1 ? d[at] : size === 2 ? dv.getUint16(at, endian === 'le') : dv.getUint32(at, endian === 'le')
             return algo.compute(d.subarray(from, end)) === stored
-          })
-          if (ok) out.push({ algo: algo.name, from, to: to === 'end' ? 'the end' : at0 < 0 ? 'the checksum' : at0, at: at0, size, endian: size === 1 ? null : endian, samples: list.length })
+          }
+          const misses = []
+          for (let i = 0; i < list.length && misses.length <= slack; i++) if (!holds(list[i])) misses.push(i)
+          const found = { algo: algo.name, from, to: to === 'end' ? 'the end' : at0 < 0 ? 'the checksum' : at0, at: at0, size, endian: size === 1 ? null : endian }
+          if (!misses.length) out.push({ ...found, samples: list.length })
+          else if (misses.length <= slack) near.push({ ...found, samples: list.length - misses.length, of: list.length, misses: misses.slice(0, 8) })
         }
       }
     }
-    return out
+    return out.length ? out : near.sort((a, b) => a.misses.length - b.misses.length)
   })
 
   // samples of one kind of message, side by side: what each offset holds across them. Each offset gets a guess (constant,
@@ -149,7 +159,7 @@
       const printable = b => b >= 0x20 && b < 0x7f
       let i = 0
       // a checksum in the last byte, over everything before it
-      const sums = explore.checksum(list, { at: -1, size: 1, maxStart: 0 }).run()
+      const sums = explore.checksum(list, { at: -1, size: 1, maxStart: 0, near: false }).run()
       while (i < min) {
         const col = list.map(d => d[i])
         const distinct = [...new Set(col)]
