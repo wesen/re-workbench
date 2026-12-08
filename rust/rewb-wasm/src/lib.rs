@@ -2,15 +2,48 @@
 //! with `rewb_alloc`, calls a function, and reads the answer from `rewb_out_ptr`/`rewb_out_len`. P1: the codecs the
 //! browser has no JavaScript for (`ninqlib/host.py: do_fmt_codec`: lzma, xz, bz2). cosplay-F: ELF files, for
 //! `bin.sections` and `bin.bytes` (`binqlib/elf.py` through LIEF, as far as sections and bytes go).
-use std::cell::RefCell;
+//! REWB-004: the analysis of x86-64 code (`binqlib`'s elf, values, state, lift_x86, flow and callee; `ninqlib`'s
+//! index and listing), asked through `rewb_ask` with a JSON request per op.
+use std::cell::{OnceCell, RefCell};
 use std::io::Write;
 
+pub mod binary;
+pub mod callee;
+pub mod ctypes;
+pub mod demangle;
 pub mod elf;
+pub mod flow;
+pub mod index;
+pub mod json;
+pub mod lift;
+pub mod listing;
+pub mod state;
+pub mod values;
+pub mod x86;
+
+/// One open file: its sections and segments, its bytes, and (made when first asked) the analysis's view of it.
+pub struct Opened {
+    pub elf: elf::Elf,
+    pub data: Vec<u8>,
+    pub arch: &'static str,
+    pub binary: OnceCell<binary::Binary>,
+}
+
+impl Opened {
+    pub fn new(data: &[u8]) -> Result<Opened, elf::Open> {
+        match elf::open(data) {
+            elf::Open::Ok(elf, arch) => Ok(Opened { elf, data: data.to_vec(), arch, binary: OnceCell::new() }),
+            other => Err(other),
+        }
+    }
+
+    pub fn binary(&self) -> &binary::Binary { self.binary.get_or_init(|| binary::Binary::new(&self.elf, &self.data, self.arch)) }
+}
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = RefCell::new(Vec::new());
     /// open ELF files; a handle is its index plus one, 0 is nobody's
-    static FILES: RefCell<Vec<Option<elf::Elf>>> = RefCell::new(Vec::new());
+    static FILES: RefCell<Vec<Option<Opened>>> = RefCell::new(Vec::new());
 }
 
 fn set_out(bytes: Vec<u8>) { OUT.with(|o| *o.borrow_mut() = bytes); }
@@ -208,8 +241,9 @@ pub const OTHER_MACHINE: u32 = 3;
 #[no_mangle]
 pub unsafe extern "C" fn rewb_elf_open(ptr: *const u8, len: usize) -> u32 {
     let data = std::slice::from_raw_parts(ptr, len);
-    match elf::open(data) {
-        elf::Open::Ok(file, arch) => {
+    match Opened::new(data) {
+        Ok(file) => {
+            let arch = file.arch;
             let handle = FILES.with(|files| {
                 let mut files = files.borrow_mut();
                 files.push(Some(file));
@@ -218,8 +252,8 @@ pub unsafe extern "C" fn rewb_elf_open(ptr: *const u8, len: usize) -> u32 {
             set_out(format!("{{\"file\":{handle},\"arch\":\"{arch}\"}}").into_bytes());
             OK
         }
-        elf::Open::NotElf => { set_out(b"not an ELF file".to_vec()); FAILED }
-        elf::Open::OtherMachine(machine) => { set_out(machine.into_bytes()); OTHER_MACHINE }
+        Err(elf::Open::OtherMachine(machine)) => { set_out(machine.into_bytes()); OTHER_MACHINE }
+        Err(_) => { set_out(b"not an ELF file".to_vec()); FAILED }
     }
 }
 
@@ -229,7 +263,7 @@ pub extern "C" fn rewb_elf_sections(file: u32) -> u32 {
     FILES.with(|files| {
         let files = files.borrow();
         match files.get(file.wrapping_sub(1) as usize).and_then(|f| f.as_ref()) {
-            Some(f) => { set_out(f.sections_json().into_bytes()); OK }
+            Some(f) => { set_out(f.elf.sections_json().into_bytes()); OK }
             None => { set_out(b"that file is not open".to_vec()); FAILED }
         }
     })
@@ -242,7 +276,7 @@ pub extern "C" fn rewb_elf_read(file: u32, addr_lo: u32, addr_hi: u32, size: u32
     FILES.with(|files| {
         let files = files.borrow();
         match files.get(file.wrapping_sub(1) as usize).and_then(|f| f.as_ref()) {
-            Some(f) => match f.read(address, size as u64) {
+            Some(f) => match f.elf.read(address, size as u64) {
                 Some(bytes) => { set_out(bytes); OK }
                 None => { set_out(format!("0x{address:x}").into_bytes()); OUTSIDE }
             },
@@ -260,6 +294,58 @@ pub extern "C" fn rewb_elf_close(file: u32) {
             *slot = None;
         }
     });
+}
+
+// --- the analysis (REWB-004) ---------------------------------------------------------------------------------------
+
+/// rc of `rewb_ask` when the question is about something this port does not read yet (an arm64 file): the worker
+/// turns it into NotPorted, and the bench is replayed.
+pub const NOT_PORTED: u32 = 4;
+
+/// One question about an open file, as JSON: `{"op": "info" | "il" | "cfg" | "context" | "callers" | "callees",
+/// "fn": address, "level": "asm" | "llil" | "mlil" | "hlil"}`, `{"op": "edges" | "graph" | "functions"}`. The answer
+/// (rc 0) is `{"value", "uses", "warnings", "unchecked"}` (listing.rs: Answer), or the functions table; rc 2 is a
+/// message (the original's error), rc 4 NOT_PORTED.
+/// # Safety
+/// `ptr`/`len` must name `len` readable bytes (from `rewb_alloc`).
+#[no_mangle]
+pub unsafe extern "C" fn rewb_ask(file: u32, ptr: *const u8, len: usize) -> u32 {
+    let req = std::slice::from_raw_parts(ptr, len);
+    let found = FILES.with(|files| {
+        let files = files.borrow();
+        match files.get(file.wrapping_sub(1) as usize).and_then(|f| f.as_ref()) {
+            Some(f) => ask(f, req),
+            None => Err((FAILED, "that file is not open".to_string())),
+        }
+    });
+    match found {
+        Ok(v) => { set_out(v.text().into_bytes()); OK }
+        Err((rc, why)) => { set_out(why.into_bytes()); rc }
+    }
+}
+
+/// `rewb_ask` without the C ABI (the tests ask through this).
+pub fn ask(f: &Opened, req: &[u8]) -> Result<json::J, (u32, String)> {
+    let req: serde_json::Value = serde_json::from_slice(req).map_err(|e| (FAILED, format!("a request that is not JSON: {e}")))?;
+    if f.arch != "x86_64" { return Err((NOT_PORTED, format!("the analysis of {} code is not in the browser version yet", f.arch))) }
+    let b = f.binary();
+    let op = req["op"].as_str().unwrap_or("");
+    let at = req["fn"].as_u64();
+    let need = || at.ok_or((FAILED, format!("'{op}' needs a function address")));
+    let fail = |e: String| (FAILED, e);
+    let answer = match op {
+        "functions" => return Ok(listing::functions(b)),
+        "info" => listing::info(b, need()?).map_err(fail)?,
+        "il" => listing::il(b, need()?, req["level"].as_str().unwrap_or("")).map_err(fail)?,
+        "cfg" => listing::cfg(b, need()?).map_err(fail)?,
+        "context" => listing::context(b, need()?),
+        "callers" => listing::callers(b, need()?),
+        "callees" => listing::callees(b, need()?),
+        "edges" => listing::edges(b),
+        "graph" => listing::graph(b),
+        _ => return Err((FAILED, format!("no question '{op}'"))),
+    };
+    Ok(answer.json())
 }
 
 #[cfg(test)]

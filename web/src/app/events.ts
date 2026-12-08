@@ -38,5 +38,6 @@ export type PageReaction = { open: string | null; info: boolean }
 export function pageReaction(e: BenchEvent): PageReaction {
   if (e.type === 'open') return { open: e.name as string, info: true }        // poll(): loadInfo(), then open(name)
   if (e.type === 'workspaces') return { open: null, info: true }
+  if (e.type === 'runner') return { open: null, info: true }                 // paired with the local runner (REWB-007)
   return { open: null, info: false }
 }

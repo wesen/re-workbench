@@ -1,10 +1,10 @@
 // ninqlib/bench.py: Workspaces, presets. A workspace is one JavaScript file; its bench's state is written back into
-// it. Kept in memory here; `persist` (OPFS, later) is told about every write.
+// it. Kept in memory; `persist` is told about every write, and the App sends it to its disk (OPFS: REWB-003).
 import { BinqError } from './protocol'
 import { header } from './tools'
 import { LIBS, PRESETS } from './sources'
 
-const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+export const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const GROUPS: Record<string, string> = {
   a: 'Start here', b: 'Reading code', c: 'Whole-binary questions', d: 'Types and data', e: 'Evidence and runs',
   f: 'Versions and programs', g: 'Changes', h: 'The agent', i: 'Formats (ninq/fmt)', j: 'General-purpose widgets',

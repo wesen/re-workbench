@@ -8,9 +8,10 @@ import { openWorkspace, sendActions, toast, undo } from '../app/actions'
 import { page } from '../app/pageSlice'
 import { Dock } from './Dock'
 import { Swatches } from './Swatches'
-import { HistoryMenu, LookMenu, StoreMenu, TilesMenu } from './Menus'
+import { HistoryMenu, LookMenu, StoreMenu, RunnerMenu, TilesMenu } from './Menus'
 import { PresetsDialog } from './PresetsDialog'
 import { ScriptPanel } from './ScriptPanel'
+import { AgentPanel } from './AgentPanel'
 
 // --- the URL: the workspace and where its cursors are -------------------------------------------------------------
 const cursorNames = (bench: any) => ['nav', ...Object.entries<any>(bench?.slices || {}).filter(([k, v]) => v.cursor && k !== 'nav').map(([k]) => k)]
@@ -62,12 +63,13 @@ function matches(spec: string, c: Combo) {
 export function App() {
   const d = useAppDispatch()
   const info = useInfoQuery()
+  const [notKeptSeen, setNotKeptSeen] = useState(false)
   const name = useAppSelector(selectName)
   const bench = useBenchQuery(name!, { skip: !name })
   const b = useAppSelector(selectBench)
   const local = useAppSelector(selectLocal)
   const pg = useAppSelector(s => s.page)
-  const [menu, setMenu] = useState<null | 'tiles' | 'history' | 'look' | 'store'>(null)
+  const [menu, setMenu] = useState<null | 'tiles' | 'history' | 'look' | 'store' | 'runner'>(null)
   const pendingAt = useRef<ReturnType<typeof parseHash>['at'] | null>(null)
 
   // open the workspace in the URL, or the first one
@@ -148,22 +150,22 @@ export function App() {
         </div>
         <div className="menu"><button type="button" id="look-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'look'} onClick={() => toggleMenu('look')}>Look</button>{menu === 'look' && <LookMenu />}</div>
         <div className="menu"><button type="button" id="store-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'store'} title="What runs where, what each tile reads, who changed what" onClick={() => toggleMenu('store')}>Store</button>{menu === 'store' && name && <StoreMenu />}</div>
+        <div className="menu"><button type="button" id="runner-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'runner'} title="The local runner: gdb and other programs a browser cannot run" onClick={() => toggleMenu('runner')}>Runner{info.data?.runner?.paired ? ' ●' : ''}</button>{menu === 'runner' && <RunnerMenu runner={info.data?.runner} />}</div>
         <button type="button" id="copy-link" className="btn" title="Copy a link to this bench, at its cursors" onClick={copyLink}>Link</button>
         <button type="button" id="toggle-script" className="btn" aria-pressed={pg.script} onClick={() => d(page.actions.toggle('script'))}>Script</button>
         <div className="menu"><button type="button" id="tiles-btn" className="btn" aria-haspopup="true" aria-expanded={menu === 'tiles'} onClick={() => toggleMenu('tiles')}>Tiles</button>{menu === 'tiles' && <TilesMenu close={() => setMenu(null)} />}</div>
         <button type="button" id="rerun" className="btn" title="Run the script again from scratch" onClick={() => name && d(openWorkspace(name, true))}>Run</button>
         <button type="button" id="toggle-agent" className="btn primary" aria-pressed={pg.agent} onClick={() => d(page.actions.toggle('agent'))}>Agent</button>
       </header>
+      {info.data?.storage?.kind === 'memory' && !notKeptSeen && <div className="replay notkept" id="notkept"><b>Not kept</b> · {info.data.storage.why ?? 'Workspaces are lost on reload.'}{' '}
+        <button type="button" className="btn" aria-label="Dismiss" onClick={() => setNotKeptSeen(true)}>×</button></div>}
       {b?.replay && <div className="replay" id="replay"><b>Replay</b> · this bench needs what the browser does not have yet ({(b.replay.missing || []).slice(0, 6).join(', ')}{(b.replay.missing || []).length > 6 ? ', …' : ''}): its tiles are recordings of the Python original. State, layout, selection, cursors, undo and paged views are live.</div>}
       {b?.problem && <div id="problem" className="problem">{b.problem}</div>}
       {bench.error && <div id="problem" className="problem">{(bench.error as any).error}</div>}
       <main className="body">
         <ScriptPanel bench={b} hidden={!pg.script} />
         <Dock />
-        <aside id="agent" className="drawer right" hidden={!pg.agent}>
-          <div className="dhead"><b>Agent</b><span className="muted">{info.data?.agent?.ready ? `${info.data.agent.provider} · ${info.data.agent.model}` : 'not connected'}</span><span className="grow" /></div>
-          <div className="note">{info.data?.agent?.why}</div>
-        </aside>
+        <AgentPanel hidden={!pg.agent} />
       </main>
       <div id="drop" className="drop" hidden />
       <div id="ghost" className="ghost" hidden />

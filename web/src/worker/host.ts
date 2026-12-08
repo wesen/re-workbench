@@ -3,11 +3,14 @@
 import { BinqError } from './protocol'
 import { Engine, Evidence, NotPorted, type EngineHost, type OpenedFile, type Plan } from './engine'
 import './ops_ui'                                  // registers bin.sections/bin.bytes (ops_ui.ts) and bin.open (elf.ts)
+import './ops_code'                                // registers bin.fn(s)/bin.at, fn.il/info/cfg/context/callers/callees, graph.edges
 import { Js, JSException, MEMORY, STACK } from './qjs'
 import { JS, SCRIPT_LIBS } from './sources'
 import { fmtCodec, FMT_MAX, fromB64, toB64 } from './codec'
 import { PyFloat } from './pyjson'
 import { STATE, normalizePath, onMachine, type Vfs } from './vfs'
+import { ElfBinary, ElfFile } from './elf'
+import { Debugger, elfStaticBase, type LocalRunner } from './local'
 
 export const OFFSET = 100000
 const NAV_INITIAL = { fn: null, address: null, back: [], forward: [] }
@@ -35,6 +38,8 @@ export interface HostApp {
   emit?(name: string, feed: string, items: unknown[]): unknown
   afterApply?(name: string, paths: Set<string>): unknown
   readLib?(path: string): string | null
+  /** the paired local runner (REWB-007), for what a browser cannot run */
+  local?: LocalRunner | null
 }
 
 export class BenchHost implements EngineHost {
@@ -313,13 +318,59 @@ export class BenchHost implements EngineHost {
   do_edit_begin(_r: any): never { throw new NotPorted('edit') }
   do_edit_apply(_r: any): never { throw new NotPorted('edit') }
   do_edit_end(_r: any): never { throw new NotPorted('edit') }
-  do_debug_start(_r: any): never { throw new NotPorted('debug') }
-  do_debug(_r: any): never { throw new NotPorted('debug') }
+  // --- debug(): the program runs under gdb at the local runner (REWB-007); without one, the bench is replayed -------
+  debuggers = new Map<number, Debugger>()
+
+  /** debug.py: start — the target plan gives the program; the runner starts it and says where it was mapped. */
+  do_debug_start(r: any) {
+    const local = this.app.local
+    if (!local) throw new NotPorted('debug', 'debug() runs the program, which a browser cannot do: it needs the local runner (rewb-runner --allow debug), paired with this page')
+    if (!local.allows('debug')) throw new BinqError("'debug' is not allowed by the local runner.", 'Start it with --allow debug')
+    const target = this.evaluate(r.target)
+    const b = target instanceof ElfFile ? target.arch() : target
+    if (!(b instanceof ElfBinary)) throw new BinqError('debug() needs a program: bin(path)')
+    const options = r.options || {}
+    const args = (options.args || []).map((a: unknown) => {
+      if (typeof a === 'string' && a.startsWith('epson:')) throw new BinqError('debug(): epson: files are on the machine the recordings were made on, not here')
+      return String(a)
+    })
+    if (options.stdout) throw new BinqError('debug(): the runner keeps the program\'s output itself; stdout is not an option in the browser version')
+    let stdin = null
+    if (options.stdin) {
+      const path = this.mayRead(this.resolve(String(options.stdin)))
+      stdin = { sha256: local.file(path, this.readFile(path)) }
+    }
+    const data = this.readFile(b.path)
+    const out = local.call('POST', 'debug/start', { file: { sha256: local.file(b.path, data) }, args, stdin, env: options.env || {} })
+    const slide = out.base ? BigInt(out.base) - elfStaticBase(data) : 0n
+    const d = new Debugger(out.id, local, b, slide, out.path)
+    this.debuggers.set(d.id, d)
+    return d.id
+  }
+
+  do_debug(r: any) {
+    const d = this.debuggers.get(r.id)
+    if (!d) throw new BinqError(`No debug session ${r.id}`)
+    if (r.what === 'stop') { d.stop(); this.debuggers.delete(r.id); return null }
+    return d.step(r, plan => this.evaluate(plan))
+  }
+
+  /** A plan's value as the engine holds it (not its printed form): debug.py's Session.evaluate. */
+  private evaluate(plan: Plan): unknown {
+    const e = this.engine
+    e.nodes = plan.nodes
+    e.stack = [new Evidence()]
+    return e.value(plan.root)
+  }
 
   // --- running ------------------------------------------------------------------------------------------
+  /** When set (ms since the epoch), the run is interrupted after it: a producer's time limit (REWB-005). */
+  deadline: number | null = null
+
   context(): Js {
     this.js?.dispose()
     const js = new Js({ memory: MEMORY, stack: STACK })
+    js.runtime.setInterruptHandler(() => this.deadline !== null && Date.now() > this.deadline)
     js.addCallable('__host', (text: string) => this.door(text))
     js.exec('globalThis.__keep_internals = true')
     js.exec(JS.prelude)

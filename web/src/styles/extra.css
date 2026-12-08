@@ -24,3 +24,15 @@
    Only the value may shrink; it wraps. */
 .ftree .row > :not(.val) { flex: none; }
 .ftree .row > .val { overflow-wrap: anywhere; }
+
+/* Storage (REWB-003): the New dialog says whether workspaces are kept; a tab that keeps nothing says so on top. */
+.sheet .kept { padding: 6px 14px; border-bottom: 1px solid var(--line); color: var(--mute); font-size: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sheet .kept b { color: var(--amber); font-weight: 600; }
+.replay.notkept { display: flex; gap: 6px; align-items: center; }
+.replay.notkept .btn { margin-left: auto; padding: 0 8px; }
+
+/* REWB-006: the agent's key form (the original has none: it reads its key from the environment) */
+.akey { border-bottom: 1px solid var(--line); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.akey label { display: flex; flex-direction: column; gap: 3px; color: var(--mute); }
+.akey label.row { flex-direction: row; align-items: center; gap: 6px; }
+.akey input[type=password], .akey input:not([type]), .akey select { font: 12px var(--mono); background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; }

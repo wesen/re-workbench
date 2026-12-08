@@ -90,14 +90,38 @@ export const saveScript = (source: string): Thunk<Promise<boolean>> => async (d,
 }
 
 /** A new workspace from a preset, or blank (app.js presetsDialog): a free name, then open it. */
-export const createWorkspace = (wanted: string, preset: string | null): Thunk<Promise<void>> => async (d, get) => {
+export const createWorkspace = (wanted: string, preset: string | null, source: string | null = null): Thunk<Promise<void>> => async (d, get) => {
   const info: any = benchApi.endpoints.info.select()(get() as any).data
   const taken = new Set<string>((info?.workspaces || []).map((w: any) => w.name))
   const base = wanted.trim() || (preset ? preset.replace(/^[a-z]-/, '') : 'scratch')
   let n = base, i = 2
   while (taken.has(n)) n = `${base}-${i++}`
-  const res: any = await d(benchApi.endpoints.create.initiate({ name: n, preset }))
+  const res: any = await d(benchApi.endpoints.create.initiate({ name: n, preset, ...(source !== null ? { source } : {}) }))
   if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return }
   d(page.actions.modal(null))
   await d(openWorkspace(res.data.name))
+}
+
+/** A script file the person opened becomes a new workspace, named after the file (REWB-003, judge F8: import). */
+export const openScriptFile = (file: File, wanted = ''): Thunk<Promise<void>> => async d => {
+  const text = await file.text()
+  const fromFile = file.name.replace(/\.(m?js|txt)$/i, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 64)
+  await d(createWorkspace(wanted.trim() || fromFile || 'opened', null, text))
+}
+
+/** The script as a file the browser downloads (REWB-003, judge F8: export). */
+export function downloadScript(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))
+  const a = document.createElement('a')
+  a.href = url; a.download = `${name}.js`
+  document.body.append(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Start over: the worker clears what it keeps, and the page loads again (which seeds the presets). */
+export const startOver = (): Thunk<Promise<void>> => async d => {
+  const res: any = await d(benchApi.endpoints.resetStorage.initiate())
+  if ('error' in res) { d(toast(res.error.error ?? String(res.error))); return }
+  location.hash = ''
+  location.reload()
 }

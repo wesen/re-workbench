@@ -457,3 +457,65 @@ finding out by trial.
 ### Technical details
 - The original's tests: `PATH=$PWD/build/ccshim:$PATH .venv-golden/bin/python -I -B -m pytest -p no:cacheprovider -q
   imports/epson-driver-2026-12-05/tests/test_ninq_fmt.py`.
+
+## Step 7: REWB-004 merged; the part-2 report for the vault, and what checking it found
+
+All five items now have code on branches. The REWB-004 subagent finished its port (x86-64 decoding, lifting, flow and
+listings in Rust behind `rewb_ask`; twelve more presets live), and I merged its branch into `rewb-007/runner`. Then
+I wrote the report the request asked for "after 4". I checked each of its claims against the code, and the checking
+found three defects. One, in the REWB-006 agent, mattered: the system prompt was rebuilt on every call, though the
+models' thinking blocks are bound to it.
+
+### Evidence and commits
+- `a3187ef`: merge of `worktree-agent-a105c28eb183fed03`. Conflicts only in the REWB-004 `changelog.md` and
+  `tasks.md` (add/add against the empty stubs of 579d499; I took the branch's).
+  - On the merged tree: `pnpm test` `Tests  285 passed (285)`, typecheck clean, `rust/build.sh --test` `4 passed` /
+    `3 passed`, and the rebuilt `rewb_wasm.wasm` byte-identical to the committed one.
+- `7ab052d` (REWB-006 diary Step 3): the frozen system prompt. `264d6f7` (REWB-007 diary Step 4): `breakAt()` on a
+  function.
+- Final tree:
+  - `pnpm test`: `Tests  286 passed (286)`, typecheck clean;
+  - `go vet ./... && go test ./...` in `runner/`: ok.
+- Report:
+  - the note is `go-go-parc/Projects/2026/12/06/PROJECT REPORT - re-workbench - Part 2 - Persistence, Producers, an
+    Agent and a Local Runner - …md`;
+  - six screenshots are in `_assets/rewb2-*.png`.
+
+### Noteworthy decisions or failures
+- Claims the report first got wrong, found on the second reading and corrected from the code:
+  - the door is `__host`, not `__door`;
+  - two excerpts were paraphrased, not copied;
+  - REWB-002's table had the wrong defects for the controls, relative paths and the Script drawer;
+  - presets were named `state`/`stream` instead of `j-state`/`e-stream`;
+  - "the page shows" a disk failure, when nothing reads `OpfsDisk.failure` (REWB-003 task qrcq);
+  - a cause was given for the producer's 2.1 s that was never measured (removed);
+  - the goja numbers.
+- I ran `rust/build.sh --test` concurrently with the web suite before reading that it copies the `.wasm` into
+  `web/`. The copy was identical; the two should not run together.
+
+### Remaining requirements and next action
+- Commit and push the vault note and its assets (staging only those).
+- Not built, and why:
+  - REWB-007 steps 4–5 (oracle and printing need a Mac with the Epson software; install, sign, lldb);
+  - event patterns (`fn.calls`/`bin.calls`) for e-debugger;
+  - C types;
+  - a real agent turn (no key on this machine).
+
+## Step 8: The vault report is published
+
+The part-2 report is committed and pushed to the go-go-parc vault. Before committing, I rendered its four mermaid
+diagrams with `mmdc` and looked at each one. Two needed fixes: the architecture diagram's dark fills hid three
+labels, and the agent's sequence diagram lacked the step that appends the "Now".
+
+### Evidence and commits
+- Vault commit `e132da7` on `main`, pushed (`## main...origin/main`); staged only the note and
+  `Projects/2026/12/06/_assets/rewb2-*.png` (six figures). `Research/2026/11/26/.mpl/` and `check.png` stay untracked.
+- `mmdc -p pp.json` (`{"args":["--no-sandbox"]}`: Chromium's sandbox cannot start here, `No usable sandbox!`) rendered
+  all four diagrams; the wikilink to part 1 and all six figures resolve.
+- My vite dev server (PID 844066) is stopped.
+
+### Noteworthy decisions or failures
+- Labels used `\n` for line breaks; replaced with `<br/>`. Fills changed to light colours with explicit dark text.
+
+### Remaining requirements and next action
+- PR #2 is open. `rewb-003`, `-005`, `-006`, `-004/analysis` and `-007` are pushed without PRs, stacked.

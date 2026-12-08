@@ -6,7 +6,11 @@ import { wire } from './wire'
 import { BinqError, type BenchEvent } from './protocol'
 import { dumps } from './pyjson'
 import { Runner, type Tile } from './runner'
-import { Workspaces, presets } from './workspaces'
+import { NAME as NAME_OK, Workspaces, presets } from './workspaces'
+import { MemoryDisk, type Disk } from './disk'
+import { REPLAY_HINT } from './engine'
+import { Agent } from './agent'
+import { LocalRunner, xhrTransport, type Transport } from './local'
 import { addTile, body, normalize, readState, removeTile, tools, writeState } from './tools'
 import { loadQuickJS } from './qjs'
 import { loadRewb } from './rewb'
@@ -46,7 +50,19 @@ export interface AppOptions {
   schedule?: (run: () => void) => void
   /** the Rust module's bytes (rust/rewb-wasm: codecs; later the object and disassembly layer) */
   wasm?: () => Promise<BufferSource>
+  /** where workspaces, their history and the project's slices are kept (REWB-003); none: in memory only */
+  disk?: () => Promise<Disk>
+  /** how long a producer may run (it holds the worker): PRODUCER_SECONDS */
+  producerSeconds?: number
+  /** run fn when the requests before it are done, and hold later ones until it is (the worker's chain): the agent's
+   *  evals change workspaces, so they take their turn with the page's requests (REWB-006) */
+  serial?: <T>(fn: () => Promise<T>) => Promise<T>
+  /** how the worker reaches the local runner (REWB-007): synchronous XHR in the browser, something else in tests */
+  transport?: Transport
 }
+
+/** A producer holds the worker while it runs (nothing is answered meanwhile), so it gets this long (REWB-005). */
+export const PRODUCER_SECONDS = 20
 
 /** A bench replayed from its recording: the runs are the recording, with the state as it is now. */
 class ReplayRunner extends Runner {
@@ -102,6 +118,38 @@ export class App implements HostApp {
   private nestedHost: BenchHost | null = null
   private goldens = new Map<string, Golden | null>()
   private scheduled = false
+  /** where what outlives a reload is kept (REWB-003) */
+  disk: Disk = new MemoryDisk('No storage was given to this bench.')
+  /** the paired local runner (REWB-007), or null: debug() and the other process work need it */
+  local: LocalRunner | null = null
+
+  /** POST runner/config (the port's): pair with a runner at url with its token, or forget it (url null). */
+  async configureRunner(o: { url?: string | null; token?: string | null }) {
+    await this.ready
+    if (!o.url) { this.local = null; return this.runnerInfo() }
+    if (!o.token) throw new BinqError('Pairing needs the token the runner printed')
+    const local = new LocalRunner(String(o.url), String(o.token), this.opts.transport ?? xhrTransport())
+    local.connect()                                     // throws with the runner's own message (a wrong token, …)
+    this.local = local
+    this.event('runner', { what: 'paired' })
+    return this.runnerInfo()
+  }
+
+  runnerInfo() {
+    const l = this.local
+    return l ? { paired: true, url: l.url, ...l.hello } : { paired: false }
+  }
+
+  /** the bench's agent (REWB-006) */
+  agent: Agent = new Agent({
+    context: name => this.serial(() => this.context(name)),      // may run the script: it waits its turn too
+    workspaceNames: () => this.workspaces.list().map(w => w.name),
+    evalIn: (name, code) => this.serial(() => this.agentEval(name, code)),
+    evalNow: (name, code) => this.agentEval(name, code),
+    event: (type, data) => this.event(type, data),
+  })
+  /** history lines kept from before this start, by workspace, parsed when the workspace's history is first used */
+  private storedHistory = new Map<string, string>()
   ready: Promise<void>
 
   constructor(public opts: AppOptions = {}) {
@@ -110,8 +158,33 @@ export class App implements HostApp {
       await loadQuickJS()
       if (opts.wasm) await loadRewb(opts.wasm)
       await opts.mount?.(this.vfs)
+      if (opts.disk) this.disk = await opts.disk()
+      await this.loadDisk()
       this.workspaces.seed()
     })()
+  }
+
+  // --- what outlives a reload (REWB-003; the original's state folder: workspaces/, .history/, .project.json) ---
+  /** Take what the disk keeps, then have every workspace write go to it. Seeding comes after, so a first start
+   *  writes the presets to the disk, as `ninq ui --seed all` writes them to the state folder. */
+  private async loadDisk() {
+    const stored = await this.disk.load()
+    for (const [path, f] of stored) {
+      const m = /^workspaces\/([^/]+)\.js$/.exec(path)
+      if (m && NAME_OK.test(m[1])) this.workspaces.files.set(m[1], { source: f.text, modified: f.mtime })
+      const h = /^workspaces\/\.history\/([^/]+)\.jsonl$/.exec(path)
+      if (h) this.storedHistory.set(h[1], f.text)
+    }
+    const project = stored.get('workspaces/.project.json')
+    if (project) try { this.project = JSON.parse(project.text) ?? {} } catch { /* as server.py: start without it */ }
+    this.workspaces.persist = (name, source) => { if (source !== null) this.disk.write(`workspaces/${name}.js`, source) }
+  }
+
+  /** Start over (the New dialog): the disk is cleared; the page reloads, and the next start seeds the presets. */
+  async resetStorage() {
+    await this.ready
+    await this.disk.clear()
+    return { cleared: true }
   }
 
   // --- events (pushed to the page; GET events?since= for a page that was away) --------------------------------
@@ -127,7 +200,9 @@ export class App implements HostApp {
   info() {
     return {
       workspaces: this.workspaces.list(), presets: presets(), seq: this.seq,
-      agent: { provider: 'none', model: null, ready: false, why: 'The agent arrives in phase 5 (it calls the Messages API from the browser).' },
+      agent: this.agent.describe(),
+      runner: this.runnerInfo(),
+      storage: { kind: this.disk.kind, ...(this.disk.why ? { why: this.disk.why } : {}) },
       config: { toy: this.config.toy, allow: this.config.allow, mode: 'live',
         replays: Object.fromEntries(this.replays) },
     }
@@ -200,7 +275,12 @@ export class App implements HostApp {
 
   log(name: string): History {
     let h = this.histories.get(name)
-    if (!h) { this.workspaces.read(name); h = new History(); this.histories.set(name, h) }
+    if (!h) {
+      this.workspaces.read(name)
+      h = new History(this.storedHistory.get(name), line => this.disk.append(`workspaces/.history/${name}.jsonl`, JSON.stringify(line) + '\n'))
+      this.storedHistory.delete(name)
+      this.histories.set(name, h)
+    }
     return h
   }
 
@@ -386,6 +466,33 @@ export class App implements HostApp {
     return out
   }
 
+  private serial<T>(fn: () => Promise<T>): Promise<T> { return this.opts.serial ? this.opts.serial(fn) : fn() }
+
+  /** server.py: App.context. The workspace as the agent's prompt shows it; the port adds the ops it is replayed for. */
+  async context(name: string): Promise<Record<string, any>> {
+    await this.ready
+    let last: any
+    try { last = await this.runNow(name) } catch (e) { if (e instanceof BinqError) return { name, problem: e.message }; throw e }
+    return {
+      name, title: last.title, script: last.script, problem: last.problem ?? null,
+      tiles: Object.fromEntries(Object.entries<any>(last.tiles || {}).map(([k, t]) => [k, { kind: t.kind, error: t.error ?? null, preview: preview(t.value) }])),
+      selection: last.state?.selection || {}, nav: { fn: last.state?.nav?.fn, address: last.state?.nav?.address },
+      params: last.params, slices: Object.keys(last.slices || {}), replayed: this.replays.get(name) ?? [],
+    }
+  }
+
+  /** agent.py: run_eval's App half. The agent's code runs as POST eval does, and says what it changed. */
+  async agentEval(name: string, code: string): Promise<Record<string, any>> {
+    await this.ready
+    await this.golden(name)
+    try {
+      return this.runner(name).eval(this.workspaces.read(name), code, this.overlay(name))
+    } catch (e) {
+      if (e instanceof BinqError) return { error: e.message + (e.hint ? `\n${e.hint}` : '') }
+      throw e
+    }
+  }
+
   async create(name: string, preset?: string | null, source?: string | null) {
     await this.ready
     return { name: this.createNow(name, preset, source) }
@@ -504,10 +611,12 @@ export class App implements HostApp {
   /** The state goes back into the script (.state({...})); slices with persist: false stay in memory. */
   private saveState(name: string, source: string, state: State, info: RunInfo): string {
     const kept = tools().store('persistable', state, info.slices)
+    let dirty = false
     for (const k of this.shared(name, info.slices)) {           // the project's, not this script's
-      if (k in state) this.project[k] = state[k]
+      if (k in state && JSON.stringify(this.project[k]) !== JSON.stringify(state[k])) { this.project[k] = state[k]; dirty = true }
       delete kept.kept[k]; delete kept.memory[k]
     }
+    if (dirty) this.disk.write('workspaces/.project.json', JSON.stringify(this.project, null, 1))
     this.memory[name] = kept.memory
     const nu = writeState(source, kept.kept)
     if (nu !== source) this.workspaces.write(name, nu)
@@ -591,13 +700,28 @@ export class App implements HostApp {
     }
   }
 
-  // --- streams: a producer emits into a feed ----------------------------------------------------------------------
+  // --- streams: a producer emits into a feed (server.py: emit, run_producer; REWB-005) ------------------------------
+  // The producer runs in a job, inside a synchronous QuickJS call, so everything it causes is dispatched nested (no
+  // promise can be awaited in the door): the pushes as in the original, and the statuses too (the original dispatches
+  // those at the top level). Each state event reaches the page as it happens, so the feed grows on the page while
+  // the producer runs; a request the page sends meanwhile waits until it ends.
   emit(name: string, feed: string, items: unknown[]) {
     if (this.stops.has(`${name}\n${feed}`)) throw new BinqError(`The feed ${feed} was stopped`)
-    throw new BinqError('Producers arrive with the job queue in a later phase (they emit while the bench answers requests).')
+    this.dispatchNow(name, [{ type: `${feed}/push`, items }], 'producer', undefined, undefined, true)
+    return true
   }
 
-  private runProducer(_name: string, _feed: string) { /* later phase: needs an async host */ }
+  private runProducer(name: string, feed: string) {
+    const key = `${name}\n${feed}`
+    const status = (s: string) => this.dispatchNow(name, { type: 'running/set', name: feed, status: s }, 'server', undefined, undefined, true)
+    status('running')
+    const problem = this.runner(name).produce(this.workspaces.read(name), this.stateNow(name), feed, this.opts.producerSeconds ?? PRODUCER_SECONDS)
+    const stopped = this.stops.has(key)
+    this.stops.delete(key)
+    // a producer is not replayed: an op the browser lacks (debug, for e-stream) is the reason it stopped
+    const why = problem?.split('\n')[0].replace(` ${REPLAY_HINT}`, '. A producer cannot be replayed from a recording.')
+    status(stopped ? 'stopped' : !problem ? 'done' : 'error: ' + why)
+  }
 
   // --- workspace.* and workspaces.* from eval() -----------------------------------------------------------------
   // bench.py: BenchHost.do_ws. Reached through the QuickJS door while a snippet runs, so everything here is
